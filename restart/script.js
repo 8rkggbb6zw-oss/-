@@ -1492,9 +1492,7 @@
           c.strokeStyle = 'rgba(20,4,20,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x - 18, y); c.lineTo(x + 3, y); c.stroke();   // Quill
           for (var b = -14; b < 2; b += 3) { c.beginPath(); c.moveTo(x + b, y); c.lineTo(x + b - 4, y - 6); c.moveTo(x + b, y); c.lineTo(x + b - 4, y + 6); c.stroke(); } }   // Barbs
       }, true);
-      var featG = paint(512, 128, function (c, w, h) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.shadowColor = '#fff'; c.shadowBlur = 3; c.scale(2, 1.6);
-        for (var row = 0; row < 12; row++) for (var col = 0; col < 6; col++) { var x = row * 22 + 6, y = col * 16 + (row % 2) * 8 - 8; c.beginPath(); c.moveTo(x - 6, y - 9.5); c.quadraticCurveTo(x + 4, y - 9, x + 6, y); c.quadraticCurveTo(x + 4, y + 9, x - 6, y + 9.5); c.stroke(); } }, false);
-      var neckM = new THREE.MeshPhysicalMaterial({ map: inT, bumpMap: featT, bumpScale: 0.003, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.15, emissive: new THREE.Color('#ff8fe0'), emissiveMap: featG, emissiveIntensity: 0.6 });
+      var neckM = new THREE.MeshPhysicalMaterial({ map: inT, bumpMap: featT, bumpScale: 0.003, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.15 });
       [[neck, 0.05, 5], [tail, 0.034, 2]].forEach(function (sc) {         // Swan neck and stern scroll: oval, tapering, feathered
         var path = new THREE.CatmullRomCurve3(sc[0]), NS = sc[0].length * 5, RS = 18, tg = new THREE.TubeGeometry(path, NS, 1, RS, false), tp = tg.attributes.position, tuv = tg.attributes.uv, pts2 = path.getSpacedPoints(NS);
         for (var i = 0; i < tp.count; i++) { var seg = Math.floor(i / (RS + 1)), k = seg / NS, c = pts2[Math.min(seg, NS)], rr = sc[1] * (1 - k * 0.72) * (1 + 0.25 * Math.exp(-k * 14));
@@ -1550,7 +1548,7 @@
           var roll = Math.sin(t * 0.7) * 0.02, ry = yaw + Math.sin(t * 0.21) * 0.025;
           g.position.set(home.x, WY + Math.sin(t * 0.9) * 0.008, home.z); g.rotation.set(roll, ry, Math.sin(t * 0.5 + 2) * 0.01, 'YXZ');   // Rocking gently
           waterMat.uniforms.uBoat.value.set(home.x, home.z, Math.cos(ry), Math.sin(ry));
-          shim.value = t * 0.08; neckM.emissiveIntensity = 0.5 + night * 0.8 + 0.2 * Math.sin(t * 1.1); outM.emissiveIntensity = 1 + night * 0.8;
+          shim.value = t * 0.08; outM.emissiveIntensity = 1 + night * 0.8;
           gemM.emissiveIntensity = 0.8 + night * 1.1 + 0.2 * Math.sin(t * 1.3);
           var wave = (t * 0.08 % 1) * 2 - 1;
           gems.forEach(function (G) { var k = Math.exp(-Math.pow((G.u - wave) * 3, 2)); G.m.scale.setScalar(1 + k * 0.2); if (G.h) G.h.material.opacity = (0.45 + night * 0.4) * (0.6 + k * 0.8); });   // Each crystal brightening as the shimmer passes
