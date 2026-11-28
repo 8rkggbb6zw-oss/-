@@ -1232,12 +1232,6 @@
       var capG = new THREE.CylinderGeometry(0.1, 0.105, 0.02, 16); dParts.push([capG, new THREE.Matrix4().makeTranslation(base.x, top, base.z), [0.55, 0.48, 0.4]]);   // the sawn end, greyed
       if (tall) pileTops.push(new THREE.Vector3(base.x, top - 0.18, base.z));
     }); });
-    // Cleats on the deck at the far end
-    [-1, 1].forEach(function (sd) {
-      var at = dAt(DL - 0.35, sd * 0.68, DY + 0.02);
-      dMetal.push([new THREE.BoxGeometry(0.05, 0.02, 0.07), dMat(at.clone().setY(DY + 0.03)), [0.45, 0.45, 0.46]]);
-      dMetal.push([new THREE.CylinderGeometry(0.013, 0.016, 0.24, 8), dMat(at.clone().setY(DY + 0.055), 0, Math.PI / 2), [0.5, 0.5, 0.52]]);
-    });
     var dockMesh = new THREE.Mesh(merge(dParts, true), woodMat), metalMesh = new THREE.Mesh(merge(dMetal, true), metalMat);
     dockMesh.castShadow = dockMesh.receiveShadow = metalMesh.castShadow = true; scene.add(dockMesh); scene.add(metalMesh);
     // Rope: twisted hemp slung between the tall posts and wrapped round them
