@@ -1232,19 +1232,12 @@
       var capG = new THREE.CylinderGeometry(0.1, 0.105, 0.02, 16); dParts.push([capG, new THREE.Matrix4().makeTranslation(base.x, top, base.z), [0.55, 0.48, 0.4]]);   // the sawn end, greyed
       if (tall) pileTops.push(new THREE.Vector3(base.x, top - 0.18, base.z));
     }); });
-    // Cleats on the deck at the far end, and a ladder down into the water
+    // Cleats on the deck at the far end
     [-1, 1].forEach(function (sd) {
       var at = dAt(DL - 0.35, sd * 0.68, DY + 0.02);
       dMetal.push([new THREE.BoxGeometry(0.05, 0.02, 0.07), dMat(at.clone().setY(DY + 0.03)), [0.45, 0.45, 0.46]]);
       dMetal.push([new THREE.CylinderGeometry(0.013, 0.016, 0.24, 8), dMat(at.clone().setY(DY + 0.055), 0, Math.PI / 2), [0.5, 0.5, 0.52]]);
     });
-    var ladY0 = Math.max(groundHeight(dAt(DL + 0.08, 0, 0).x, dAt(DL + 0.08, 0, 0).z, FARM), WY - 0.9);
-    [-0.22, 0.22].forEach(function (ac) {
-      var top = DY + 0.55, h = top - ladY0, rail = new THREE.TorusGeometry(0.12, 0.016, 8, 16, Math.PI);
-      dMetal.push([new THREE.CylinderGeometry(0.016, 0.016, h, 10), new THREE.Matrix4().compose(dAt(DL + 0.12, ac, ladY0 + h / 2), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)), [0.62, 0.63, 0.64]]);
-      dMetal.push([rail, dMat(dAt(DL, ac, top), 0, 0, 0), [0.62, 0.63, 0.64]]);   // curving over onto the deck
-    });
-    for (var ry = DY - 0.05; ry > ladY0 + 0.05; ry -= 0.28) dMetal.push([new THREE.CylinderGeometry(0.014, 0.014, 0.44, 8), dMat(dAt(DL + 0.12, 0, ry), 0, Math.PI / 2, 0), ry < WY ? [0.36, 0.4, 0.3] : [0.6, 0.61, 0.62]]);
     var dockMesh = new THREE.Mesh(merge(dParts, true), woodMat), metalMesh = new THREE.Mesh(merge(dMetal, true), metalMat);
     dockMesh.castShadow = dockMesh.receiveShadow = metalMesh.castShadow = true; scene.add(dockMesh); scene.add(metalMesh);
     // Rope: twisted hemp slung between the tall posts and wrapped round them
@@ -1261,8 +1254,6 @@
     }
     var byS = [[], []]; pileTops.forEach(function (p, i) { byS[i % 2].push(p); });
     byS.forEach(function (side) { ropeBetween(side[0], side[1], 0.32); side.forEach(function (p) { for (var w2 = 0; w2 < 3; w2++) ropes.push([new THREE.TorusGeometry(0.125, 0.021, 8, 20), new THREE.Matrix4().compose(p.clone().setY(p.y - 0.02 + w2 * 0.04), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1))]); }); });
-    var coil = new THREE.TorusGeometry(0.11, 0.02, 8, 24);                // a coil of spare line on the deck
-    for (var cl2 = 0; cl2 < 4; cl2++) ropes.push([coil, new THREE.Matrix4().compose(dAt(DL - 0.75, -0.45, DY + 0.04 + cl2 * 0.03), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1 - cl2 * 0.08, 1 - cl2 * 0.08, 1))]);
     var ropeMesh = new THREE.Mesh(merge(ropes), ropeMat); ropeMesh.castShadow = true; scene.add(ropeMesh);
     // Dock Lamps
     var lr = rand(515), lamps = [];
@@ -1399,7 +1390,7 @@
       return { vine: merge(vine), leaves: merge(leaves, true) };
     }
     var crystalG = new THREE.OctahedronGeometry(0.048, 0); crystalG.scale(0.8, 1.5, 0.8);
-    [[0.35, 1], [0.35, -1], [DL - 0.95, 1], [DL - 0.95, -1]].forEach(function (L, n) {
+    [[0.35, 1], [0.35, -1]].forEach(function (L, n) {
       var lamp = new THREE.Group(), at = dAt(L[0], L[1] * (DW / 2 - 0.11), DY + 0.019); lamp.position.copy(at); lamp.rotation.y = yawD + lr() * 0.4; scene.add(lamp);
       var im = new THREE.Mesh(lampParts.iron, ironMat), bm = new THREE.Mesh(lampParts.brass, brassMat), gm = new THREE.Mesh(lampParts.glass, glassMat);
       var wm = new THREE.Mesh(lampParts.web, webMat);
@@ -1414,7 +1405,7 @@
       var wisps = new THREE.Points(wg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#ffc2f2', size: 0.03, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); wisps.frustumCulled = false; lamp.add(wisps);
       var MOTE = 14, mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOTE * 3), 3));
       var motes = new THREE.Points(mg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#ffd9a8', size: 0.05, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); motes.frustumCulled = false; lamp.add(motes);   // fireflies drifting round it
-      var light = null; if (n % 2 === 0) { light = new THREE.PointLight('#ffb8e8', 0, 6, 2); light.position.set(0, lampParts.lantern, L[1] * -0.9); lamp.add(light); }
+      var light = new THREE.PointLight('#ffb8e8', 0, 6, 2); light.position.set(0, lampParts.lantern, L[1] * -0.9); lamp.add(light);
       lamps.push({ wisps: wisps, core: core, inner: inner, halo: halo, pool: pool, motes: motes, light: light, ph: lr() * 6.28, mph: Array.from({ length: MOTE }, function () { return [lr() * 6.28, 0.15 + lr() * 0.35, lr() * 6.28, 0.3 + lr() * 0.6]; }) });
     });
     function updateLamps(t) {
