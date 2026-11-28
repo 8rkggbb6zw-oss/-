@@ -240,7 +240,7 @@
   }
 
   function baseHeight(x, z, w) {
-    var edge = Math.min(w - Math.abs(x), w - Math.abs(z));
+    var qx = Math.abs(x) - (w - 7), qz = Math.abs(z) - (w - 7), edge = 7 - Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) - Math.min(Math.max(qx, qz), 0);   // true distance to the rounded edge, so the corners settle down too
     var fade = Math.max(0, Math.min(1, edge / 4));
     return 0.12 + fade * (0.55 + 0.28 * Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09 - 0.7) + 0.14 * Math.sin(x * 0.23 + z * 0.17) + 0.06 * Math.sin(x * 0.61 - z * 0.47)) + 0.04 * Math.sin(x * 1.3) * Math.sin(z * 1.1);
   }
@@ -285,7 +285,7 @@
       var vx = bp2.getX(k), vy = bp2.getY(k), vz = bp2.getZ(k), down = (5 - vz) / 5;
       var len = Math.hypot(vx, vy); if (len < w * 0.5 || pondT(vx, -vy) < 1.5) continue;
       var j = (fbm(vx * 0.3 + vz * 0.25, vy * 0.3 - vz * 0.25) - 0.5) * (0.5 + down * 1.6) + (vnoise(vx * 1.7, vy * 1.7 + vz) - 0.5) * 0.35 + (vnoise(vx * 4.3 + vz * 3, vy * 4.3 - vz * 3) - 0.5) * 0.22 - down * down * 0.7;
-      if (vz > 4.99) j = (vnoise(vx * 0.9, vy * 0.9) - 0.5) * 0.35;
+      if (vz > 4.99) j = -0.12 - vnoise(vx * 0.9, vy * 0.9) * 0.2;   // the top edge sits just inside the grass, so no bare ledge shows
       bp2.setXYZ(k, vx + vx / len * j, vy + vy / len * j, vz);
     }
     body.computeVertexNormals();
@@ -324,7 +324,8 @@
         var cx = Math.sign(x) * (w - R), cz = Math.sign(z) * (w - R), dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
         x = cx + dx / d * R; z = cz + dz / d * R;
       }
-      pos.setXYZ(i, x, groundHeight(x, z, w), z);
+      var qx2 = Math.abs(x) - (w - R), qz2 = Math.abs(z) - (w - R), sd = R - Math.hypot(Math.max(qx2, 0), Math.max(qz2, 0)) - Math.min(Math.max(qx2, qz2), 0), lip = Math.max(0, 1 - sd / 0.5);
+      pos.setXYZ(i, x, groundHeight(x, z, w) - 0.2 * lip * lip, z);   // the turf rolls down over the edge
       grassColour(x, z, c).lerp(LAWN, 0.45).multiplyScalar(1.1);
       cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
     }
@@ -425,7 +426,7 @@
         'float fade = (1.0 - smoothstep(uTile * uInner, uTile * 0.48, length(wp - uCenter))) * (uHole > 0.0 ? smoothstep(uHole * 0.6, uHole, length(wp - uCenter)) : 1.0);\n' +
         'vec2 q = max(abs(wp) - (uFarm - uRound), 0.0);\n' +
         'float onIsland = step(length(q), uRound - 0.35);\n' +
-        'float edgeD = min(uFarm - abs(wp.x), uFarm - abs(wp.y)), hf = clamp(edgeD / 4.0, 0.0, 1.0);\n' +
+        'vec2 eq = abs(wp) - (uFarm - uRound); float edgeD = uRound - length(max(eq, 0.0)) - min(max(eq.x, eq.y), 0.0), hf = clamp(edgeD / 4.0, 0.0, 1.0);\n' +
         'float gy = 0.12 + hf * (0.55 + 0.28 * sin(wp.x * 0.11 + 1.3) * cos(wp.y * 0.09 - 0.7) + 0.14 * sin(wp.x * 0.23 + wp.y * 0.17) + 0.06 * sin(wp.x * 0.61 - wp.y * 0.47)) + 0.04 * sin(wp.x * 1.3) * sin(wp.y * 1.1);\n' +
         PONDGLSL('wp', 'gy') + 'onIsland *= step(1.07, pt) * step(fract(aRot * 5.31), (pt - 1.07) / 0.09) * step(0.04, fade);\n' +
         'float bare = 1.0, jit = fract(aRot * 7.13);\n' +
