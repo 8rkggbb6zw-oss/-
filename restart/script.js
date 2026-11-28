@@ -2163,14 +2163,32 @@
         flowers.forEach(function (f) { var p = f.pad; f.f.position.set(p.x + Math.sin(t * 0.1 + p.ph) * 0.05 + p.s * 0.25, WY + 0.02 + Math.sin(t * 0.8 + p.ph) * 0.006, p.z + Math.cos(t * 0.12 + p.ph) * 0.05); f.f.rotation.y = p.yaw + t * 0.02; });
         var bg = scene.background, night = 1 - Math.min(1, (bg.r * 0.3 + bg.g * 0.5 + bg.b * 0.2) * 1.8), tp = trGeo.attributes.position, tc = trGeo.attributes.color;
         koi.forEach(function (k, n) {
-          var pace = 1 + 0.35 * Math.sin(t * 0.3 + k.ph);
-          k.a += k.sp * dt / k.rt * pace;
-          var rad = k.rt + 0.25 * Math.sin(t * 0.21 + k.ph), a = k.a, R = pondR(a) * rad;
-          kP.set(PX + Math.cos(a) * R, 0, PZ + Math.sin(a) * R); var bedY = groundHeight(kP.x, kP.z, FARM); kP.y = Math.max(bedY + 0.14, WY - k.depth - 0.08 * Math.sin(t * 0.4 + k.ph));
-          var dir = Math.atan2(-Math.cos(a) * k.sp, -Math.sin(a) * k.sp);
-          k.g.position.copy(kP); k.g.rotation.set(0, dir, Math.sin(t * 0.8 + k.ph) * 0.06);
+          if (!k.pos) { var a0 = k.a, r0 = pondR(a0) * k.rt; k.pos = new THREE.Vector3(PX + Math.cos(a0) * r0, 0, PZ + Math.sin(a0) * r0); k.hd = r() * 6.28; k.spd = 0.4; k.want = 0.4; k.turn = 0; k.mode = 0; k.timer = r() * 3; k.y = WY - k.depth; k.roll = 0; k.pitch = 0; k.beat = k.phU.value; }
+          k.timer -= dt;
+          if (k.timer <= 0) {   // Cruise, glide, rest or dart
+            var roll2 = r(); k.mode = roll2 < 0.45 ? 0 : roll2 < 0.75 ? 1 : roll2 < 0.9 ? 2 : 3;
+            k.want = [0.35 + r() * 0.25, 0.15 + r() * 0.1, 0.03, 1.2 + r() * 0.5][k.mode];
+            k.turn = (r() - 0.5) * (k.mode === 3 ? 2.4 : 1.2); k.timer = [2 + r() * 4, 1.5 + r() * 2.5, 1.5 + r() * 3, 0.5 + r() * 0.5][k.mode];
+            k.wantY = WY - 0.1 - r() * 0.3;
+          }
+          var pt = pondT(k.pos.x, k.pos.z), steer = k.turn * (k.mode === 2 ? 0.15 : 1) + Math.sin(t * 0.7 + k.ph) * 0.25;   // Wander
+          if (pt > 0.72) { var toC = Math.atan2(-(PZ - k.pos.z), PX - k.pos.x), dh = Math.atan2(Math.sin(toC - k.hd), Math.cos(toC - k.hd)); steer += dh * (pt - 0.72) * 9; }   // Away from the bank
+          if (pt > 0.86 && k.mode === 2) k.mode = 0;
+          koi.forEach(function (o) { if (o === k || !o.pos) return; var dx = k.pos.x - o.pos.x, dz = k.pos.z - o.pos.z, d = Math.hypot(dx, dz); if (d < 1.1 && d > 0.001) { var away = Math.atan2(-dz, dx), da2 = Math.atan2(Math.sin(away - k.hd), Math.cos(away - k.hd)); steer += da2 * (1.1 - d) * 1.5; } });   // Room
+          var turnRate = Math.max(-1.4, Math.min(1.4, steer)) * (0.4 + k.spd * 1.4);
+          k.hd += turnRate * dt;
+          k.spd += (k.want - k.spd) * Math.min(1, dt * (k.want > k.spd ? 2.5 : 0.8));   // Speed
+          k.pos.x += Math.cos(k.hd) * k.spd * dt; k.pos.z -= Math.sin(k.hd) * k.spd * dt;
+          var pt2 = pondT(k.pos.x, k.pos.z); if (pt2 > 0.92) { k.pos.x = PX + (k.pos.x - PX) * 0.92 / pt2; k.pos.z = PZ + (k.pos.z - PZ) * 0.92 / pt2; }   // Stay in the pond
+          var bedY = groundHeight(k.pos.x, k.pos.z, FARM);
+          k.y += ((k.wantY || k.y) - k.y) * Math.min(1, dt * 0.4); var y = Math.max(bedY + 0.14, Math.min(WY - 0.08, k.y));
+          k.pitch += ((y - (k.lastY === undefined ? y : k.lastY)) / Math.max(dt, 0.001) * 2.5 - k.pitch) * Math.min(1, dt * 3); k.lastY = y;
+          k.roll += (Math.max(-0.3, Math.min(0.3, -turnRate * 0.15)) - k.roll) * Math.min(1, dt * 3);   // Lean into turns
+          kP.set(k.pos.x, y + Math.sin(t * 1.1 + k.ph) * 0.006, k.pos.z);
+          var dir = k.hd;
+          k.g.position.copy(kP); k.g.rotation.set(k.roll, dir, Math.max(-0.35, Math.min(0.35, k.pitch)), 'YXZ');
+          k.beat = (k.beat + dt * (2 + k.spd * 9 + Math.abs(turnRate) * 2)) % 6.2832; k.beatU.value = 0; k.phU.value = k.beat;   // Tail beat
           k.shadow.position.set(kP.x, bedY + 0.015, kP.z); k.shadow.rotation.y = dir; var hgt = kP.y - bedY; k.shadow.scale.setScalar(k.g.scale.x * (1 + hgt * 1.5)); k.shadow.material.opacity = Math.max(0, 0.55 - hgt * 0.5) * (1 - night * 0.6);   // a soft shadow on the bed below
-          k.beatU.value = 4.5 + 2.5 * pace;
           var pulse = 0.5 + 0.5 * Math.sin(t * 1.7 + k.ph);
           k.bodyMat.emissiveIntensity = 0.35 + pulse * 0.2 + night * 1.2; k.rimU.value = 0.35 + pulse * 0.25 + night * 0.8; k.whiskMat.emissiveIntensity = k.sleeveMat.emissiveIntensity = k.bodyMat.emissiveIntensity; k.tipPts.material.opacity = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.6 + k.ph * 3), 3); k.tipPts.material.size = 0.02 + 0.02 * k.tipPts.material.opacity; k.crystalMat.emissiveIntensity = 0.3 + pulse * 0.35 + night;
           k.core.material.opacity = 0.25 + pulse * 0.2 + night * 0.3; k.orbs.forEach(function (o, oi) { var tw = 0.5 + 0.5 * Math.sin(t * 3.3 + k.ph + oi * 1.7); o.material.opacity = 0.5 + tw * 0.5; o.scale.setScalar(0.05 + tw * 0.04); });
