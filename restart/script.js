@@ -1606,7 +1606,7 @@
         var vv = j / NA, lv = vv < 0.5 ? 0.25 : 0.75, dyP = (vv - lv) * 256, lift = 0;
         if (Math.abs(dyP) < 26) { var ue = (50.8 + Math.sqrt(900 - dyP * dyP)) / 512, kk = Math.min(1, Math.max(0, (ue - u) / 0.006)) * Math.min(1, Math.max(0, (u - 0.085) / 0.03)) * Math.min(1, (26 - Math.abs(dyP)) / 6); lift += 0.0011 * kk - 0.0008 * Math.exp(-Math.pow((u - ue - 0.006) / 0.004, 2)) * Math.min(1, (26 - Math.abs(dyP)) / 6); }   // and a shallow groove behind it
         var ea = vv < 0.5 ? Math.PI / 2 : Math.PI * 1.5, dE = Math.atan2(Math.sin(a - ea), Math.cos(a - ea));
-        lift += 0.0014 * Math.exp(-Math.pow((u - 0.075) / 0.018, 2) - Math.pow((Math.abs(dE) - 0.62) / 0.16, 2)) * (Math.cos(a) > Math.cos(ea) - 0.01 ? 1 : 0);   // brow above the eye
+        lift += 0.0014 * Math.exp(-Math.pow((u - 0.075) / 0.018, 2) - Math.pow((Math.abs(dE) - 0.62) / 0.16, 2)) * (Math.cos(a) > Math.cos(ea) - 0.01 ? 1 : 0);
         lift += 0.0012 * Math.exp(-Math.pow((u - 0.1) / 0.03, 2) - Math.pow((Math.abs(dE) - 0.75) / 0.3, 2)) * (Math.cos(a) < 0 ? 1 : 0);   // cheek below it
         y += Math.cos(a) * lift; z += Math.sin(a) * lift;
         pos.push(x, y, z); uv.push(u, j / NA);
