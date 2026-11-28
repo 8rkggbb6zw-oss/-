@@ -1495,30 +1495,30 @@
       else if (i % 9 === 4) { var bd = bud(); bd.scale.setScalar(0.9 + r() * 0.3); scene.add(bd); flowers.push({ f: bd, pad: p }); }
     });
 
-    // Koi
-    var KOI = [                                                         // body deep and pale, fin base and fin tip, glow
+    // Fish
+    var KOI = [
       { deep: '#1a2c5a', pale: '#cfe6ff', fin1: '#9fe4ff', fin2: '#c8a8ff', glow: '#62d4ff', hue: 0.55 },   // Moonveil
       { deep: '#2a0c4a', pale: '#e6c6ff', fin1: '#c78bff', fin2: '#ff7ad9', glow: '#b26bff', hue: 0.78 },   // Amethyst
       { deep: '#5a1430', pale: '#ffe2ec', fin1: '#ff8fbd', fin2: '#ffd3a0', glow: '#ff6fae', hue: 0.95 },   // Rose
       { deep: '#5a2a06', pale: '#fff1c8', fin1: '#ffc65a', fin2: '#ff7a3a', glow: '#ffb33c', hue: 0.1 },    // Sunfire
       { deep: '#06343a', pale: '#c8fff0', fin1: '#5effd0', fin2: '#7ab8ff', glow: '#3cf2c8', hue: 0.46 }    // Aurora
     ];
-    function hbn(u) { return u < 0.05 ? hb(0.05) * Math.sqrt(Math.max(0, u) / 0.05) : hb(u); }   // a rounded snout rather than a point
-    function hb(u) { return 0.058 * (Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, u), 0.6)), 0.85) * 0.86 + u * 0.14); }   // the body's height along its length
-    var WX = 0.172, MH = 0;                                           // whisker roots: where along the head, how far the skin swells
-    function WA(sd) { return sd > 0 ? Math.PI / 2 + 0.5 : Math.PI * 1.5 - 0.5; }   // ...and how far round, a little below the side
-    function whiskerRoot(sd) {                                            // the top of the swell, and the way it faces
+    function hbn(u) { return u < 0.05 ? hb(0.05) * Math.sqrt(Math.max(0, u) / 0.05) : hb(u); }
+    function hb(u) { return 0.058 * (Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, u), 0.6)), 0.85) * 0.86 + u * 0.14); }
+    var WX = 0.172, MH = 0;
+    function WA(sd) { return sd > 0 ? Math.PI / 2 + 0.5 : Math.PI * 1.5 - 0.5; }
+    function whiskerRoot(sd) {
       var u = (0.2 - WX) / 0.4, hy = hb(u) + 0.0005, hz = hy * (0.7 - 0.12 * u), a = WA(sd);
       var y = Math.cos(a) * hy * 0.92 - hy * 0.08, z = Math.sin(a) * hz, n = new THREE.Vector3(0, Math.cos(a), Math.sin(a));
       return { p: new THREE.Vector3(WX + 0.004, y + n.y * MH, z + n.z * MH), n: n };
     }
-    var koiBody = (function () {                                         // nose at +x, tail at -x
+    var koiBody = (function () {
       var NU = 72, NA = 44, pos = [], uv = [], idx = [];
       for (var i = 0; i <= NU; i++) for (var j = 0; j <= NA; j++) {
         var u = Math.pow(i / NU, 1.3), a = j / NA * Math.PI * 2, hy = hbn(u) + 0.0005, hz = hy * (0.7 - 0.12 * u);
         var y = Math.cos(a) * hy * (Math.cos(a) < 0 ? 0.92 : 1) - hy * 0.08, z = Math.sin(a) * hz, x = 0.2 - u * 0.4;
         if (u < 0.06) { var k = u / 0.06; y *= 0.6 + 0.4 * k; z *= 0.75 + 0.25 * k; }
-        [-1, 1].forEach(function (sd) {                                   // the skin swells smoothly into the root of each whisker
+        [-1, 1].forEach(function (sd) {
           var da = Math.atan2(Math.sin(a - WA(sd)), Math.cos(a - WA(sd))), w = Math.exp(-Math.pow((x - WX) / 0.013, 2) - Math.pow(da / 0.42, 2));
           y += Math.cos(a) * MH * w; z += Math.sin(a) * MH * w; x += 0.004 * w;
         });
