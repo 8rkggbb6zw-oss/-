@@ -1292,10 +1292,17 @@
     var crystalMat2 = new THREE.MeshStandardMaterial({ color: '#e7a3ff', emissive: new THREE.Color('#b44dff'), emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.92, flatShading: true });
     var lampGlowTex = (function () { var S = 64, d = new Uint8Array(S * S * 4); for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) { var q = Math.hypot((x + 0.5) / S - 0.5, (y + 0.5) / S - 0.5) * 2, k = (y * S + x) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.pow(Math.max(0, 1 - q), 2.2) * 255; } var t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
     function lathe(pts, segs) { return new THREE.LatheGeometry(pts.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), segs || 24); }
+    var copperTex = paint(256, 256, function (g, w) {                    // weathered copper: verdigris over brown, darker in streaks where rain runs
+      g.fillStyle = '#5f9a86'; g.fillRect(0, 0, w, w);
+      for (var i = 0; i < 900; i++) { var v = lr(); g.fillStyle = v < 0.4 ? 'rgba(110,70,40,' + (0.1 + lr() * 0.25) + ')' : v < 0.8 ? 'rgba(140,200,180,' + (0.08 + lr() * 0.15) + ')' : 'rgba(30,50,45,' + (0.1 + lr() * 0.2) + ')'; g.beginPath(); g.arc(lr() * w, lr() * w, 1 + lr() * 5, 0, 6.29); g.fill(); }
+      for (var s = 0; s < 40; s++) { var x = lr() * w; g.strokeStyle = 'rgba(30,55,48,' + (0.1 + lr() * 0.2) + ')'; g.lineWidth = 1 + lr() * 3; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (lr() - 0.5) * 6, w); g.stroke(); }
+    }, true);
+    var copperMat = new THREE.MeshStandardMaterial({ map: copperTex, bumpMap: copperTex, bumpScale: 0.006, metalness: 0.35, roughness: 0.75, side: THREE.DoubleSide });
+    var webMat = new THREE.MeshBasicMaterial({ color: '#e8e4f2', transparent: true, opacity: 0.45 });
     var lampParts = (function () {                                         // one lamp post, built from many pieces and joined into one mesh
-      var iron = [], brass = [], glass = [], M = function (x, y, z) { return new THREE.Matrix4().makeTranslation(x, y, z); };
+      var iron = [], brass = [], glass = [], copper = [], web = [], M = function (x, y, z) { return new THREE.Matrix4().makeTranslation(x, y, z); };
       var plate = new THREE.BoxGeometry(0.2, 0.025, 0.2); iron.push([plate, M(0, 0.0125, 0)]);   // a footplate bolted to the boards
-      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (c) { var bolt = new THREE.CylinderGeometry(0.009, 0.009, 0.012, 6); iron.push([bolt, M(c[0] * 0.075, 0.03, c[1] * 0.075)]); });
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (c) { iron.push([new THREE.CylinderGeometry(0.014, 0.014, 0.003, 16), M(c[0] * 0.075, 0.0265, c[1] * 0.075)]); iron.push([new THREE.CylinderGeometry(0.01, 0.01, 0.009, 6), M(c[0] * 0.075, 0.032, c[1] * 0.075)]); iron.push([new THREE.CylinderGeometry(0.005, 0.005, 0.006, 8), M(c[0] * 0.075, 0.039, c[1] * 0.075)]); });   // hex nuts on washers, the bolt ends showing
       var ped = lathe([[0, 0], [0.1, 0], [0.1, 0.025], [0.088, 0.035], [0.088, 0.05], [0.075, 0.06], [0.072, 0.2], [0.082, 0.21], [0.082, 0.225], [0.06, 0.24], [0.052, 0.3], [0.058, 0.31], [0.04, 0.33], [0, 0.33]], 4); ped.rotateY(Math.PI / 4);
       iron.push([ped, M(0, 0.024, 0)]);                                    // a square pedestal with stepped mouldings, like an old gas lamp
       for (var fc = 0; fc < 4; fc++) {                                      // a sunken panel on each face with a raised boss in it
@@ -1324,10 +1331,21 @@
         glass.push([pane, M(Math.cos(pa) * LR * 0.87, LY + LH / 2 + 0.02, Math.sin(pa) * LR * 0.87)]);
         var bar = new THREE.BoxGeometry(pw * 0.95, 0.008, 0.008); bar.rotateY(-pa + Math.PI / 2); iron.push([bar, M(Math.cos(pa) * LR * 0.88, LY + LH * 0.62, Math.sin(pa) * LR * 0.88)]);   // a glazing bar across each pane
       }
-      iron.push([lathe([[0, 0], [LR + 0.06, 0], [LR + 0.05, 0.012], [0.05, 0.09], [0.035, 0.11], [0.02, 0.13], [0, 0.135]], 6), M(0, LY + LH + 0.02, 0)]);   // a flared roof
+      copper.push([lathe([[0, 0], [LR + 0.065, 0], [LR + 0.068, 0.006], [LR + 0.05, 0.016], [0.055, 0.085], [0.045, 0.1], [0, 0.1]], 6), M(0, LY + LH + 0.02, 0)]);   // a copper roof gone green with age
+      iron.push([lathe([[0, 0], [0.045, 0], [0.045, 0.05], [0.05, 0.055], [0.03, 0.07], [0, 0.07]], 12), M(0, LY + LH + 0.115, 0)]);   // the vent crown
+      for (var vh = 0; vh < 10; vh++) { var va = vh / 10 * Math.PI * 2, slot = new THREE.BoxGeometry(0.004, 0.026, 0.013); slot.rotateY(-va); iron.push([slot, M(Math.cos(va) * 0.046, LY + LH + 0.14, Math.sin(va) * 0.046)]); }   // vent slots, dark inside
       for (var v = 0; v < 6; v++) { var a3 = v / 6 * Math.PI * 2; iron.push([new THREE.SphereGeometry(0.009, 8, 6), M(Math.cos(a3) * (LR + 0.06), LY + LH + 0.015, Math.sin(a3) * (LR + 0.06))]); }   // little knobs on its corners
-      iron.push([lathe([[0, 0], [0.02, 0], [0.024, 0.02], [0.012, 0.035], [0.016, 0.05], [0, 0.07]]), M(0, LY + LH + 0.15, 0)]);   // the finial
-      brass.push([new THREE.TorusGeometry(0.022, 0.004, 8, 20), M(0, LY + LH + 0.245, 0)]);   // a ring to hang it by
+      copper.push([lathe([[0, 0], [0.032, 0], [0.034, 0.01], [0.02, 0.025], [0.026, 0.045], [0.014, 0.06], [0.017, 0.075], [0, 0.1]]), M(0, LY + LH + 0.185, 0)]);   // the finial
+      brass.push([new THREE.TorusGeometry(0.022, 0.004, 8, 20), M(0, LY + LH + 0.3, 0)]);   // a ring to hang it by
+      var dpa = Math.PI / 6;                                                // one pane is a little door: hinges on one side, a latch on the other
+      [[-1, 0.25], [-1, 0.75]].forEach(function (hg) { var ha = dpa - Math.PI / 6 + 0.02, hy2 = LY + 0.02 + LH * hg[1]; brass.push([new THREE.CylinderGeometry(0.005, 0.005, 0.028, 8), M(Math.cos(ha) * (LR + 0.004), hy2, Math.sin(ha) * (LR + 0.004))]); });
+      var la = dpa + Math.PI / 6 - 0.02; brass.push([new THREE.BoxGeometry(0.004, 0.012, 0.03).rotateY(-la), M(Math.cos(la) * (LR + 0.008), LY + 0.02 + LH * 0.5, Math.sin(la) * (LR + 0.008))]); brass.push([new THREE.SphereGeometry(0.006, 10, 8), M(Math.cos(la - 0.12) * (LR + 0.012), LY + 0.02 + LH * 0.5, Math.sin(la - 0.12) * (LR + 0.012))]);
+      iron.push([lathe([[0, 0], [0.05, 0], [0.04, -0.03], [0.012, -0.045], [0, -0.05]], 12), M(0, LY + 0.002, 0)]);   // a drip cup under the lantern
+      for (var sm = 0; sm < 2; sm++) { var sy = 0.4 + sm * 0.75; iron.push([new THREE.BoxGeometry(0.003, 0.7, 0.003), M(0.047 - sy * 0.004, sy + 0.32, 0)]); }   // the casting seam up the side
+      var plaque = new THREE.BoxGeometry(0.004, 0.05, 0.07); brass.push([plaque, M(0.081, 0.155, 0)]);   // a little maker's plate
+      var wpts = [[0.03, 1.66, 0.03], [0.1, 1.73, 0.09], [0.04, 1.75, 0.035]], wc = new THREE.Vector3(0.055, 1.71, 0.05);   // a spider web strung in the scrollwork
+      for (var sp = 0; sp < 7; sp++) { var e = new THREE.Vector3().fromArray(wpts[sp % 3]).lerp(new THREE.Vector3().fromArray(wpts[(sp + 1) % 3]), (sp / 7) % 1); web.push([new THREE.CylinderGeometry(0.0004, 0.0004, wc.distanceTo(e), 3), new THREE.Matrix4().compose(wc.clone().lerp(e, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.clone().sub(wc).normalize()), new THREE.Vector3(1, 1, 1))]); }
+      for (var rg = 1; rg <= 4; rg++) for (var sg = 0; sg < 3; sg++) { var p0 = wc.clone().lerp(new THREE.Vector3().fromArray(wpts[sg]), rg / 5), p1 = wc.clone().lerp(new THREE.Vector3().fromArray(wpts[(sg + 1) % 3]), rg / 5); web.push([new THREE.CylinderGeometry(0.0003, 0.0003, p0.distanceTo(p1), 3), new THREE.Matrix4().compose(p0.clone().lerp(p1, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize()), new THREE.Vector3(1, 1, 1))]); }
       var bar2 = new THREE.CylinderGeometry(0.009, 0.009, 0.4, 10); bar2.rotateZ(Math.PI / 2); iron.push([bar2, M(0, 1.5, 0)]);   // the old ladder rest across the post
       [-1, 1].forEach(function (sd) { iron.push([new THREE.SphereGeometry(0.017, 12, 10), M(sd * 0.2, 1.5, 0)]); });
       for (var pr = 0; pr < 3; pr++) {                                      // a brass cradle holding the crystal, three curled prongs
@@ -1339,7 +1357,7 @@
       var ironG = merge(iron), ip = ironG.attributes.position, ic = [];   // darker in the crevices and toward the base, where damp and grime collect
       for (var v2 = 0; v2 < ip.count; v2++) { var y = ip.getY(v2), r3 = Math.hypot(ip.getX(v2), ip.getZ(v2)), k = 0.72 + 0.28 * Math.min(1, y / 0.6) - (r3 < 0.03 && y > 0.4 && y < 1.7 ? 0 : 0.04); ic.push(k, k, k); }
       ironG.setAttribute('color', new THREE.Float32BufferAttribute(ic, 3));
-      return { iron: ironG, brass: merge(brass), glass: merge(glass), runes: runeBand, lantern: LY + LH / 2 + 0.03, top: LY + LH + 0.23 };
+      return { iron: ironG, brass: merge(brass), glass: merge(glass), copper: merge(copper), web: merge(web), runes: runeBand, lantern: LY + LH / 2 + 0.03, top: LY + LH + 0.23 };
     })();
     var runeTex = paint(512, 64, function (g, w, h) {
       g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.lineCap = 'round'; g.shadowColor = '#fff'; g.shadowBlur = 4;
@@ -1359,8 +1377,8 @@
       for (var i = 0; i <= 40; i++) { var t = i / 40, a = ph + t * turns * Math.PI * 2, y = 0.33 + t * top, r = 0.05 + (y < 0.4 ? 0.03 : 0.004); pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)); }
       var c = new THREE.CatmullRomCurve3(pts); vine.push([new THREE.TubeGeometry(c, 80, 0.0035, 5, false), new THREE.Matrix4()]);
       var lg = new THREE.ShapeGeometry((function () { var s2 = new THREE.Shape(); s2.moveTo(0, 0); s2.bezierCurveTo(0.02, 0.005, 0.03, 0.03, 0, 0.045); s2.bezierCurveTo(-0.03, 0.03, -0.02, 0.005, 0, 0); return s2; })(), 6);
-      for (var l = 0; l < 26; l++) {
-        var t3 = 0.04 + l / 26 * 0.95, p = c.getPointAt(t3), out = new THREE.Vector3(p.x, 0, p.z).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), out.clone().add(new THREE.Vector3(0, 0.5 + ir() * 0.6, 0)).normalize());
+      for (var l = 0; l < 44; l++) {
+        var t3 = 0.03 + l / 44 * 0.96, p = c.getPointAt(t3), out = new THREE.Vector3(p.x, 0, p.z).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), out.clone().add(new THREE.Vector3(0, 0.5 + ir() * 0.6, 0)).normalize());
         q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (ir() - 0.5) * 1.6));
         var sc = (1.0 + ir() * 0.8) * (1 - t3 * 0.4), col = 0.25 + ir() * 0.25, m = new THREE.Matrix4().compose(p.clone().addScaledVector(out, 0.004), q, new THREE.Vector3(sc, sc, sc));
         leaves.push([lg, m, [col * 0.55, col * (1.1 + ir() * 0.3), col * 0.35]]);
@@ -1372,7 +1390,8 @@
     [[0.35, 1], [0.35, -1], [DL - 0.95, 1], [DL - 0.95, -1]].forEach(function (L, n) {
       var lamp = new THREE.Group(), at = dAt(L[0], L[1] * (DW / 2 - 0.11), DY + 0.019); lamp.position.copy(at); lamp.rotation.y = yawD + lr() * 0.4; scene.add(lamp);
       var im = new THREE.Mesh(lampParts.iron, ironMat), bm = new THREE.Mesh(lampParts.brass, brassMat), gm = new THREE.Mesh(lampParts.glass, glassMat);
-      im.castShadow = bm.castShadow = true; gm.renderOrder = 4; lamp.add(im, bm, gm);
+      var cm = new THREE.Mesh(lampParts.copper, copperMat), wm = new THREE.Mesh(lampParts.web, webMat); cm.castShadow = true;
+      im.castShadow = bm.castShadow = true; gm.renderOrder = 4; lamp.add(im, bm, gm, cm, wm);
       var rb = new THREE.Mesh(lampParts.runes, runeMat); lamp.add(rb);
       var ivy = ivyFor(600 + n * 7), vm = new THREE.Mesh(ivy.vine, vineMat), lm = new THREE.Mesh(ivy.leaves, leafMat); vm.castShadow = lm.castShadow = true; lamp.add(vm, lm);
       var core = new THREE.Mesh(crystalG, crystalMat2); core.position.y = lampParts.lantern; lamp.add(core);   // a crystal floating in the lantern, its light the colour of dawn
