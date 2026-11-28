@@ -1266,19 +1266,14 @@
     var ropeMesh = new THREE.Mesh(merge(ropes), ropeMat); ropeMesh.castShadow = true; scene.add(ropeMesh);
     // Dock Lamps
     var lr = rand(515), lamps = [];
-    var ironTex = paint(512, 512, function (g, w) {                       // cast iron painted a deep green-black long ago: the paint worn, chipped and peeling to rust and bare metal
-      g.fillStyle = '#2f3833'; g.fillRect(0, 0, w, w);
-      for (var i = 0; i < 1600; i++) { g.fillStyle = 'rgba(' + (lr() < 0.5 ? '0,0,0' : '90,105,95') + ',' + (0.04 + lr() * 0.08) + ')'; g.beginPath(); g.arc(lr() * w, lr() * w, 1 + lr() * 6, 0, 6.29); g.fill(); }   // uneven, brushed-on paint
-      for (var c = 0; c < 90; c++) {                                       // chips: a ring of lifted paint, rust inside, sometimes bare metal at the centre
-        var x = lr() * w, y = lr() * w, r = 2 + lr() * lr() * 14; g.beginPath(); for (var a = 0; a <= 6.3; a += 0.4) { var rr = r * (0.6 + lr() * 0.6); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath();
-        g.fillStyle = 'rgba(' + (95 + lr() * 40 | 0) + ',' + (45 + lr() * 20 | 0) + ',25,.9)'; g.fill(); g.strokeStyle = 'rgba(160,170,160,.35)'; g.lineWidth = 1; g.stroke();
-        if (lr() < 0.4) { g.fillStyle = 'rgba(120,118,122,.8)'; g.beginPath(); g.arc(x, y, r * 0.35, 0, 6.29); g.fill(); }
-      }
-      for (var r2 = 0; r2 < 50; r2++) { var rx = lr() * w, ry = lr() * w, rl = 20 + lr() * 80, gr = g.createLinearGradient(rx, ry, rx, ry + rl); gr.addColorStop(0, 'rgba(120,60,25,.35)'); gr.addColorStop(1, 'rgba(120,60,25,0)'); g.fillStyle = gr; g.fillRect(rx - 1.5, ry, 3 + lr() * 3, rl); }   // rust running down from the chips
-      for (var s = 0; s < 30; s++) { var x2 = lr() * w, y2 = lr() * w, rad = 10 + lr() * 40, gr2 = g.createRadialGradient(x2, y2, 0, x2, y2, rad); gr2.addColorStop(0, 'rgba(95,150,130,.22)'); gr2.addColorStop(1, 'rgba(95,150,130,0)'); g.fillStyle = gr2; g.fillRect(x2 - rad, y2 - rad, rad * 2, rad * 2); }   // a bloom of verdigris
+    var ironTex = paint(512, 512, function (g, w) {                       // cast iron in satin black paint: brushed on by hand, faintly uneven, worn smooth where hands have touched it
+      g.fillStyle = '#1d1d21'; g.fillRect(0, 0, w, w);
+      for (var i = 0; i < 260; i++) { var y = lr() * w; g.strokeStyle = 'rgba(' + (lr() < 0.5 ? '0,0,0' : '70,70,80') + ',' + (0.05 + lr() * 0.07) + ')'; g.lineWidth = 2 + lr() * 5; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (lr() - 0.5) * 8, w * 0.7, y + (lr() - 0.5) * 8, w, y + (lr() - 0.5) * 6); g.stroke(); }   // brush strokes
+      for (var p2 = 0; p2 < 3000; p2++) { g.fillStyle = 'rgba(' + (lr() < 0.5 ? '0,0,0' : '120,120,130') + ',' + (0.04 + lr() * 0.06) + ')'; g.fillRect(lr() * w, lr() * w, 1, 1); }   // the grain of the casting under the paint
+      for (var s2 = 0; s2 < 40; s2++) { var x = lr() * w, y2 = lr() * w, rad = 8 + lr() * 30, gr = g.createRadialGradient(x, y2, 0, x, y2, rad); gr.addColorStop(0, 'rgba(110,110,125,.08)'); gr.addColorStop(1, 'rgba(110,110,125,0)'); g.fillStyle = gr; g.fillRect(x - rad, y2 - rad, rad * 2, rad * 2); }   // polished a little by touch
     }, true);
     ironTex.wrapS = ironTex.wrapT = THREE.RepeatWrapping;
-    var ironMat = new THREE.MeshStandardMaterial({ map: ironTex, bumpMap: ironTex, bumpScale: 0.01, metalness: 0.25, roughness: 0.72, color: '#ffffff', vertexColors: true });   // old paint over iron
+    var ironMat = new THREE.MeshStandardMaterial({ map: ironTex, bumpMap: ironTex, bumpScale: 0.004, metalness: 0.3, roughness: 0.5, color: '#ffffff', vertexColors: true });   // satin black paint over iron
     var brassMat = new THREE.MeshStandardMaterial({ color: '#c9a25a', metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide });
     var glassTex = paint(128, 256, function (g, w, h) {                  // old glass: faintly wavy, a little frosted at the edges, with a few bubbles
       g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, w, h);
@@ -1361,6 +1356,16 @@
         brass.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2), 16, 0.0028, 5, false), new THREE.Matrix4()]);
       }
       brass.push([new THREE.SphereGeometry(0.009, 12, 8), M(0, LY + LH / 2 - 0.072, 0)]); brass.push([new THREE.CylinderGeometry(0.0025, 0.004, LH / 2 - 0.11, 8), M(0, LY + 0.035 + (LH / 2 - 0.11) / 2, 0)]);   // on a slim stem
+      var bead = new THREE.SphereGeometry(1, 8, 6);
+      [[0.35, 0.064], [0.62, 0.06], [1.72, 0.052]].forEach(function (c) { for (var b = 0; b < 28; b++) { var ba = b / 28 * Math.PI * 2; iron.push([bead, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(ba) * c[1], c[0] + 0.013, Math.sin(ba) * c[1]), new THREE.Quaternion(), new THREE.Vector3(0.0042, 0.0042, 0.0042))]); } });   // a string of beads round each collar
+      for (var pc = 0; pc < 4; pc++) { var pca = Math.PI / 4 + pc * Math.PI / 2, px2 = Math.sin(pca) * 0.0705, pz2 = Math.cos(pca) * 0.0705; for (var pb = 0; pb < 12; pb++) iron.push([bead, new THREE.Matrix4().compose(new THREE.Vector3(px2, 0.09 + pb * 0.0115, pz2), new THREE.Quaternion(), new THREE.Vector3(0.0045, 0.0055, 0.0045))]); }   // beaded corners on the pedestal
+      for (var fc2 = 0; fc2 < 4; fc2++) {                                  // a cast scroll on each pedestal panel
+        var fa2 = fc2 * Math.PI / 2, fx2 = Math.cos(fa2), fz2 = Math.sin(fa2), pts3 = [];
+        for (var t4 = 0; t4 <= 1.001; t4 += 0.05) { var ang4 = t4 * 9, rr4 = 0.028 * (1 - t4 * 0.85); pts3.push(new THREE.Vector3(0, 0.155 + Math.sin(ang4) * rr4, Math.cos(ang4) * rr4)); }
+        var curl = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts3), 40, 0.0026, 5, false); curl.rotateY(-fa2); iron.push([curl, M(fx2 * 0.079, 0, fz2 * 0.079)]);
+      }
+      for (var gl2 = 0; gl2 < 18; gl2++) { var ga2 = gl2 / 18 * Math.PI * 2, loop = new THREE.TorusGeometry(0.009, 0.0022, 6, 12); loop.rotateY(-ga2 + Math.PI / 2); iron.push([loop, M(Math.cos(ga2) * (LR + 0.012), LY - 0.006, Math.sin(ga2) * (LR + 0.012))]); }   // a gallery of little loops under the lantern
+      for (var cp = 0; cp < 6; cp++) { var cpa = cp / 6 * Math.PI * 2; iron.push([bead, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(cpa) * LR, LY + LH + 0.022, Math.sin(cpa) * LR), new THREE.Quaternion(), new THREE.Vector3(0.008, 0.008, 0.008))]); }   // round caps on the corner bars
       var ironG = merge(iron), ip = ironG.attributes.position, ic = [];   // darker in the crevices and toward the base, where damp and grime collect
       for (var v2 = 0; v2 < ip.count; v2++) { var y = ip.getY(v2), r3 = Math.hypot(ip.getX(v2), ip.getZ(v2)), k = 0.72 + 0.28 * Math.min(1, y / 0.6) - (r3 < 0.03 && y > 0.4 && y < 1.7 ? 0 : 0.04); ic.push(k, k, k); }
       ironG.setAttribute('color', new THREE.Float32BufferAttribute(ic, 3));
