@@ -1494,7 +1494,7 @@
       }, true);
       var featG = paint(512, 128, function (c, w, h) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.shadowColor = '#fff'; c.shadowBlur = 3; c.scale(2, 1.6);
         for (var row = 0; row < 12; row++) for (var col = 0; col < 6; col++) { var x = row * 22 + 6, y = col * 16 + (row % 2) * 8 - 8; c.beginPath(); c.moveTo(x - 6, y - 9.5); c.quadraticCurveTo(x + 4, y - 9, x + 6, y); c.quadraticCurveTo(x + 4, y + 9, x - 6, y + 9.5); c.stroke(); } }, false);
-      var neckM = new THREE.MeshPhysicalMaterial({ map: featT, bumpMap: featT, bumpScale: 0.003, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.15, emissive: new THREE.Color('#ff8fe0'), emissiveMap: featG, emissiveIntensity: 0.6 });
+      var neckM = new THREE.MeshPhysicalMaterial({ map: inT, bumpMap: featT, bumpScale: 0.003, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.15, emissive: new THREE.Color('#ff8fe0'), emissiveMap: featG, emissiveIntensity: 0.6 });
       [[neck, 0.05, 5], [tail, 0.034, 2]].forEach(function (sc) {         // Swan neck and stern scroll: oval, tapering, feathered
         var path = new THREE.CatmullRomCurve3(sc[0]), NS = sc[0].length * 5, RS = 18, tg = new THREE.TubeGeometry(path, NS, 1, RS, false), tp = tg.attributes.position, tuv = tg.attributes.uv, pts2 = path.getSpacedPoints(NS);
         for (var i = 0; i < tp.count; i++) { var seg = Math.floor(i / (RS + 1)), k = seg / NS, c = pts2[Math.min(seg, NS)], rr = sc[1] * (1 - k * 0.72) * (1 + 0.25 * Math.exp(-k * 14));
