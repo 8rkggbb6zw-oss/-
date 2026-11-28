@@ -1473,7 +1473,7 @@
       var gemM = new THREE.MeshPhysicalMaterial({ color: '#ffd6f2', emissive: new THREE.Color('#ff7fd4'), emissiveIntensity: 0.9, roughness: 0.05, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.9, flatShading: true });
       var hullOut = new THREE.Mesh(hullGeo(0, true), outM), hullIn = new THREE.Mesh(hullGeo(0.018, false), inM);
       hullOut.castShadow = hullOut.receiveShadow = hullIn.receiveShadow = true; g.add(hullOut, hullIn);
-      var wood = [], pearl = [], plum = [], tube = function (arr, pts, rad, segs, col) { arr.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs || 48, rad, 8, false), new THREE.Matrix4(), col || [1, 1, 1]]); };
+      var wood = [], pearl = [], tube = function (arr, pts, rad, segs, col) { arr.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs || 48, rad, 8, false), new THREE.Matrix4(), col || [1, 1, 1]]); };
       [-1, 1].forEach(function (sd) {
         var gw = [], iw = []; for (var i = 0; i <= 48; i++) { var u = -0.985 + 1.97 * i / 48, p = hullPt(u, 1, 0), pi = hullPt(u, 1, 0.03); gw.push(new THREE.Vector3(p.x, p.y + 0.006, sd * (p.z + 0.006))); iw.push(new THREE.Vector3(pi.x, pi.y - 0.012, sd * pi.z)); }
         tube(pearl, gw, 0.014, 80); tube(wood, iw, 0.01, 60);                 // Pearl rail and inwale
@@ -1483,9 +1483,27 @@
         for (var a = 0; a <= turns; a += 0.12) { var r = r0 * Math.pow(1 - a / (turns + 1.5), 1.3), cx = top.x + sd * 0.02, cy = top.y + h; pts.push(new THREE.Vector3(cx + sd * Math.sin(a) * r - sd * 0.0, cy - Math.cos(a) * r + r0 * 0, 0)); }
         return pts; }
       var neck = scroll(1, 0.34, 0.17, 7.5), tail = scroll(-1, 0.12, 0.09, 6.5);
-      [[neck, 0.045], [tail, 0.032]].forEach(function (sc) { var n = sc[0].length, tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sc[0]), n * 4, 1, 10, false), tp = tg.attributes.position, path = new THREE.CatmullRomCurve3(sc[0]), pts2 = path.getSpacedPoints(n * 4);
-        for (var i = 0; i < tp.count; i++) { var seg = Math.floor(i / 11), k = seg / (n * 4), c = pts2[Math.min(seg, pts2.length - 1)], rr = sc[1] * (1 - k * 0.7); tp.setXYZ(i, c.x + (tp.getX(i) - c.x) * rr, c.y + (tp.getY(i) - c.y) * rr, c.z + (tp.getZ(i) - c.z) * rr); }
-        tg.computeVertexNormals(); plum.push([tg, new THREE.Matrix4(), [1, 1, 1]]); });
+      var featT = paint(512, 128, function (c, w, h) {                     // Carved feathers
+        c.fillStyle = '#41193f'; c.fillRect(0, 0, w, h); c.scale(2, 1.6);
+        for (var row = 0; row < 12; row++) for (var col = 0; col < 6; col++) { var x = row * 22 + 6, y = col * 16 + (row % 2) * 8 - 8;
+          var fg = c.createLinearGradient(x - 20, y, x + 4, y); fg.addColorStop(0, 'rgba(30,8,30,.6)'); fg.addColorStop(1, 'rgba(130,70,125,.9)'); c.fillStyle = fg;
+          c.beginPath(); c.moveTo(x - 22, y - 9); c.quadraticCurveTo(x + 4, y - 10, x + 6, y); c.quadraticCurveTo(x + 4, y + 10, x - 22, y + 9); c.fill();
+          c.strokeStyle = 'rgba(235,190,240,.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 6, y - 9.5); c.quadraticCurveTo(x + 4, y - 9, x + 6, y); c.quadraticCurveTo(x + 4, y + 9, x - 6, y + 9.5); c.stroke();
+          c.strokeStyle = 'rgba(20,4,20,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x - 18, y); c.lineTo(x + 3, y); c.stroke();   // Quill
+          for (var b = -14; b < 2; b += 3) { c.beginPath(); c.moveTo(x + b, y); c.lineTo(x + b - 4, y - 6); c.moveTo(x + b, y); c.lineTo(x + b - 4, y + 6); c.stroke(); } }   // Barbs
+      }, true);
+      var featG = paint(512, 128, function (c, w, h) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.shadowColor = '#fff'; c.shadowBlur = 3; c.scale(2, 1.6);
+        for (var row = 0; row < 12; row++) for (var col = 0; col < 6; col++) { var x = row * 22 + 6, y = col * 16 + (row % 2) * 8 - 8; c.beginPath(); c.moveTo(x - 6, y - 9.5); c.quadraticCurveTo(x + 4, y - 9, x + 6, y); c.quadraticCurveTo(x + 4, y + 9, x - 6, y + 9.5); c.stroke(); } }, false);
+      var neckM = new THREE.MeshPhysicalMaterial({ map: featT, bumpMap: featT, bumpScale: 0.003, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.15, emissive: new THREE.Color('#ff8fe0'), emissiveMap: featG, emissiveIntensity: 0.6 });
+      [[neck, 0.05, 5], [tail, 0.034, 2]].forEach(function (sc) {         // Swan neck and stern scroll: oval, tapering, feathered
+        var path = new THREE.CatmullRomCurve3(sc[0]), NS = sc[0].length * 5, RS = 18, tg = new THREE.TubeGeometry(path, NS, 1, RS, false), tp = tg.attributes.position, tuv = tg.attributes.uv, pts2 = path.getSpacedPoints(NS);
+        for (var i = 0; i < tp.count; i++) { var seg = Math.floor(i / (RS + 1)), k = seg / NS, c = pts2[Math.min(seg, NS)], rr = sc[1] * (1 - k * 0.72) * (1 + 0.25 * Math.exp(-k * 14));
+          tp.setXYZ(i, c.x + (tp.getX(i) - c.x) * rr, c.y + (tp.getY(i) - c.y) * rr, c.z + (tp.getZ(i) - c.z) * rr * 0.72); tuv.setX(i, tuv.getX(i) * sc[2]); }
+        tg.computeVertexNormals(); var nm = new THREE.Mesh(tg, neckM); nm.castShadow = true; g.add(nm);
+        var cap = new THREE.SphereGeometry(sc[1] * 0.28, 12, 8); cap.scale(1, 1, 0.72); var e = pts2[NS]; pearl.push([cap, new THREE.Matrix4().makeTranslation(e.x, e.y, e.z), [1, 1, 1]]);   // Silver tip
+        [0.16, 0.24, 0.5].forEach(function (k, n) { var p = path.getPointAt(k), tn = path.getTangentAt(k), rr = sc[1] * (1 - k * 0.72) * (1 + 0.25 * Math.exp(-k * 14));   // Silver collars
+          var col = new THREE.TorusGeometry(1, n === 1 ? 0.14 : 0.1, 6, 24); col.scale(rr * 1.06, rr * 1.06 * 0.78, rr * 1.06); pearl.push([col, new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tn), new THREE.Vector3(1, 1, 1)), [1, 1, 1]]); });
+      });
       for (var ru = -0.8; ru < 0.82; ru += 0.1) { var rp = []; for (var rv = 1; rv >= -1.001; rv -= 0.1) { var hp = hullPt(ru, Math.abs(rv), 0.022); rp.push(new THREE.Vector3(hp.x, hp.y, rv < 0 ? -hp.z : hp.z)); } tube(wood, rp, 0.007, 30, [0.95, 0.93, 0.9]); }   // Fine ribs
       [-0.06, 0.06].forEach(function (z) { wood.push([new THREE.BoxGeometry(1.5, 0.012, 0.08), new THREE.Matrix4().makeTranslation(0, -0.075, z), [0.92, 0.9, 0.88]]); });   // Floor slats
       [-0.45, 0.32].forEach(function (u) { var zz = halfAt(u, 0.13, 0.022); wood.push([new THREE.BoxGeometry(0.16, 0.022, zz * 2), new THREE.Matrix4().makeTranslation(u * BL, 0.13, 0), [1, 1, 1]]); });   // Seats
@@ -1505,9 +1523,11 @@
         var gm = new THREE.Mesh(gemG, gemM); gm.position.copy(p).addScaledVector(nrm, 0.006); gm.lookAt(gm.position.clone().add(nrm)); g.add(gm); var hs = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ff9fe2', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); hs.scale.set(0.16, 0.16, 1); hs.position.copy(gm.position).addScaledVector(nrm, 0.02); g.add(hs); gems.push({ m: gm, u: gu, h: hs });
         var bz = new THREE.TorusGeometry(0.038, 0.005, 6, 18); pearl.push([bz, new THREE.Matrix4().compose(p.clone().addScaledVector(nrm, 0.002), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nrm), new THREE.Vector3(1, 1.3, 1)), [1, 1, 1]]); } });
       var neckEnd = neck[neck.length - 1], bigGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), gemM); bigGem.scale.set(1, 1.5, 1); bigGem.position.set(neckEnd.x - 0.005, neckEnd.y + 0.005, 0); g.add(bigGem); gems.push({ m: bigGem, u: 1 });
+      for (var pr = 0; pr < 3; pr++) { var pa = pr / 3 * Math.PI * 2 + 0.5, cxp = Math.cos(pa), czp = Math.sin(pa) * 0.8;   // A silver cradle holding it
+        tube(pearl, [new THREE.Vector3(cxp * 0.012, -0.065, czp * 0.012), new THREE.Vector3(cxp * 0.04, -0.03, czp * 0.04), new THREE.Vector3(cxp * 0.036, 0.015, czp * 0.036), new THREE.Vector3(cxp * 0.016, 0.045, czp * 0.016)].map(function (v) { return v.add(bigGem.position); }), 0.004, 16); }
+      pearl.push([new THREE.SphereGeometry(0.012, 10, 8), new THREE.Matrix4().makeTranslation(bigGem.position.x, bigGem.position.y - 0.066, 0), [1, 1, 1]]);
       var woodMesh = new THREE.Mesh(merge(wood, true), paleM), pearlMesh = new THREE.Mesh(merge(pearl, true), pearlM);
-      var plumMesh = new THREE.Mesh(merge(plum), new THREE.MeshPhysicalMaterial({ color: '#4a2149', roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.12 }));   // Plum lacquer
-      woodMesh.castShadow = woodMesh.receiveShadow = pearlMesh.castShadow = plumMesh.castShadow = true; g.add(woodMesh, pearlMesh, plumMesh);
+      woodMesh.castShadow = woodMesh.receiveShadow = pearlMesh.castShadow = true; g.add(woodMesh, pearlMesh);
       var gGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#d9c8ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gGlow.scale.set(0.5, 0.5, 1); gGlow.position.copy(bigGem.position); g.add(gGlow);
       var GL = 24, gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(GL * 3), 3));   // Glints
       var glints = new THREE.Points(gg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#f3ecff', size: 0.035, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); glints.frustumCulled = false; g.add(glints);
@@ -1530,7 +1550,7 @@
           var roll = Math.sin(t * 0.7) * 0.02, ry = yaw + Math.sin(t * 0.21) * 0.025;
           g.position.set(home.x, WY + Math.sin(t * 0.9) * 0.008, home.z); g.rotation.set(roll, ry, Math.sin(t * 0.5 + 2) * 0.01, 'YXZ');   // Rocking gently
           waterMat.uniforms.uBoat.value.set(home.x, home.z, Math.cos(ry), Math.sin(ry));
-          shim.value = t * 0.08; outM.emissiveIntensity = 1 + night * 0.8;
+          shim.value = t * 0.08; neckM.emissiveIntensity = 0.5 + night * 0.8 + 0.2 * Math.sin(t * 1.1); outM.emissiveIntensity = 1 + night * 0.8;
           gemM.emissiveIntensity = 0.8 + night * 1.1 + 0.2 * Math.sin(t * 1.3);
           var wave = (t * 0.08 % 1) * 2 - 1;
           gems.forEach(function (G) { var k = Math.exp(-Math.pow((G.u - wave) * 3, 2)); G.m.scale.setScalar(1 + k * 0.2); if (G.h) G.h.material.opacity = (0.45 + night * 0.4) * (0.6 + k * 0.8); });   // Each crystal brightening as the shimmer passes
