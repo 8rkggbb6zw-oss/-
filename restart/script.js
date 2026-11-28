@@ -1523,7 +1523,7 @@
           var da = Math.atan2(Math.sin(a - WA(sd)), Math.cos(a - WA(sd))), w = Math.exp(-Math.pow((x - WX) / 0.013, 2) - Math.pow(da / 0.42, 2));
           y += Math.cos(a) * MH * w; z += Math.sin(a) * MH * w; x += 0.004 * w;
         });
-        var vv = j / NA, lv = vv < 0.5 ? 0.25 : 0.75, dyP = (vv - lv) * 256, lift = 0;   // the face: a raised gill cover, a brow over each eye, a soft cheek
+        var vv = j / NA, lv = vv < 0.5 ? 0.25 : 0.75, dyP = (vv - lv) * 256, lift = 0;
         if (Math.abs(dyP) < 26) { var ue = (50.8 + Math.sqrt(900 - dyP * dyP)) / 512, kk = Math.min(1, Math.max(0, (ue - u) / 0.006)) * Math.min(1, Math.max(0, (u - 0.085) / 0.03)) * Math.min(1, (26 - Math.abs(dyP)) / 6); lift += 0.0011 * kk - 0.0008 * Math.exp(-Math.pow((u - ue - 0.006) / 0.004, 2)) * Math.min(1, (26 - Math.abs(dyP)) / 6); }   // and a shallow groove behind it
         var ea = vv < 0.5 ? Math.PI / 2 : Math.PI * 1.5, dE = Math.atan2(Math.sin(a - ea), Math.cos(a - ea));
         lift += 0.0014 * Math.exp(-Math.pow((u - 0.075) / 0.018, 2) - Math.pow((Math.abs(dE) - 0.62) / 0.16, 2)) * (Math.cos(a) > Math.cos(ea) - 0.01 ? 1 : 0);   // brow above the eye
