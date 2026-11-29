@@ -1864,7 +1864,7 @@
     for (var s2 = 0; s2 <= 6; s2++) { var f = s2 / 6, wdt = 0.022 * (1 - f * 0.92), bend = f * f * 0.12; bpos.push(-wdt, f, bend, wdt, f, bend); }
     for (var s3 = 0; s3 < 6; s3++) { var a0 = s3 * 2; bix.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
     bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3)); bladeG.setIndex(bix); bladeG.computeVertexNormals();
-    var stalkG = new THREE.CylinderGeometry(0.0009, 0.0016, 1.1, 6, 6); stalkG.translate(0, 0.55, 0);   // Slender, like a real cattail stem
+    var stalkG = new THREE.CylinderGeometry(0.0015, 0.0026, 1.1, 8, 6); stalkG.translate(0, 0.55, 0);   // Slender, like a real cattail stem
     var hP = [[0, 0.975], [0.012, 0.98], [0.02, 0.995], [0.0235, 1.025], [0.025, 1.1], [0.0245, 1.17], [0.022, 1.197], [0.013, 1.207], [0.005, 1.212], [0.004, 1.235], [0.007, 1.245], [0.0075, 1.3], [0.006, 1.34], [0.003, 1.36], [0, 1.365]];
     hP = hP.slice(0, 3).concat(Array.from({ length: 25 }, function (_, k) { var y = 1.024 + k * 0.006; return [0.025 - Math.pow((y - 1.1) / 0.1, 4) * 0.002, y]; })).concat(hP.slice(6));
     var headG = new THREE.LatheGeometry(hP.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 40), hcol = [], hpos = headG.attributes.position;
@@ -1921,10 +1921,10 @@
     [reeds, stalks, heads, catLeaves].forEach(function (m) { m.castShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(m); });
     // Fine glowing purple wires spiralling up each stem, stopping where the sheen begins
     var wireG = (function () { var parts = [];
-      [0, Math.PI].forEach(function (ph) { var pts = []; for (var k = 0; k <= 160; k++) { var f = k / 160, y = 0.02 + f * 0.955, a = ph + f * Math.PI * 2 * 7, rr = 0.0022 - f * 0.0008; pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); }
-        parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 320, 0.0005, 4, false), new THREE.Matrix4()]); });
+      [0, Math.PI].forEach(function (ph) { var pts = []; for (var k = 0; k <= 600; k++) { var f = k / 600, y = 0.02 + f * 0.955, a = ph + f * Math.PI * 2 * 16, rr = 0.00293 - f * 0.00105; pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); }
+        parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1200, 0.00038, 4, false), new THREE.Matrix4()]); });
       return merge(parts); })();
-    var wireMat = swayMat(0.4); wireMat.color = new THREE.Color('#2a0060'); wireMat.emissive = new THREE.Color('#8f00ff'); wireMat.roughness = 0.9; wireMat.emissiveIntensity = 1.2;
+    var wireMat = swayMat(0.4); wireMat.color = new THREE.Color('#1a0040'); wireMat.emissive = new THREE.Color('#5c00e6'); wireMat.roughness = 0.9; wireMat.emissiveIntensity = 1.2;
     var wires = new THREE.InstancedMesh(wireG, wireMat, Math.max(1, catMats.length)); catMats.forEach(function (M, i) { wires.setMatrixAt(i, M); }); wires.count = catMats.length; scene.add(wires);
     // Beads of light rising up the stems, like sap made of light
     var SB = 6, sapR = rand(141), sapS = []; catMats.forEach(function (M, i) { for (var b2 = 0; b2 < SB; b2++) sapS.push({ c: i, off: sapR(), sp: 0.07 + sapR() * 0.06, hue: sapR() }); });
@@ -1934,7 +1934,7 @@
     var cattailSap = { update: function (t, night) {
       var cp = sapCore.geometry.attributes.position, cc = sapCore.geometry.attributes.color, hp = sapHalo.geometry.attributes.position, hc = sapHalo.geometry.attributes.color;
       sapS.forEach(function (q, i) { var M = catMats[q.c], e = M.elements, k = (t * q.sp + q.off) % 1, Y = 0.05 + k * 1.0, sw = Math.sin(t * 1.3 + e[12] * 0.7 + e[14] * 0.5) * 0.7 + Math.sin(t * 2.7 + e[12] * 1.9) * 0.3;
-        sapV.set(sw * Y * Y * 0.05 + 0.0011, Y, sw * Y * Y * 0.025).applyMatrix4(M);   // Following the stem as it sways
+        sapV.set(sw * Y * Y * 0.05 + 0.0019, Y, sw * Y * Y * 0.025).applyMatrix4(M);   // Following the stem as it sways
         var fade = Math.min(1, k * 6) * Math.min(1, (1 - k) * 5), pulse = 0.75 + 0.25 * Math.sin(t * 6 + i), b = fade * pulse * (1.0 + night * 0.5), r = 0.45 + 0.35 * q.hue, g3 = 0.4 + 0.3 * (1 - q.hue);
         cp.setXYZ(i, sapV.x, sapV.y, sapV.z); cc.setXYZ(i, (0.6 + r * 0.4) * b, (0.6 + g3 * 0.4) * b, b);
         hp.setXYZ(i, sapV.x, sapV.y, sapV.z); hc.setXYZ(i, r * b * 0.7, g3 * b * 0.6, b * 0.9); });
