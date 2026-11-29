@@ -1779,11 +1779,13 @@
     }
 
     var xtalG = (function () {   // Raw amethyst: a rough, broken chunk with uneven fractured faces, cloudy in places, deepest violet at its tip
-      var g2 = new THREE.IcosahedronGeometry(0.5, 0), p2 = g2.attributes.position, xr = rand(31);
-      for (var v = 0; v < p2.count; v++) { var x = p2.getX(v), y = p2.getY(v), z = p2.getZ(v), k = 0.7 + 0.6 * rh3(Math.round(x * 9), Math.round(y * 9), Math.round(z * 9));
-        p2.setXYZ(v, x * k * 0.9, y * k * 1.25 + 0.5, z * k * 0.9); }   // The same corner always moves the same way, so the chunk stays closed
+      var g2 = new THREE.IcosahedronGeometry(1, 4), p2 = g2.attributes.position, xr = rand(31), cuts = [];
+      for (var cI = 0; cI < 16; cI++) { var cn = new THREE.Vector3(xr() - 0.5, xr() - 0.5, xr() - 0.5).normalize(); cuts.push([cn, 0.32 + xr() * 0.2]); }   // Broken off along random flat fracture planes
+      for (var v = 0; v < p2.count; v++) { var dv = new THREE.Vector3(p2.getX(v), p2.getY(v), p2.getZ(v)).normalize(), rr = 0.62;
+        cuts.forEach(function (c2) { var dd = dv.dot(c2[0]); if (dd > 0.01) rr = Math.min(rr, c2[1] / dd); });
+        p2.setXYZ(v, dv.x * rr * 0.9, dv.y * rr * 1.3 + 0.5, dv.z * rr * 0.9); }
       g2 = g2.toNonIndexed(); g2.computeVertexNormals(); var cp = g2.attributes.position, col = [];
-      for (var c = 0; c < cp.count; c += 3) { var fy = (cp.getY(c) + cp.getY(c + 1) + cp.getY(c + 2)) / 3, d = Math.pow(Math.max(0, Math.min(1, fy)), 1.2), cloud = xr() < 0.15 ? 0.25 + xr() * 0.25 : 0;
+      for (var c = 0; c < cp.count; c += 3) { var fy = (cp.getY(c) + cp.getY(c + 1) + cp.getY(c + 2)) / 3, d = Math.pow(Math.max(0, Math.min(1, fy)), 1.2), fn = new THREE.Vector3().crossVectors(new THREE.Vector3(cp.getX(c + 1) - cp.getX(c), cp.getY(c + 1) - cp.getY(c), cp.getZ(c + 1) - cp.getZ(c)), new THREE.Vector3(cp.getX(c + 2) - cp.getX(c), cp.getY(c + 2) - cp.getY(c), cp.getZ(c + 2) - cp.getZ(c))).normalize(), fhh = rh3(Math.round(fn.x * 6) + 11, Math.round(fn.y * 6) + 7, Math.round(fn.z * 6) + 3), cloud = fhh < 0.15 ? 0.3 : 0;   // Whole fracture faces cloudy or clear
         var cr = (0.7 - d * 0.36) * (1 - cloud) + 0.86 * cloud, cg = (0.46 - d * 0.4) * (1 - cloud) + 0.8 * cloud, cb = (0.9 - d * 0.22) * (1 - cloud) + 0.92 * cloud;
         for (var q = 0; q < 3; q++) col.push(cr, cg, cb); }   // Some faces milky and cloudy, the rest clear violet
       g2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g2; })();
@@ -1807,6 +1809,7 @@
           'vec3 body = min(rc, vec3(0.9)) * pow(vColor, vec3(3.6)) * 1.1 * (0.55 + 0.45 * vXY);\n' +
           'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +   // Each facet lit a little differently, some dark, some bright, as light bounces inside
           'body *= 0.55 + 0.9 * fh;\n' +
+          'float cr = sin(length(wN.xz * 9.0 + vXI) * 20.0 + vXY * 30.0); body *= 0.92 + 0.08 * cr;\n' +   // Shell-like ripples on the broken faces
           'body *= (0.82 + 0.18 * sin(vXY * 16.0 + vXI + wN.y * 2.0)) * (0.45 + 0.55 * smoothstep(0.0, 0.35, vXY));\n' +   // Colour zoning, and shade where it meets the rock
           'float veil = pow(max(0.0, sin(vXY * 11.0 + vXI * 2.3 + wN.x * 2.0 + wN.z * 1.3)), 14.0) * (1.0 - vXY) * 0.35;\n' +   // Faint milky veils inside, like real inclusions
           'body += vec3(0.85, 0.78, 0.95) * veil;\n' +
