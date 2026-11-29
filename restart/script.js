@@ -1418,13 +1418,13 @@
         var wp = L.wisps.geometry.attributes.position; for (var w = 0; w < 24; w++) { var wa = t * 1.6 + w * 0.52 + L.ph, wy = ((t * 0.12 + w / 24) % 1); wp.setXYZ(w, Math.cos(wa) * 0.055 * (1 - wy * 0.4), lampParts.lantern - 0.11 + wy * 0.22, Math.sin(wa) * 0.055 * (1 - wy * 0.4)); } wp.needsUpdate = true; L.wisps.material.opacity = (0.5 + night * 0.5) * fl;
       });
     }
-    // Fairy Boat
+    // Boat
     var boat = (function () {
       var br = rand(733), BL = 1.45, BW = 0.42, g = new THREE.Group();
-      function bHalf(u) { return BW * Math.pow(Math.max(0, 1 - u * u), 0.7); }   // Slender, fine at both ends
+      function bHalf(u) { return BW * Math.pow(Math.max(0, 1 - u * u), 0.7); }
       function bSheer(u) { return 0.25 + 0.05 * u * u + 0.2 * Math.pow(u, 6); }
       function bKeel(u) { return -0.11 + 0.03 * u * u + 0.16 * Math.pow(u, 6); }
-      function hullPt(u, v, inset) {                                       // u: stern -1 to bow 1, v: keel 0 to gunwale 1
+      function hullPt(u, v, inset) {
         var B = Math.max(0, bHalf(u) - inset), Sh = bSheer(u) - inset * 0.3, K = bKeel(u) + inset * 1.3, s = v * Math.PI / 2;
         var y = K + (Sh - K) * (1 - Math.cos(s)), z = B * Math.pow(Math.sin(s), 0.5);
         return new THREE.Vector3(u * BL + 0.1 * u * Math.abs(u) * v, y, z);
