@@ -1747,7 +1747,7 @@
     for (var s3 = 0; s3 < 6; s3++) { var a0 = s3 * 2; bix.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
     bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3)); bladeG.setIndex(bix); bladeG.computeVertexNormals();
     var stalkG = new THREE.CylinderGeometry(0.0055, 0.009, 1.1, 8); stalkG.translate(0, 0.55, 0);   // Ends inside the head
-    var hP = [[0, 0.985], [0.018, 0.99], [0.029, 1.005], [0.032, 1.03], [0.033, 1.1], [0.032, 1.17], [0.029, 1.195], [0.016, 1.207], [0.005, 1.212], [0.004, 1.235], [0.007, 1.245], [0.0075, 1.3], [0.006, 1.34], [0.003, 1.36], [0, 1.365]];   // Velvet seed head, a bare gap, the thin spike above
+    var hP = [[0, 0.975], [0.012, 0.98], [0.02, 0.995], [0.0235, 1.025], [0.025, 1.1], [0.0245, 1.17], [0.022, 1.197], [0.013, 1.207], [0.005, 1.212], [0.004, 1.235], [0.007, 1.245], [0.0075, 1.3], [0.006, 1.34], [0.003, 1.36], [0, 1.365]];   // Velvet seed head, a bare gap, the thin spike above
     var headG = new THREE.LatheGeometry(hP.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 24), hcol = [], hpos = headG.attributes.position;
     for (var hv = 0; hv < hpos.count; hv++) { var hy = hpos.getY(hv), spike = hy > 1.24 ? 1 : 0; if (!spike && hy > 0.99 && hy < 1.2) { var hx = hpos.getX(hv), hz = hpos.getZ(hv), ha = Math.atan2(hz, hx), hk = 1 + 0.03 * Math.sin(hy * 140 + ha * 3) + 0.045 * Math.sin(hy * 31 + ha * 2 + 1) + 0.03 * Math.sin(hy * 57 - ha * 3) + 0.02 * Math.sin(ha * 5 + hy * 9); hpos.setX(hv, hx * hk); hpos.setZ(hv, hz * hk); }
       hcol.push(spike ? 1.9 : 1, spike ? 1.75 : 1, spike ? 1.4 : 1); }   // The spike dries to straw
@@ -1759,7 +1759,8 @@
       sh.fragmentShader = 'uniform float uTime; varying float vIr; varying float vPh;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
         'float fr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); float it = fract(fr * 0.9 + (vViewPosition.y + vViewPosition.x) * 0.6 + uTime * 0.05 + vPh);\n' +
         'vec3 ic = mix(vec3(0.24, 0.04, 0.42), vec3(0.03, 0.12, 0.45), 0.5 - 0.5 * cos(it * 6.2832));\n' +
-        'diffuseColor.rgb = mix(diffuseColor.rgb, ic * 0.4, (0.3 + 0.5 * fr) * vIr);\ntotalEmissiveRadiance += ic * 0.45 * pow(fr, 2.6) * vIr;'); };
+        'vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition) * -1.0); float sh = pow(max(dot(normalize(normal), hv), 0.0), 6.0);\n' +   // Flashing where the sun catches it
+        'diffuseColor.rgb = mix(diffuseColor.rgb, ic * 0.35, (0.08 + 0.25 * fr) * vIr);\ntotalEmissiveRadiance += ic * (0.9 * sh + 0.18 * pow(fr, 3.0)) * vIr + vec3(0.06, 0.045, 0.035) * pow(fr, 2.0) * vIr;'); };
     headMat.map = velvet; headMat.bumpMap = velvet; headMat.bumpScale = 0.007; headMat.vertexColors = true; 
     var leafG = new THREE.BufferGeometry(), lpos = [], luv = [], lix = [];   // A long leaf, folded down its midrib and twisting as it rises
     for (var ls = 0; ls <= 14; ls++) { var lf = ls / 14, lw = 0.011 * (1 - Math.pow(lf, 1.6) * 0.96), tw = lf * 1.1, bend = lf * lf * 0.16, fold = lw * 0.35;
@@ -1786,7 +1787,7 @@
         var a2 = ca + (r() - 0.5) * span * 0.8, t2 = 0.88 + r() * 0.14, p2 = polar(t2, a2), h2 = 0.8 + r() * 0.45;
         E4.set((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12); Q4.setFromEuler(E4); P4.set(p2[0], g0(p2[0], p2[1]), p2[1]); S4.set(1, h2, 1);
         M4.compose(P4, Q4, S4); stalks.setMatrixAt(nC, M4); heads.setMatrixAt(nC, M4); catTips.push(new THREE.Vector3(0, 1.1, 0).applyMatrix4(M4));
-        var sg = 0.85 + r() * 0.25; C4.setRGB(0.24 * sg, 0.32 * sg, 0.13 * sg); stalks.setColorAt(nC, C4); var hb = 0.8 + r() * 0.3; C4.setRGB(0.24 * hb, 0.13 * hb, 0.07 * hb); heads.setColorAt(nC, C4); nC++;
+        var sg = 0.85 + r() * 0.25; C4.setRGB(0.24 * sg, 0.32 * sg, 0.13 * sg); stalks.setColorAt(nC, C4); var hb = 0.75 + r() * 0.35; C4.setRGB(0.2 * hb, 0.1 * hb, 0.05 * hb); heads.setColorAt(nC, C4); nC++;
         for (var lv = 0; lv < CL2; lv++) {   // Long strap leaves arching round each stalk
           E4.set((r() - 0.5) * 0.25 + 0.12, r() * 6.28, 0); Q4.setFromEuler(E4); S4.set(1, h2 * (1.05 + r() * 0.45), 1); M4.compose(P4, Q4, S4); catLeaves.setMatrixAt(nL, M4);
           var lg = 0.75 + r() * 0.35; C4.setRGB(0.34 * lg, 0.5 * lg, 0.27 * lg); if (r() < 0.2) C4.setRGB(0.62 * lg, 0.58 * lg, 0.38 * lg); catLeaves.setColorAt(nL++, C4); }
