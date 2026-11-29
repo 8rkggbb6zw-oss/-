@@ -1518,12 +1518,9 @@
       for (var ru = -0.8; ru < 0.82; ru += 0.1) { var rp = []; for (var rv = 1; rv >= -1.001; rv -= 0.1) { var hp = hullPt(ru, Math.abs(rv), 0.022); rp.push(new THREE.Vector3(hp.x, hp.y, rv < 0 ? -hp.z : hp.z)); } tube(wood, rp, 0.007, 30, [0.95, 0.93, 0.9]); }   // Fine ribs
       [-0.06, 0.06].forEach(function (z) { wood.push([new THREE.BoxGeometry(1.5, 0.012, 0.08), new THREE.Matrix4().makeTranslation(0, -0.075, z), [0.92, 0.9, 0.88]]); });   // Floor slats
       [-0.45, 0.32].forEach(function (u) { var zz = halfAt(u, 0.13, 0.022); wood.push([new THREE.BoxGeometry(0.16, 0.022, zz * 2), new THREE.Matrix4().makeTranslation(u * BL, 0.13, 0), [1, 1, 1]]); });   // Seats
-      // Crystals set along the rail, in pearl bezels
-      var gems = [], gemG = new THREE.OctahedronGeometry(0.03, 0); gemG.scale(1, 1.4, 0.7);
-      [-1, 1].forEach(function (sd) { for (var gu = -0.72; gu <= 0.73; gu += 0.18) {
-        var p = hullPt(gu, 0.86, 0), p2 = hullPt(gu, 0.84, 0); p.z *= sd; var nrm = new THREE.Vector3(0, 0, sd).applyAxisAngle(new THREE.Vector3(1, 0, 0), sd * -0.35);
-        var gm = new THREE.Mesh(gemG, gemM); gm.position.copy(p).addScaledVector(nrm, 0.006); gm.lookAt(gm.position.clone().add(nrm)); g.add(gm); var hs = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ff9fe2', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); hs.scale.set(0.16, 0.16, 1); hs.position.copy(gm.position).addScaledVector(nrm, 0.02); g.add(hs); gems.push({ m: gm, u: gu, h: hs });
-        var bz = new THREE.TorusGeometry(0.038, 0.005, 6, 18); pearl.push([bz, new THREE.Matrix4().compose(p.clone().addScaledVector(nrm, 0.002), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nrm), new THREE.Vector3(1, 1.3, 1)), [1, 1, 1]]); } });
+      // Crystals set along the rail (built with the jewel's materials, further down)
+      var gems = [], SIDE = [];
+      [-1, 1].forEach(function (sd) { for (var gu = -0.72; gu <= 0.73; gu += 0.18) { var p = hullPt(gu, 0.86, 0), du = hullPt(gu + 0.01, 0.86, 0).sub(hullPt(gu - 0.01, 0.86, 0)), dv = hullPt(gu, 0.87, 0).sub(hullPt(gu, 0.85, 0)), nn = new THREE.Vector3().crossVectors(du, dv).normalize(); if (nn.z < 0) nn.negate(); p.z *= sd; nn.z *= sd; SIDE.push({ p: p, n: nn, u: gu }); } });   // Facing straight out of the plank
       // The crown jewel: a brilliant-cut crystal in an ornate silver setting
       function envFace(f, n, fire) {                                       // What the silver and the stone reflect: sky, sun, treeline, grass, water
         var S = 128, c = document.createElement('canvas'); c.width = c.height = S; var x = c.getContext('2d'), er = rand(900 + n);
@@ -1628,6 +1625,36 @@
       FIRE.forEach(function (col, n2) { var ss = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); var fa3 = n2 / FIRE.length * Math.PI * 2; ss.position.copy(at(Math.cos(fa3) * 0.02, -0.012 + (n2 % 3) * 0.012, Math.sin(fa3) * 0.02 - 0.012)); g.add(ss); stars.push(ss); });   // Fire flashing in the stone
       var woodMesh = new THREE.Mesh(merge(wood, true), paleM), pearlMesh = new THREE.Mesh(merge(pearl, true), pearlM);
       var jewel = new THREE.Group(), JS = 0.8; g.children.slice(j0).forEach(function (o) { jewel.add(o); }); jewel.scale.setScalar(JS); jewel.position.copy(GC).multiplyScalar(1 - JS); g.add(jewel);   // Sized to sit clear of the swirl
+      // Side jewels: oval brilliant-cut stones in ornate silver settings
+      var sideP = [[0, -0.009], [0.009, -0.0078], [0.019, -0.0055], [0.0275, -0.0028], [0.033, -0.0008], [0.033, 0.0012], [0.0315, 0.0045], [0.028, 0.0095], [0.023, 0.0145], [0.018, 0.0185], [0, 0.019]];   // A shallow oval cut that sits on the plank
+      var sideG = new THREE.LatheGeometry(sideP.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 24), spp = sideG.attributes.position;
+      for (var sv = 0; sv < spp.count; sv++) { var sr2 = sv % sideP.length, stw = (sr2 % 2) * Math.PI / 24, sx2 = spp.getX(sv), sz2 = spp.getZ(sv); spp.setX(sv, sx2 * Math.cos(stw) - sz2 * Math.sin(stw)); spp.setZ(sv, sx2 * Math.sin(stw) + sz2 * Math.cos(stw)); }
+      sideG = sideG.toNonIndexed(); sideG.rotateX(Math.PI / 2); sideG.scale(0.62, 0.85, 0.55); sideG.translate(0, 0, 0.005); sideG.computeVertexNormals();
+      var sideFront = new THREE.MeshPhysicalMaterial({ color: '#ffe0f1', roughness: 0, metalness: 0.7, clearcoat: 1, clearcoatRoughness: 0, flatShading: true, envMap: envC, envMapIntensity: 1.7, transparent: true, opacity: 0.45, depthWrite: false });   // Front facets: reflections
+      var sideBack = new THREE.MeshStandardMaterial({ color: '#ff86c6', emissive: new THREE.Color('#ff3fa6'), emissiveIntensity: 0.22, roughness: 0, metalness: 1, flatShading: true, envMap: envR, envMapIntensity: 2.4, side: THREE.BackSide });   // Back facets: rich pink light and fire
+      var sideSet = [], sbead = new THREE.SphereGeometry(1, 8, 6), RX = 0.0205, RY = 0.0281;
+      SIDE.forEach(function (S2) {
+        var zA = S2.n.clone(), yA = new THREE.Vector3(0, 1, 0).addScaledVector(zA, -zA.y).normalize(), xA = new THREE.Vector3().crossVectors(yA, zA), M6 = new THREE.Matrix4().makeBasis(xA, yA, zA).setPosition(S2.p.clone().addScaledVector(zA, 0.003));
+        function L(x, y, z) { return new THREE.Vector3(x, y, z).applyMatrix4(M6); }
+        function put(geo, x, y, z, sc, rz) { sideSet.push([geo, M6.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rz || 0), new THREE.Vector3(sc[0], sc[1], sc[2]))), [1, 1, 1]]); }
+        var st = new THREE.Mesh(sideG, sideFront), stc = new THREE.Mesh(sideG, sideBack); st.applyMatrix4(M6); stc.applyMatrix4(M6); stc.scale.multiplyScalar(0.998); st.renderOrder = 8; g.add(stc, st);   // The stone
+        var col = new THREE.TorusGeometry(1, 0.075, 6, 48); put(col, 0, 0, 0.0045, [RX + 0.001, RY + 0.001, 0.022]);   // Smooth bezel
+        [0, Math.PI].forEach(function (ph) { var rp = []; for (var ri = 0; ri <= 160; ri++) { var ra = ri / 160 * Math.PI * 2, rt = ra * 34 + ph; rp.push(L(Math.cos(ra) * (RX + 0.0042 + Math.cos(rt) * 0.0009), Math.sin(ra) * (RY + 0.0042 + Math.cos(rt) * 0.0009), 0.0035 + Math.sin(rt) * 0.0009)); }   // Twisted rope round it
+          sideSet.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp, true), 160, 0.00085, 5, true), new THREE.Matrix4(), [1, 1, 1]]); });
+        for (var mb = 0; mb < 30; mb++) { var ma = mb / 30 * Math.PI * 2; put(sbead, Math.cos(ma) * (RX + 0.0075), Math.sin(ma) * (RY + 0.0075), 0, [0.001, 0.001, 0.001]); }   // Milgrain
+        [0.785, 2.356, 3.927, 5.498].forEach(function (ca) { var cx = Math.cos(ca), cy = Math.sin(ca);   // Four beaded claws
+          sideSet.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([L(cx * (RX + 0.003), cy * (RY + 0.003), 0), L(cx * (RX + 0.0016), cy * (RY + 0.0016), 0.009), L(cx * RX * 0.82, cy * RY * 0.82, 0.0148)]), 10, 0.0013, 6, false), new THREE.Matrix4(), [1, 1, 1]]);
+          put(sbead, cx * RX * 0.8, cy * RY * 0.8, 0.015, [0.0019, 0.0019, 0.0014]); });
+        [-1, 1].forEach(function (sx) { var sp = []; for (var th = 0; th <= 9; th += 0.25) { var rr2 = 0.0085 * (1 - th / 11); sp.push(L(sx * (RX + 0.0115 + 0.0085 - Math.cos(th) * rr2), -Math.sin(th) * rr2 * sx * -1, 0.0005)); }   // Filigree scrolls either side
+          sideSet.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 40, 0.0008, 5, false), new THREE.Matrix4(), [1, 1, 1]]); put(sbead, sx * (RX + 0.0095), 0, 0.0004, [0.0014, 0.0014, 0.0014]); });
+        [-1, 1].forEach(function (sy) { var ay = sy * (RY + 0.0145);   // A tiny accent stone above and below
+          put(new THREE.TorusGeometry(1, 0.22, 5, 16), 0, ay, 0.0005, [0.0042, 0.0042, 0.0042]); for (var ab = 0; ab < 10; ab++) { var aa = ab / 10 * Math.PI * 2; put(sbead, Math.cos(aa) * 0.0056, ay + Math.sin(aa) * 0.0056, 0, [0.0006, 0.0006, 0.0006]); }
+          var acc = new THREE.Mesh(new THREE.OctahedronGeometry(0.0032, 0), jewelM); acc.position.copy(L(0, ay, 0.0016)); acc.quaternion.setFromRotationMatrix(M6); acc.scale.set(1, 1, 0.6); g.add(acc);
+          var lf2 = new THREE.SphereGeometry(1, 10, 6); put(lf2, 0, sy * (RY + 0.0055), 0.0004, [0.0022, 0.0045, 0.0009]); });   // A little silver leaf joining it
+        var hs = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ff9fe2', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); hs.scale.set(0.09, 0.09, 1); hs.position.copy(L(0, 0, 0.02)); g.add(hs); gems.push({ m: new THREE.Object3D(), u: S2.u, h: hs });
+        var tw6 = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: ['#ffffff', '#9fd8ff', '#fff0a8', '#ff9fe0'][stars.length % 4], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); tw6.position.copy(L((stars.length % 3 - 1) * 0.008, ((stars.length * 7) % 5 - 2) * 0.005, 0.016)); g.add(tw6); stars.push(tw6);   // Fire flashing in it
+      });
+      var sideMesh = new THREE.Mesh(merge(sideSet, true), silverM); sideMesh.castShadow = true; g.add(sideMesh);
       woodMesh.castShadow = woodMesh.receiveShadow = pearlMesh.castShadow = true; g.add(woodMesh, pearlMesh);
       // A chain from the underside of the swirl down to the jewel
       var npath = new THREE.CatmullRomCurve3(neck), underY = 9;
@@ -1667,7 +1694,7 @@
           gems.forEach(function (G) { var k = Math.exp(-Math.pow((G.u - wave) * 3, 2)); G.m.scale.setScalar(1 + k * 0.2); if (G.h) G.h.material.opacity = (0.45 + night * 0.4) * (0.6 + k * 0.8); });   // Each crystal brightening as the shimmer passes
           gGlow.material.opacity = 0.2 + night * 0.5 + 0.05 * Math.sin(t * 1.3);
           drop.rotation.z = Math.sin(t * 1.1) * 0.12; drop.rotation.x = Math.sin(t * 0.8 + 1) * 0.08; halo.rotation.set(Math.PI / 2 + Math.sin(t * 0.3) * 0.05, 0, t * 0.5);   // Lying flat round the jewel
-           jewelM.emissiveIntensity = 0.05 + night * 0.5; coreM.emissiveIntensity = 0.08 + night * 0.6 + 0.05 * Math.sin(t * 1.3);
+           jewelM.emissiveIntensity = 0.05 + night * 0.5; sideBack.emissiveIntensity = 0.22 + night * 0.7; coreM.emissiveIntensity = 0.08 + night * 0.6 + 0.05 * Math.sin(t * 1.3);
           stars.forEach(function (ss, i) { var tw = Math.pow(Math.max(0, Math.sin(t * 1.7 + i * 2.3)), 6); ss.scale.setScalar(0.008 + tw * 0.03); ss.material.opacity = tw; });
           var gp = glints.geometry.attributes.position;
           gS.forEach(function (s, i) { var p = hullPt(s[0], 1, 0); gp.setXYZ(i, p.x, p.y + 0.03 + 0.04 * Math.sin(t * s[3] + s[2]), s[1] * (p.z + 0.03)); });
