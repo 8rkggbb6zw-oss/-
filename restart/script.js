@@ -1897,7 +1897,7 @@
       for (var sp = 0; sp < 30; sp++) { c.fillStyle = 'rgba(110,80,40,' + (0.1 + r() * 0.25) + ')'; c.fillRect(r() * w, r() * h, 1 + r() * 2, 2 + r() * 8); } }, true);
     var leafMat = swayMat(0.6), CL2 = 3; leafMat.map = leafT;
     var REEDS = 1400, CATS = 100, reeds = new THREE.InstancedMesh(bladeG, swayMat(0.7), REEDS), stalks = new THREE.InstancedMesh(stalkG, swayMat(0.55), CATS), heads = new THREE.InstancedMesh(headG, headMat, CATS), catLeaves = new THREE.InstancedMesh(leafG, leafMat, CATS * CL2);
-    var M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), E4 = new THREE.Euler(), P4 = new THREE.Vector3(), S4 = new THREE.Vector3(), C4 = new THREE.Color(), catTips = [];
+    var M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), E4 = new THREE.Euler(), P4 = new THREE.Vector3(), S4 = new THREE.Vector3(), C4 = new THREE.Color(), catTips = [], catMats = [];
     var clumps = []; for (var cl = 0; cl < 14; cl++) { var ca = r() * 6.28; if (Math.abs(Math.atan2(Math.sin(ca - da), Math.cos(ca - da))) < 0.6) { cl--; continue; } clumps.push(ca); }
     var nR = 0, nC = 0, nL = 0;
     clumps.forEach(function (ca, ci) {
@@ -1910,7 +1910,7 @@
       for (var c = 0; c < CATS / clumps.length && nC < CATS; c++) {
         var a2 = ca + (r() - 0.5) * span * 0.8, t2 = 0.88 + r() * 0.14, p2 = polar(t2, a2), h2 = 0.8 + r() * 0.45;
         E4.set((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12); Q4.setFromEuler(E4); P4.set(p2[0], g0(p2[0], p2[1]), p2[1]); S4.set(1, h2, 1);
-        M4.compose(P4, Q4, S4); stalks.setMatrixAt(nC, M4); heads.setMatrixAt(nC, M4); catTips.push(new THREE.Vector3(0, 1.1, 0).applyMatrix4(M4));
+        M4.compose(P4, Q4, S4); stalks.setMatrixAt(nC, M4); heads.setMatrixAt(nC, M4); catTips.push(new THREE.Vector3(0, 1.1, 0).applyMatrix4(M4)); catMats.push(M4.clone());
         var sg = 0.85 + r() * 0.25; C4.setRGB(0.24 * sg, 0.32 * sg, 0.13 * sg); stalks.setColorAt(nC, C4); var hb = 0.75 + r() * 0.35; C4.setRGB(0.2 * hb, 0.1 * hb, 0.05 * hb); heads.setColorAt(nC, C4); nC++;
         for (var lv = 0; lv < CL2; lv++) {   // Long strap leaves arching round each stalk
           E4.set((r() - 0.5) * 0.25 + 0.12, r() * 6.28, 0); Q4.setFromEuler(E4); S4.set(1, h2 * (1.05 + r() * 0.45), 1); M4.compose(P4, Q4, S4); catLeaves.setMatrixAt(nL, M4);
@@ -1919,6 +1919,20 @@
     });
     reeds.count = nR; stalks.count = nC; heads.count = nC; catLeaves.count = nL;
     [reeds, stalks, heads, catLeaves].forEach(function (m) { m.castShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(m); });
+    // Beads of light rising up the stems, like sap made of light
+    var SB = 6, sapR = rand(141), sapS = []; catMats.forEach(function (M, i) { for (var b2 = 0; b2 < SB; b2++) sapS.push({ c: i, off: sapR(), sp: 0.07 + sapR() * 0.06, hue: sapR() }); });
+    function sapPts(size) { var g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sapS.length * 3), 3)); g2.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sapS.length * 3), 3));
+      var pts = new THREE.Points(g2, new THREE.PointsMaterial({ map: lampGlowTex, size: size, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pts.frustumCulled = false; pts.renderOrder = 8; scene.add(pts); return pts; }
+    var sapCore = sapPts(0.08), sapHalo = sapPts(0.32), sapV = new THREE.Vector3();
+    var cattailSap = { update: function (t, night) {
+      var cp = sapCore.geometry.attributes.position, cc = sapCore.geometry.attributes.color, hp = sapHalo.geometry.attributes.position, hc = sapHalo.geometry.attributes.color;
+      sapS.forEach(function (q, i) { var M = catMats[q.c], e = M.elements, k = (t * q.sp + q.off) % 1, Y = 0.05 + k * 1.0, sw = Math.sin(t * 1.3 + e[12] * 0.7 + e[14] * 0.5) * 0.7 + Math.sin(t * 2.7 + e[12] * 1.9) * 0.3;
+        sapV.set(sw * Y * Y * 0.05 + 0.006, Y, sw * Y * Y * 0.025).applyMatrix4(M);   // Following the stem as it sways
+        var fade = Math.min(1, k * 6) * Math.min(1, (1 - k) * 5), pulse = 0.75 + 0.25 * Math.sin(t * 6 + i), b = fade * pulse * (1.0 + night * 0.5), r = 0.45 + 0.35 * q.hue, g3 = 0.4 + 0.3 * (1 - q.hue);
+        cp.setXYZ(i, sapV.x, sapV.y, sapV.z); cc.setXYZ(i, (0.6 + r * 0.4) * b, (0.6 + g3 * 0.4) * b, b);
+        hp.setXYZ(i, sapV.x, sapV.y, sapV.z); hc.setXYZ(i, r * b * 0.7, g3 * b * 0.6, b * 0.9); });
+      [cp, cc, hp, hc].forEach(function (a2) { a2.needsUpdate = true; });
+    } };
 
     // Lily pads
     function padPaint(worn) {
@@ -2683,7 +2697,7 @@
         waterMat.uniforms.uSun.value.copy(sun.position).normalize();
         updateLamps(t);
         var bgr = scene.background, nR2 = 1 - Math.min(1, (bgr.r * 0.3 + bgr.g * 0.5 + bgr.b * 0.2) * 1.8); rockGlow.value = 1 + 1.5 * nR2; updateRocks(t, nR2);
-        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK);
+        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK); cattailSap.update(t, nightK);
         pads.forEach(function (p, i) {
           var bob = Math.sin(t * 0.8 + p.ph) * 0.006;
           E4.set(Math.sin(t * 0.9 + p.ph) * 0.02, p.yaw + Math.sin(t * 0.15 + p.ph) * 0.15, Math.cos(t * 0.7 + p.ph) * 0.02); Q4.setFromEuler(E4);
