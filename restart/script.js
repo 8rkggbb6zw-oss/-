@@ -1780,17 +1780,18 @@
         rockSpots.push(wp.clone().addScaledVector(wn, size * 0.08)); });
     }
 
-    var xtalG = (function () { var pos = [], col = [], top = 1, pyr = 0.6, xr = rand(31), rad6 = [0, 1, 2, 3, 4, 5].map(function () { return 0.82 + xr() * 0.3; }), tipO = [(xr() - 0.5) * 0.18, (xr() - 0.5) * 0.18];   // A six-sided amethyst point: striated prism, three-sided termination, colour deepest at the tip
+    function mkXtal(seed, broken) { var pos = [], col = [], top = 1, pyr = 0.6, xr = rand(seed), rad6 = [0, 1, 2, 3, 4, 5].map(function () { return 0.82 + xr() * 0.3; }), tipO = [(xr() - 0.5) * 0.18, (xr() - 0.5) * 0.18];   // A six-sided amethyst point: striated prism, three-sided termination, colour deepest at the tip
       function P(a, y, r2, f) { var k = f === undefined ? 1 : rad6[f % 6]; return [Math.cos(a) * r2 * k, y, Math.sin(a) * r2 * k]; }   // Uneven faces, like a real crystal
       function tri(a, b, c, ca, cb, cc) { pos.push.apply(pos, a.concat(b, c)); col.push.apply(col, ca.concat(cb, cc)); }
       function cAt(y, k) { var d = Math.pow(y, 1.4), band = 0.9 + 0.1 * Math.sin(y * 70 + k * 1.7); return [(0.8 - d * 0.4) * band, (0.68 - d * 0.56) * band, (0.88 - d * 0.24) * band]; }   // Pale, almost clear at the root, deep violet at the tip
       function hT(f) { return pyr + (f % 2 ? 0.09 : -0.03) * (0.7 + 0.6 * rad6[f % 6]); }   // The prism's top edge zig-zags, giving three big and three small faces at the tip, like real quartz
-      var rows = 8; for (var f = 0; f < 6; f++) { var a0 = f / 6 * Math.PI * 2, a1 = (f + 1) / 6 * Math.PI * 2;
+      var rows = 12; for (var f = 0; f < 6; f++) { var a0 = f / 6 * Math.PI * 2, a1 = (f + 1) / 6 * Math.PI * 2;
         for (var rI = 0; rI < rows; rI++) { var q0 = rI / rows, q1 = (rI + 1) / rows, ya0 = q0 * hT(f), ya1 = q1 * hT(f), yb0 = q0 * hT(f + 1), yb1 = q1 * hT(f + 1);
           tri(P(a0, ya0, 1 - ya0 * 0.08, f), P(a0, ya1, 1 - ya1 * 0.08, f), P(a1, yb1, 1 - yb1 * 0.08, f + 1), cAt(ya0, f), cAt(ya1, f), cAt(yb1, f)); tri(P(a0, ya0, 1 - ya0 * 0.08, f), P(a1, yb1, 1 - yb1 * 0.08, f + 1), P(a1, yb0, 1 - yb0 * 0.08, f + 1), cAt(ya0, f), cAt(yb1, f), cAt(yb0, f)); }
-        var tip = [tipO[0], top, tipO[1]];
+        var tip = broken ? [tipO[0] + 0.25, top - 0.22, tipO[1] - 0.1] : [tipO[0], top, tipO[1]];   // Some tips snapped off at an angle
         tri(P(a0, hT(f), 1 - hT(f) * 0.08, f), tip, P(a1, hT(f + 1), 1 - hT(f + 1) * 0.08, f + 1), cAt(hT(f), f), cAt(1, f), cAt(hT(f + 1), f)); }
-      var g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g2.computeVertexNormals(); return g2; })();
+      var g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g2.computeVertexNormals(); return g2; }
+    var XV = [mkXtal(31), mkXtal(57), mkXtal(83, true), mkXtal(109)], xtalG = XV[0];   // Four differently shaped crystals
     function rEnv(fire) { return new THREE.CubeTexture(['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(function (f, n) { var S2 = 256, c = document.createElement('canvas'); c.width = c.height = S2; var x = c.getContext('2d'), er = rand(400 + n);   // What the crystals reflect and refract
       if (f === 'py') { x.fillStyle = '#fff1f2'; x.fillRect(0, 0, S2, S2); } else if (f === 'ny') { x.fillStyle = '#3a3428'; x.fillRect(0, 0, S2, S2); }
       else { var gr = x.createLinearGradient(0, 0, 0, S2); gr.addColorStop(0, '#f6c4cc'); gr.addColorStop(0.46, '#fff2ee'); gr.addColorStop(0.5, '#7d8a5e'); gr.addColorStop(1, '#3a3428'); x.fillStyle = gr; x.fillRect(0, 0, S2, S2); }
@@ -1800,8 +1801,8 @@
     var xtalMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, emissive: new THREE.Color('#6a1fe0'), emissiveIntensity: 0.4, roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.3, envMap: rEnvC, envMapIntensity: 0.75, flatShading: true, transparent: true });   // Translucent quartz
 
     xtalMat.onBeforeCompile = function (sh) { sh.uniforms.uTime = grassTime;   // Light rising up through each crystal
-      sh.vertexShader = 'varying float vXY; varying float vXI;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvXY = position.y; vXI = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 1.7;');
-      sh.fragmentShader = 'uniform float uTime; varying float vXY; varying float vXI;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+      sh.vertexShader = 'varying float vXY; varying float vXI; varying vec3 vXP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvXP = position; vXY = position.y; vXI = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 1.7;');
+      sh.fragmentShader = 'uniform float uTime; varying float vXY; varying float vXI; varying vec3 vXP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
         'float rise = pow(max(0.0, sin(vXY * 5.0 - uTime * 1.3 + vXI)), 10.0);\ntotalEmissiveRadiance *= 0.3 + vXY * 0.7 + rise * 1.4;\n' +
         'float fr2 = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0); totalEmissiveRadiance += vec3(0.35, 0.18, 0.6) * fr2 * 0.5;')   // Light caught inside the edges
         .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'vec3 wN = inverseTransformDirection(normal, viewMatrix), wI = -inverseTransformDirection(normalize(-vViewPosition), viewMatrix);\n' +   // Seeing into the stone: the world behind it bent and tinted violet
@@ -1810,6 +1811,7 @@
           'float fz = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);\n' +
           'vec3 body = min(rc, vec3(0.9)) * pow(vColor, vec3(3.6)) * 1.1 * (0.55 + 0.45 * vXY);\n' +
           'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +
+          'body *= 1.0 - 0.55 * step(0.992, fract(sin(dot(floor(vXP * 38.0) + vXI, vec3(7.1, 13.3, 3.7))) * 9137.3));\n' +   // Tiny dark mineral inclusions
           'body *= 0.93 + 0.07 * sin(vXY * 340.0 + sin(vXY * 23.0 + vXI) * 2.0) * step(vXY, 0.6);\n' +   // Fine growth striations across the prism faces   // Each facet lit a little differently, some dark, some bright, as light bounces inside
           'body *= 0.55 + 0.9 * fh;\n' +
           'float cr = sin(length(wN.xz * 9.0 + vXI) * 20.0 + vXY * 30.0); body *= 0.92 + 0.08 * cr;\n' +   // Shell-like ripples on the broken faces
@@ -1821,8 +1823,9 @@
     rockCrystals.slice().forEach(function (c, i) { if (c.c !== 1 || i % 3) return; var hh = rh3(i * 3.1, i * 1.7, 5), side = new THREE.Vector3(Math.cos(hh * 6.28), 0.3, Math.sin(hh * 6.28)).normalize(), sd2 = c.d.clone().addScaledVector(side, 0.8).normalize();   // Small points growing off the sides of bigger ones
       rockCrystals.push({ p: c.p.clone().addScaledVector(c.d, c.l * (0.25 + hh * 0.3)).addScaledVector(side, c.w * 0.6), d: sd2, l: c.l * (0.3 + hh * 0.2), w: c.w * 0.45, c: 3 }); });
     var xtals = new THREE.InstancedMesh(xtalG, xtalMat, Math.max(1, rockCrystals.length)), XM = new THREE.Matrix4(), XQ = new THREE.Quaternion(), XS = new THREE.Vector3();
-    rockCrystals.forEach(function (c, i) { XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w, c.l, c.w); XM.compose(c.p, XQ, XS); xtals.setMatrixAt(i, XM); var cv = c.c === 2 ? 1.15 : 0.85 + r() * 0.3; xtals.setColorAt(i, new THREE.Color(cv, cv * (c.c === 2 ? 1.2 : 1), cv)); });   // Each a slightly different depth of purple; the tiny ones pale
-    xtals.count = rockCrystals.length; xtals.castShadow = true; xtals.renderOrder = 5; scene.add(xtals);
+    var xSets = XV.map(function (g3) { return new THREE.InstancedMesh(g3, xtalMat, Math.max(1, rockCrystals.length)); }), xN = [0, 0, 0, 0]; xtals = xSets[0];
+    rockCrystals.forEach(function (c, i) { var vI = i % 4, m3 = xSets[vI]; XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w, c.l, c.w); XM.compose(c.p, XQ, XS); m3.setMatrixAt(xN[vI], XM); var cv = c.c === 2 ? 1.15 : 0.85 + r() * 0.3; m3.setColorAt(xN[vI]++, new THREE.Color(cv, cv * (c.c === 2 ? 1.2 : 1), cv)); });   // Each a slightly different depth of purple; the tiny ones pale
+    xSets.forEach(function (m3, vI) { m3.count = xN[vI]; m3.castShadow = true; m3.renderOrder = 5; scene.add(m3); });
     var phantomM = new THREE.MeshStandardMaterial({ color: '#3a1458', roughness: 0.5, transparent: true, opacity: 0.55, flatShading: true }), phantoms = new THREE.InstancedMesh(xtalG, phantomM, Math.max(1, rockCrystals.length)), np = 0;   // A darker ghost crystal inside the bigger ones, an earlier growth stage
     rockCrystals.forEach(function (c, i) { if (c.c !== 1 || c.l < 0.05) return; XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w * 0.55, c.l * 0.62, c.w * 0.55); XM.compose(c.p.clone().addScaledVector(c.d, c.l * 0.12), XQ, XS); phantoms.setMatrixAt(np++, XM); });
     phantoms.count = np; phantoms.renderOrder = 4; scene.add(phantoms);
