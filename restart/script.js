@@ -1782,11 +1782,12 @@
       function P(a, y, r2, f) { var k = f === undefined ? 1 : rad6[f % 6]; return [Math.cos(a) * r2 * k, y, Math.sin(a) * r2 * k]; }   // Uneven faces, like a real crystal
       function tri(a, b, c, ca, cb, cc) { pos.push.apply(pos, a.concat(b, c)); col.push.apply(col, ca.concat(cb, cc)); }
       function cAt(y, k) { var d = Math.pow(y, 1.4), band = 0.9 + 0.1 * Math.sin(y * 70 + k * 1.7); return [(0.9 - d * 0.3) * band, (0.78 - d * 0.52) * band, (0.96 - d * 0.1) * band]; }   // Pale, almost clear at the root, deep violet at the tip
+      function hT(f) { return pyr + (f % 2 ? 0.09 : -0.03) * (0.7 + 0.6 * rad6[f % 6]); }   // The prism's top edge zig-zags, giving three big and three small faces at the tip, like real quartz
       var rows = 8; for (var f = 0; f < 6; f++) { var a0 = f / 6 * Math.PI * 2, a1 = (f + 1) / 6 * Math.PI * 2;
-        for (var rI = 0; rI < rows; rI++) { var y0 = rI / rows * pyr, y1 = (rI + 1) / rows * pyr, r0 = 1 - y0 * 0.08, r1 = 1 - y1 * 0.08;
-          tri(P(a0, y0, r0, f), P(a0, y1, r1, f), P(a1, y1, r1, f + 1), cAt(y0, f), cAt(y1, f), cAt(y1, f)); tri(P(a0, y0, r0, f), P(a1, y1, r1, f + 1), P(a1, y0, r0, f + 1), cAt(y0, f), cAt(y1, f), cAt(y0, f)); }
-        var rt = 1 - pyr * 0.08, tip = [0.05 * Math.cos(f), top, 0.05 * Math.sin(f)]; tip = [tipO[0], top, tipO[1]];
-        tri(P(a0, pyr, rt, f), tip, P(a1, pyr, rt, f + 1), cAt(pyr, f), cAt(1, f), cAt(pyr, f)); }
+        for (var rI = 0; rI < rows; rI++) { var q0 = rI / rows, q1 = (rI + 1) / rows, ya0 = q0 * hT(f), ya1 = q1 * hT(f), yb0 = q0 * hT(f + 1), yb1 = q1 * hT(f + 1);
+          tri(P(a0, ya0, 1 - ya0 * 0.08, f), P(a0, ya1, 1 - ya1 * 0.08, f), P(a1, yb1, 1 - yb1 * 0.08, f + 1), cAt(ya0, f), cAt(ya1, f), cAt(yb1, f)); tri(P(a0, ya0, 1 - ya0 * 0.08, f), P(a1, yb1, 1 - yb1 * 0.08, f + 1), P(a1, yb0, 1 - yb0 * 0.08, f + 1), cAt(ya0, f), cAt(yb1, f), cAt(yb0, f)); }
+        var tip = [tipO[0], top, tipO[1]];
+        tri(P(a0, hT(f), 1 - hT(f) * 0.08, f), tip, P(a1, hT(f + 1), 1 - hT(f + 1) * 0.08, f + 1), cAt(hT(f), f), cAt(1, f), cAt(hT(f + 1), f)); }
       var g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g2.computeVertexNormals(); return g2; })();
     function rEnv(fire) { return new THREE.CubeTexture(['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(function (f, n) { var S2 = 64, c = document.createElement('canvas'); c.width = c.height = S2; var x = c.getContext('2d'), er = rand(400 + n);   // What the crystals reflect and refract
       if (f === 'py') { x.fillStyle = '#fff1f2'; x.fillRect(0, 0, S2, S2); } else if (f === 'ny') { x.fillStyle = '#3a3428'; x.fillRect(0, 0, S2, S2); }
@@ -1808,6 +1809,8 @@
           'vec3 body = rc * pow(vColor, vec3(3.0)) * 1.5 * (0.6 + 0.4 * vXY);\n' +
           'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +   // Each facet lit a little differently, some dark, some bright, as light bounces inside
           'body *= 0.55 + 0.9 * fh;\n' +
+          'float veil = pow(max(0.0, sin(vXY * 11.0 + vXI * 2.3 + wN.x * 2.0 + wN.z * 1.3)), 14.0) * (1.0 - vXY) * 0.35;\n' +   // Faint milky veils inside, like real inclusions
+          'body += vec3(0.85, 0.78, 0.95) * veil;\n' +
           'vec3 sunD = normalize(directionalLights[0].direction); float gl = pow(max(dot(reflect(-normalize(vViewPosition) * -1.0, normal), sunD), 0.0), 60.0);\n' +
           'outgoingLight = mix(body, outgoingLight, 0.18 + 0.55 * fz) + totalEmissiveRadiance * 0.4 + vec3(1.0, 0.97, 1.0) * gl * 3.0;\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };   // Bright glints where the sun catches a face   // Fine growth lines across the prism faces
     var xtals = new THREE.InstancedMesh(xtalG, xtalMat, Math.max(1, rockCrystals.length)), XM = new THREE.Matrix4(), XQ = new THREE.Quaternion(), XS = new THREE.Vector3();
