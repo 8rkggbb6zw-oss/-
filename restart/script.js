@@ -2042,7 +2042,7 @@
     var frogTrail = new THREE.Points(ftG, new THREE.PointsMaterial({ map: lampGlowTex, size: 0.06, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); frogTrail.frustumCulled = false; frogTrail.renderOrder = 9; scene.add(frogTrail);   // Sparkles orbiting each frog, and streaming behind it as it hops
     var FROGS = 5, frogs = [];
     for (var fi = 0; fi < FROGS; fi++) {
-      var fm = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05, bumpMap: bumpStub, bumpScale: 0, emissive: new THREE.Color('#000000'), transparent: true, depthWrite: false }), fseed = fi * 1.7;   // Glassy, see-through spirit skin
+      var fm = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, envMap: rEnvC, envMapIntensity: 1.6, bumpMap: bumpStub, bumpScale: 0, emissive: new THREE.Color('#000000'), transparent: true, depthWrite: false }), fseed = fi * 1.7;   // Glassy, see-through spirit skin
       fm.onBeforeCompile = function (sh) { sh.uniforms.uTime = grassTime; sh.uniforms.uSeed = { value: fseed };   // Wet skin: violet-blue back with warts and glowing spots, pale belly, an iridescent sheen
         sh.vertexShader = 'varying vec3 vFP; varying vec3 vFN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFP = position; vFN = normal;');
         sh.fragmentShader = 'uniform float uTime; uniform float uSeed; varying vec3 vFP; varying vec3 vFN;\n' +
@@ -2054,32 +2054,33 @@
             'float wart = smoothstep(0.66, 0.82, fn3(sp3 * 48.0)) * back;\n' +
             'vec3 dors = mix(vec3(0.1, 0.16, 0.32), vec3(0.3, 0.12, 0.42), fn3(sp3 * 2.5)) * (0.85 + 0.3 * fn3(sp3 * 60.0));\n' +
             'vec3 belly = vec3(0.86, 0.83, 0.78) * (0.92 + 0.08 * fn3(sp3 * 40.0));\n' +
-            'diffuseColor.rgb *= mix(belly, mix(dors, vec3(0.03, 0.02, 0.06), spotRim * 0.5) * (1.0 + wart * 0.3), back);\n' +
-            'float fhgt = wart * 0.5;')
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(fhgt), dFdy(fhgt)) * 0.0006, faceDirection);')   // Warty, bumpy skin
+            'diffuseColor.rgb *= mix(vec3(0.9, 0.93, 1.0), vec3(0.78, 0.74, 0.98), back) * (1.0 + wart * 0.2 + spot * 0.4);\n' +   // Clear glass, faintly violet on the back
+            'float fhgt = wart * 0.8 + spot * 0.3;')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(fhgt), dFdy(fhgt)) * 0.0009, faceDirection);')   // Bumps catch the light like moulded glass   // Warty, bumpy skin
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
             'float wave = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(uTime * 2.2 - vFP.x * 12.0 + uSeed), 3.0);\n' +   // A pulse of light rippling down the spots
             'totalEmissiveRadiance += mix(vec3(0.05, 0.85, 1.0), vec3(0.6, 0.2, 1.0), smoothstep(-0.4, 0.4, vFP.x)) * spot * back * wave * 2.2;\n' +
             'float ff = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); float fi2 = fract(ff * 1.2 + uTime * 0.05 + uSeed);\n' +
             'totalEmissiveRadiance += mix(vec3(0.5, 0.15, 0.9), vec3(0.1, 0.75, 0.75), 0.5 - 0.5 * cos(fi2 * 6.2832)) * pow(ff, 2.2) * 0.5;')
-          .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float fz2 = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.5); gl_FragColor = vec4( outgoingLight, mix(0.18, 0.55, back) + 0.4 * fz2 + spot * 0.3 );'); };   // Clear in the middle, misty at the edges
+          .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float fz2 = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.5); gl_FragColor = vec4( outgoingLight, 0.06 + 0.62 * fz2 + spot * 0.18 + wart * 0.06 );'); };   // Clear in the middle, misty at the edges
       var fg = new THREE.Group(), body = new THREE.Group(); fg.add(body);
       var skinM = new THREE.Mesh(frogSkinG, fm); skinM.renderOrder = 8; body.add(skinM);
       var skinDepth = new THREE.Mesh(frogSkinG, new THREE.MeshBasicMaterial({ colorWrite: false })); skinDepth.renderOrder = 7.5; body.add(skinDepth);   // Only the outer skin shows, not the joints inside it
-      var gut = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshStandardMaterial({ color: '#d9cfe0', roughness: 0.6, transparent: true, opacity: 0.55 })); gut.scale.set(0.2, 0.07, 0.13); gut.position.set(-0.08, 0.17, 0); body.add(gut);   // Pale organs seen through the belly
+      var gut = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshStandardMaterial({ color: '#d9cfe0', roughness: 0.6, transparent: true, opacity: 0.55 })); gut.scale.set(0.2, 0.07, 0.13); gut.position.set(-0.08, 0.17, 0); gut.material.opacity = 0.35; body.add(gut);   // Pale organs seen through the belly
       var spine = new THREE.Mesh(frogSpineG, new THREE.MeshBasicMaterial({ color: '#9ff4ff', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); spine.renderOrder = 7; body.add(spine);   // A glowing spirit-spine inside
-      var heart = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff9fe6' })); heart.position.set(0.12, 0.25, 0); body.add(heart);   // And a beating heart of light
+      var heart = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshPhysicalMaterial({ color: '#ff6fb8', emissive: new THREE.Color('#ff4fa6'), emissiveIntensity: 0.8, roughness: 0.2, clearcoat: 1, transparent: true, opacity: 0.85 })); heart.scale.set(1, 0.85, 0.9); heart.position.set(0.12, 0.25, 0); body.add(heart);   // And a beating heart of light
       var heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ff8fe0', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); heartGlow.position.copy(heart.position); heartGlow.scale.set(0.7, 0.7, 1); body.add(heartGlow);
       var aura2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#9ff0ff', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); aura2.position.set(0, 0.3, 0); aura2.scale.set(2.6, 2.6, 1); fg.add(aura2);
       body.add(new THREE.Mesh(frogDarkG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })));
-      var padM = new THREE.MeshStandardMaterial({ color: '#d8fbff', emissive: new THREE.Color('#7ff0ff'), emissiveIntensity: 0.8, roughness: 0.2 }); body.add(new THREE.Mesh(frogPadG, padM));   // Glowing toe pads
+      var padM = new THREE.MeshStandardMaterial({ color: '#d8fbff', emissive: new THREE.Color('#7ff0ff'), emissiveIntensity: 0.8, roughness: 0.2, transparent: true, opacity: 0.6 }); body.add(new THREE.Mesh(frogPadG, padM));   // Glowing toe pads
       body.add(new THREE.Mesh(frogWebG, new THREE.MeshStandardMaterial({ color: '#b9a6ff', emissive: new THREE.Color('#6fd8ff'), emissiveIntensity: 0.35, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })));
       var frill = new THREE.Mesh(frogFrillG, new THREE.MeshBasicMaterial({ map: frillT, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); frill.renderOrder = 7; body.add(frill);
       var eyes = new THREE.Group(); body.add(eyes);
       [-1, 1].forEach(function (sd) { var ec = new THREE.Vector3(0.31, 0.44, 0.19 * sd), en = new THREE.Vector3(0.3, 0.35, 0.88 * sd).normalize();
         var ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), new THREE.MeshStandardMaterial({ color: '#6e5426', roughness: 0.35 })); ball.position.copy(ec); eyes.add(ball);
-        var iris = new THREE.Mesh(new THREE.SphereGeometry(0.0855, 32, 16, 0, Math.PI * 2, 0, 1.25), new THREE.MeshStandardMaterial({ map: irisT, emissive: new THREE.Color('#ffd37a'), emissiveMap: irisT, emissiveIntensity: 0.35, roughness: 0.3 }));
-        iris.position.copy(ec); iris.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), en);   // The iris wraps the front of the eye eyes.add(iris);
+        var irisG = new THREE.SphereGeometry(0.0855, 32, 16, 0, Math.PI * 2, 0, 1.25), igp = irisG.attributes.position, igu = irisG.attributes.uv; for (var iv = 0; iv < igp.count; iv++) igu.setXY(iv, 0.5 + igp.getX(iv) / 0.162, 0.5 + igp.getZ(iv) / 0.162);   // Pupil centred on the front
+        var iris = new THREE.Mesh(irisG, new THREE.MeshStandardMaterial({ map: irisT, emissive: new THREE.Color('#ffd37a'), emissiveMap: irisT, emissiveIntensity: 0.35, roughness: 0.3 }));
+        iris.position.copy(ec); iris.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), en); eyes.add(iris);
         var cornea = new THREE.Mesh(new THREE.SphereGeometry(0.089, 24, 16), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, clearcoat: 1, transparent: true, opacity: 0.12, depthWrite: false })); cornea.position.copy(ec); eyes.add(cornea); });   // A clear glossy cornea over each eye
       var sac = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#ffe0f4', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.7, emissive: new THREE.Color('#ff8fd8'), emissiveIntensity: 0.6 })); sac.position.set(0.44, 0.15, 0); body.add(sac);   // Throat pouch
       fg.scale.setScalar(0.09 + fr() * 0.03); scene.add(fg);
