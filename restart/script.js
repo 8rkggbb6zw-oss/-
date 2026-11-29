@@ -1712,6 +1712,41 @@
 
     // Rocks
     var rockTex = rockTexture(false), rockMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.03, vertexColors: true, roughness: 0.88 });
+    var rockGlow = { value: 1 };
+    rockMat.onBeforeCompile = function (sh) {   // Crystal veins
+      sh.uniforms.uTime = grassTime; sh.uniforms.uGlow = rockGlow;
+      sh.vertexShader = 'varying vec3 vOP; varying float vSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vSeed = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.71;');
+      sh.fragmentShader = 'uniform float uTime; uniform float uGlow; varying vec3 vOP; varying float vSeed;\n' +
+        'float h3(vec3 p) { vec3 q = fract(p * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\n' +
+        'float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }\n' +
+        'float fb(vec3 p) { return n3(p) * 0.55 + n3(p * 2.1) * 0.3 + n3(p * 4.3) * 0.15; }\n' +
+        sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' +
+          'vec3 vp = vOP + vec3(vSeed, vSeed * 0.5, -vSeed);\n' +
+          'float vn = abs(fb(vp * 1.5) - 0.5), wid = 0.004 + 0.009 * n3(vp * 3.0 + 4.0), seg = smoothstep(0.35, 0.6, n3(vp * 1.2 + 9.0));\n' +   // Thin, uneven, broken seams
+          'float vn2 = abs(fb(vp * 3.6 + 7.0) - 0.5), seg2 = smoothstep(0.5, 0.7, n3(vp * 2.0 + 3.0));\n' +
+          'float vein = max((1.0 - smoothstep(wid * 0.5, wid, vn)) * seg, (1.0 - smoothstep(0.002, 0.005, vn2)) * seg2 * 0.8);\n' +
+          'float lip = max((1.0 - smoothstep(wid, wid * 2.6, vn)) * seg, (1.0 - smoothstep(0.005, 0.011, vn2)) * seg2 * 0.8) - vein;\n' +
+          'float spark = step(0.86, h3(floor(vp * 140.0))) * vein;\n' +   // Tiny crystal facets
+          'diffuseColor.rgb *= 1.0 - lip * 0.55;\n' +   // Shadowed edges of the crack
+          'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.08, 0.3) + spark * 0.35, vein);\n' +
+          'float vh = vein * 0.6 - lip * 0.8;')   // Crystal standing proud of a sunken crack
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.1, vein);')   // Glassy where the crystal is
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(vh), dFdy(vh)) * 0.012, faceDirection);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+          'vec3 rn = normalize(vNormal); float rfr = 1.0 - abs(dot(rn, normalize(vViewPosition)));\n' +
+          'vec3 rh = normalize(directionalLights[0].direction - normalize(vViewPosition)); float rsh = pow(max(dot(rn, rh), 0.0), 4.0);\n' +
+          'float rit = fract(rfr * 0.9 + (vViewPosition.x + vViewPosition.y) * 0.5 + uTime * 0.05 + vSeed);\n' +
+          'vec3 ric = mix(vec3(0.55, 0.12, 1.0), vec3(0.1, 0.42, 1.0), 0.5 - 0.5 * cos(rit * 6.2832));\n' +
+          'float pulse = 0.65 + 0.25 * sin(uTime * 0.9 + vSeed * 3.0 + vOP.y * 4.0) + 0.9 * pow(max(0.0, sin(fb(vp * 0.8 + 2.0) * 40.0 - uTime * 1.6)), 8.0);\n' +   // Light flowing along the seams
+          'float glow = (1.0 - smoothstep(0.0, wid * 3.5, vn)) * seg * 0.12 + (1.0 - smoothstep(0.0, 0.01, vn2)) * seg2 * 0.06;\n' +   // Light spilling into the rock round each seam
+          'totalEmissiveRadiance += ric * (vein * (0.7 + 1.2 * rsh + spark * 1.5) + glow) * pulse * uGlow;');
+    };
+    function rh3(x, y, z) { var qx = (x * 0.1031) % 1, qy = (y * 0.1031) % 1, qz = (z * 0.1031) % 1; qx = qx < 0 ? qx + 1 : qx; qy = qy < 0 ? qy + 1 : qy; qz = qz < 0 ? qz + 1 : qz; var d = qx * (qy + 33.33) + qy * (qz + 33.33) + qz * (qx + 33.33); qx += d; qy += d; qz += d; var o = ((qx + qy) * qz) % 1; return o < 0 ? o + 1 : o; }
+    function rn3(x, y, z) { var ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+      function L(a, b, t) { return a + (b - a) * t; } function H(a, b, c) { return rh3(ix + a, iy + b, iz + c); }
+      return L(L(L(H(0, 0, 0), H(1, 0, 0), fx), L(H(0, 1, 0), H(1, 1, 0), fx), fy), L(L(H(0, 0, 1), H(1, 0, 1), fx), L(H(0, 1, 1), H(1, 1, 1), fx), fy), fz); }
+    function rfb(x, y, z) { return rn3(x, y, z) * 0.55 + rn3(x * 2.1, y * 2.1, z * 2.1) * 0.3 + rn3(x * 4.3, y * 4.3, z * 4.3) * 0.15; }
+    var rockCrystals = [], rockSpots = [];
     for (var rk = 0; rk < 26; rk++) {
       var ra = r() * 6.28; if (Math.abs(Math.atan2(Math.sin(ra - da), Math.cos(ra - da))) < 0.45) continue;
       var rp = polar(1.0 + r() * 0.16, ra), size = 0.25 + r() * r() * 0.55, rg = new THREE.IcosahedronGeometry(1, 3), rpp = rg.attributes.position, rc = [], ph = r() * 9;
@@ -1729,8 +1764,31 @@
         rc.push(base2 * (1 - wetK * 0.45) * (1 - moss * 0.45), base2 * (1 - wetK * 0.4) * (1 + moss * 0.1), base2 * (1 - wetK * 0.35) * (1 - moss * 0.6));
       }
       rg.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3)); rm.castShadow = rm.receiveShadow = true; scene.add(rm);
+      var rseed = rm.position.x * 0.37 + rm.position.z * 0.71, spots = [];   // Crystals growing out of the seams
+      for (var v3 = 0; v3 < rpp.count && spots.length < 4; v3 += 2) { var vx = rpp.getX(v3) + rseed, vy = rpp.getY(v3) + rseed * 0.5, vz = rpp.getZ(v3) - rseed;
+        if (Math.abs(rfb(vx * 1.5, vy * 1.5, vz * 1.5) - 0.5) < 0.01 && rn3(vx * 1.2 + 9, vy * 1.2 + 9, vz * 1.2 + 9) > 0.55 && nrm.getY(v3) > -0.2 && spots.every(function (q) { return q.distanceTo(new THREE.Vector3(rpp.getX(v3), rpp.getY(v3), rpp.getZ(v3))) > 0.6; })) spots.push(new THREE.Vector3(rpp.getX(v3), rpp.getY(v3), rpp.getZ(v3)));
+        if (spots.length && spots[spots.length - 1].v === undefined) spots[spots.length - 1].v = v3; }
+      spots.forEach(function (sp) { var wn = new THREE.Vector3(nrm.getX(sp.v), nrm.getY(sp.v), nrm.getZ(sp.v)).transformDirection(rm.matrixWorld), wp = sp.clone().applyMatrix4(rm.matrixWorld), n4 = 5 + Math.floor(r() * 6);
+        for (var k = 0; k < n4; k++) { var dir = wn.clone().add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(k ? 1.1 : 0.3)).normalize(), len = size * (0.16 + r() * 0.22) * (k ? 1 : 1.5);
+          rockCrystals.push({ p: wp.clone().addScaledVector(dir, -len * 0.25).add(new THREE.Vector3(r() - 0.5, 0, r() - 0.5).multiplyScalar(size * 0.06)), d: dir, l: len, w: len * (0.16 + r() * 0.08) }); }
+        rockSpots.push(wp.clone().addScaledVector(wn, size * 0.08)); });
     }
 
+    var xtalG = new THREE.LatheGeometry([[0, 0], [0.92, 0.02], [1, 0.4], [0.96, 0.72], [0.5, 0.9], [0, 1]].map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 6).toNonIndexed(); xtalG.computeVertexNormals();
+    var xcol = [], xp = xtalG.attributes.position; for (var xv = 0; xv < xp.count; xv++) { var yy = xp.getY(xv); xcol.push(0.35 + yy * 0.65, 0.2 + yy * 0.7, 0.55 + yy * 0.45); } xtalG.setAttribute('color', new THREE.Float32BufferAttribute(xcol, 3));   // Deep violet at the root, clear at the tip
+    var xtalMat = new THREE.MeshPhysicalMaterial({ color: '#d6bcff', vertexColors: true, emissive: new THREE.Color('#7b3dff'), emissiveIntensity: 0.6, roughness: 0.04, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: 0.86, flatShading: true });
+    var xtals = new THREE.InstancedMesh(xtalG, xtalMat, Math.max(1, rockCrystals.length)), XM = new THREE.Matrix4(), XQ = new THREE.Quaternion(), XS = new THREE.Vector3();
+    rockCrystals.forEach(function (c, i) { XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w, c.l, c.w); XM.compose(c.p, XQ, XS); xtals.setMatrixAt(i, XM); });
+    xtals.count = rockCrystals.length; xtals.castShadow = true; xtals.renderOrder = 5; scene.add(xtals);
+    var xGlow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(rockSpots), new THREE.PointsMaterial({ map: lampGlowTex, color: '#a070ff', size: 0.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); xGlow.renderOrder = 6; scene.add(xGlow);   // Their light on the rock
+    var XMO = rockSpots.length * 6, xmg = new THREE.BufferGeometry(); xmg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, XMO) * 3), 3));
+    var xMotes = new THREE.Points(xmg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#cbb0ff', size: 0.06, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); xMotes.frustumCulled = false; xMotes.renderOrder = 7; scene.add(xMotes);   // Sparks drifting up from them
+    var xmS = Array.from({ length: XMO }, function (_, i) { return [i % Math.max(1, rockSpots.length), r(), 0.08 + r() * 0.1, r() * 6.28]; });
+    function updateRocks(t, night) {
+      xtalMat.emissiveIntensity = (0.7 + night * 1.4) * (0.8 + 0.2 * Math.sin(t * 0.9)); xGlow.material.opacity = 0.18 + night * 0.45 + 0.05 * Math.sin(t * 0.9);
+      var mp = xMotes.geometry.attributes.position; xmS.forEach(function (m, i) { var sp = rockSpots[m[0]], k = (t * m[2] + m[1]) % 1; mp.setXYZ(i, sp.x + Math.sin(t * 0.7 + m[3]) * 0.12 * k, sp.y + k * 0.9, sp.z + Math.cos(t * 0.6 + m[3]) * 0.12 * k); });
+      mp.needsUpdate = true; xMotes.material.opacity = 0.4 + night * 0.6;
+    }
     // Reeds and cattails
     function swayMat(rough) {
       var m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: rough });
@@ -2462,6 +2520,7 @@
       update: function (t, dt) {
         waterMat.uniforms.uSun.value.copy(sun.position).normalize();
         updateLamps(t);
+        var bgr = scene.background, nR2 = 1 - Math.min(1, (bgr.r * 0.3 + bgr.g * 0.5 + bgr.b * 0.2) * 1.8); rockGlow.value = 1 + 1.5 * nR2; updateRocks(t, nR2);
         var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK);
         pads.forEach(function (p, i) {
           var bob = Math.sin(t * 0.8 + p.ph) * 0.006;
