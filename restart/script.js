@@ -1990,17 +1990,91 @@
       var kind = padKinds[r() < 0.3 ? 1 : 0], slot = kind.top.count++; kind.bottom.count++;
       pads.push({ x: pp3[0], z: pp3[1], s: ps2, yaw: r() * 6.28, ph: r() * 6.28, kind: kind, slot: slot });
     }
-    // Dewdrops holding tiny lights
-    var dwr = rand(611), dews = [];
-    pads.forEach(function (p) { var n = 1 + Math.floor(dwr() * (p.s > 0.3 ? 6 : 3)); p.dews = [];
-      for (var d = 0; d < n; d++) { var th = 0.5 + dwr() * 5.3, rr = 0.15 + dwr() * 0.6, sz = 0.004 + dwr() * dwr() * 0.01;
-        p.dews.push({ l: new THREE.Vector3(Math.cos(th) * rr, 0.014 * rr + sz * 0.45 / p.s, -Math.sin(th) * rr), s: sz / p.s, ph: dwr() * 6.28, sp: 0.6 + dwr() * 1.6, i: dews.length }); dews.push(1); } });
-    var dewG = new THREE.SphereGeometry(1, 14, 10); dewG.scale(1, 0.55, 1);   // Beaded, flattened where they sit
-    var dewMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0, envMap: rEnvC, envMapIntensity: 1.6, transparent: true, opacity: 0.55, emissive: new THREE.Color('#ffc8f0'), emissiveIntensity: 0.45 });
-    var dewMesh = new THREE.InstancedMesh(dewG, dewMat, Math.max(1, dews.length)); dewMesh.renderOrder = 7; scene.add(dewMesh);
-    var dlG = new THREE.BufferGeometry(); dlG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dews.length * 3), 3)); dlG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(dews.length * 3), 3));
-    var dewLights = new THREE.Points(dlG, new THREE.PointsMaterial({ map: lampGlowTex, size: 0.11, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dewLights.frustumCulled = false; dewLights.renderOrder = 8; scene.add(dewLights);   // The light inside each drop, twinkling
-    var DM = new THREE.Matrix4(), DV = new THREE.Vector3();
+    // Spirit frogs
+    var fr = rand(907), V3 = function (a) { return new THREE.Vector3(a[0], a[1], a[2]); };
+    function bodyTop(X) { var xn = Math.max(-1, Math.min(1, X / 0.58)), rr = Math.sqrt(Math.max(0, 1 - xn * xn)); return 0.24 + rr * 0.26 * (1 - 0.3 * Math.pow(Math.max(0, xn), 2)) + 0.05 * Math.exp(-Math.pow((xn + 0.35) / 0.35, 2)); }
+    var frogBody = new THREE.SphereGeometry(1, 64, 40), fbp = frogBody.attributes.position;   // Wide flat head, pointed snout, a hump over the hips, flat belly
+    for (var fv = 0; fv < fbp.count; fv++) { var x = fbp.getX(fv), y = fbp.getY(fv), z = fbp.getZ(fv), px = Math.max(0, x);
+      var Y = y > 0 ? y * 0.26 * (1 - 0.3 * px * px) + 0.05 * Math.exp(-Math.pow((x + 0.35) / 0.35, 2)) * y : y * 0.15;
+      fbp.setXYZ(fv, x * 0.58, 0.24 + Y, z * 0.4 * (1 - 0.35 * px * px)); }
+    frogBody.computeVertexNormals();
+    var skinParts = [[frogBody, new THREE.Matrix4(), [1, 1, 1]]], darkParts = [], padParts = [], webPos = [];
+    function limb(pts, r0, r1, bulge) { var curve = new THREE.CatmullRomCurve3(pts.map(V3)), NS = 20, RS = 10, tg = new THREE.TubeGeometry(curve, NS, 1, RS, false), tp = tg.attributes.position, cp = curve.getSpacedPoints(NS);
+      for (var i = 0; i < tp.count; i++) { var seg = Math.floor(i / (RS + 1)), k = seg / NS, c = cp[Math.min(seg, NS)], rr = (r0 + (r1 - r0) * k) * (1 + (bulge || 0) * Math.sin(k * Math.PI)); tp.setXYZ(i, c.x + (tp.getX(i) - c.x) * rr, c.y + (tp.getY(i) - c.y) * rr, c.z + (tp.getZ(i) - c.z) * rr); }
+      tg.computeVertexNormals(); skinParts.push([tg, new THREE.Matrix4(), [1, 1, 1]]);
+      [pts[0], pts[pts.length - 1]].forEach(function (e, n) { var b = new THREE.SphereGeometry(n ? r1 : r0, 12, 8); skinParts.push([b, new THREE.Matrix4().makeTranslation(e[0], e[1], e[2]), [1, 1, 1]]); }); }   // Rounded joints
+    function toes(base, angs, len, sd, web) { var tips = [];
+      angs.forEach(function (a) { var dir = [Math.cos(a), 0, Math.sin(a) * sd], tip = [base[0] + dir[0] * len, base[1] - 0.005, base[2] + dir[2] * len];
+        limb([base, [base[0] + dir[0] * len * 0.5, base[1] + 0.01, base[2] + dir[2] * len * 0.5], tip], 0.016, 0.009);
+        padParts.push([new THREE.SphereGeometry(0.019, 12, 8), new THREE.Matrix4().compose(V3(tip), new THREE.Quaternion(), new THREE.Vector3(1, 0.7, 1))]); tips.push(tip); });   // Round sticky toe pads
+      if (web) for (var i = 0; i < tips.length - 1; i++) { var a = tips[i], b = tips[i + 1], m = function (p) { return [base[0] + (p[0] - base[0]) * 0.78, base[1] + (p[1] - base[1]) * 0.78 - 0.002, base[2] + (p[2] - base[2]) * 0.78]; };   // Webbing between the toes
+        webPos.push.apply(webPos, base.concat(m(a), m(b))); } }
+    [-1, 1].forEach(function (sd) {
+      limb([[-0.26, 0.2, 0.2 * sd], [-0.08, 0.15, 0.37 * sd], [0.12, 0.1, 0.42 * sd]], 0.11, 0.065, 0.25);   // Thigh, folded forward
+      limb([[0.12, 0.1, 0.42 * sd], [-0.08, 0.08, 0.48 * sd], [-0.3, 0.05, 0.45 * sd]], 0.065, 0.042, 0.15);   // Shin, folded back
+      limb([[-0.3, 0.05, 0.45 * sd], [-0.12, 0.025, 0.5 * sd], [0.04, 0.018, 0.54 * sd]], 0.04, 0.026);   // Long foot
+      toes([0.04, 0.018, 0.54 * sd], [-0.55, -0.15, 0.25, 0.65, 1.05], 0.2, sd, true);
+      limb([[0.26, 0.2, 0.17 * sd], [0.31, 0.1, 0.29 * sd], [0.42, 0.03, 0.3 * sd]], 0.05, 0.034, 0.2);   // Front leg
+      toes([0.42, 0.03, 0.3 * sd], [-0.5, -0.1, 0.3, 0.7].map(function (a) { return -a; }), 0.085, sd, false);
+      skinParts.push([new THREE.SphereGeometry(0.1, 20, 14), new THREE.Matrix4().makeTranslation(0.3, 0.4, 0.17 * sd), [1, 1, 1]]);   // Raised eye turret
+      var tym = new THREE.CircleGeometry(0.05, 20), tq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.3, sd).normalize());
+      darkParts.push([tym, new THREE.Matrix4().compose(new THREE.Vector3(0.12, 0.33, 0.357 * sd), tq, new THREE.Vector3(1, 1, 1)), [0.45, 0.35, 0.5]]);   // Eardrum
+      darkParts.push([new THREE.SphereGeometry(0.012, 8, 6), new THREE.Matrix4().makeTranslation(0.53, 0.3, 0.05 * sd), [0.05, 0.03, 0.06]]);   // Nostril
+    });
+    darkParts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.2, 0.235, 0.335], [0.42, 0.222, 0.228], [0.55, 0.212, 0.087], [0.583, 0.21, 0], [0.55, 0.212, -0.087], [0.42, 0.222, -0.228], [0.2, 0.235, -0.335]].map(V3)), 40, 0.0035, 6, false), new THREE.Matrix4(), [0.1, 0.05, 0.14]]);   // The wide mouth line
+    var frogSkinG = merge(skinParts, true), frogDarkG = merge(darkParts, true), frogPadG = merge(padParts), frogWebG = new THREE.BufferGeometry();
+    frogWebG.setAttribute('position', new THREE.Float32BufferAttribute(webPos, 3)); frogWebG.computeVertexNormals();
+    var frillPos = [], frillUv = [], frillIdx = [], FN = 30;   // A translucent frill down the spine, like a fin
+    for (var fk = 0; fk <= FN; fk++) { var kx = fk / FN, X2 = 0.2 - kx * 0.75, top2 = bodyTop(X2), hh = 0.17 * Math.sin(kx * Math.PI) * (0.82 + 0.18 * Math.cos(kx * 40));
+      frillPos.push(X2, top2 - 0.015, 0, X2 - 0.04 * kx, top2 + hh, 0); frillUv.push(kx, 0, kx, 1); if (fk < FN) { var b0 = fk * 2; frillIdx.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3); } }
+    var frogFrillG = new THREE.BufferGeometry(); frogFrillG.setAttribute('position', new THREE.Float32BufferAttribute(frillPos, 3)); frogFrillG.setAttribute('uv', new THREE.Float32BufferAttribute(frillUv, 2)); frogFrillG.setIndex(frillIdx); frogFrillG.computeVertexNormals();
+    var frillT = paint(256, 64, function (g, w, h) { var gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(140,240,255,.85)'); gr.addColorStop(0.7, 'rgba(190,150,255,.45)'); gr.addColorStop(1, 'rgba(255,190,240,.15)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 26; i++) { var x = (i + 0.5) / 26 * w; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x - 3, h * 0.5, x - 6, 2); g.stroke(); } }, false);   // Fine glowing rays
+    var irisT = paint(128, 128, function (g, w) { var c = w / 2, gr = g.createRadialGradient(c, c, 4, c, c, c); gr.addColorStop(0, '#fff3a8'); gr.addColorStop(0.45, '#f2b640'); gr.addColorStop(0.85, '#b8661c'); gr.addColorStop(1, '#2a1406'); g.fillStyle = gr; g.fillRect(0, 0, w, w);   // A golden iris with a horizontal pupil
+      for (var i = 0; i < 90; i++) { var a = i / 90 * 6.28; g.strokeStyle = 'rgba(' + (i % 2 ? '255,240,180' : '120,60,10') + ',.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(c + Math.cos(a) * 10, c + Math.sin(a) * 10); g.lineTo(c + Math.cos(a) * c * 0.95, c + Math.sin(a) * c * 0.95); g.stroke(); }
+      g.strokeStyle = 'rgba(140,255,255,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(c, c, c * 0.62, 0, 6.29); g.stroke();   // A thin ring of spirit-light
+      g.fillStyle = '#050208'; g.beginPath(); g.ellipse(c, c, c * 0.42, c * 0.2, 0, 0, 6.29); g.fill(); }, true);
+    var bumpStub = paint(4, 4, function (g) { g.fillStyle = '#808080'; g.fillRect(0, 0, 4, 4); }, false);
+    var FROGS = 5, frogs = [];
+    for (var fi = 0; fi < FROGS; fi++) {
+      var fm = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.08, bumpMap: bumpStub, bumpScale: 0, emissive: new THREE.Color('#000000') }), fseed = fi * 1.7;
+      fm.onBeforeCompile = function (sh) { sh.uniforms.uTime = grassTime; sh.uniforms.uSeed = { value: fseed };   // Wet skin: violet-blue back with warts and glowing spots, pale belly, an iridescent sheen
+        sh.vertexShader = 'varying vec3 vFP; varying vec3 vFN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFP = position; vFN = normal;');
+        sh.fragmentShader = 'uniform float uTime; uniform float uSeed; varying vec3 vFP; varying vec3 vFN;\n' +
+          'float fh3(vec3 p) { vec3 q = fract(p * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\n' +
+          'float fn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(fh3(i), fh3(i + vec3(1,0,0)), f.x), mix(fh3(i + vec3(0,1,0)), fh3(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh3(i + vec3(0,0,1)), fh3(i + vec3(1,0,1)), f.x), mix(fh3(i + vec3(0,1,1)), fh3(i + vec3(1,1,1)), f.x), f.y), f.z); }\n' +
+          sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' +
+            'vec3 sp3 = vFP + uSeed; float back = smoothstep(-0.25, 0.35, normalize(vFN).y);\n' +   // Dark above, pale beneath, on the legs too
+            'float sn = fn3(sp3 * 16.0), spot = smoothstep(0.7, 0.75, sn), spotRim = smoothstep(0.6, 0.7, sn) - spot;\n' +
+            'float wart = smoothstep(0.66, 0.82, fn3(sp3 * 48.0)) * back;\n' +
+            'vec3 dors = mix(vec3(0.1, 0.16, 0.32), vec3(0.3, 0.12, 0.42), fn3(sp3 * 2.5)) * (0.85 + 0.3 * fn3(sp3 * 60.0));\n' +
+            'vec3 belly = vec3(0.86, 0.83, 0.78) * (0.92 + 0.08 * fn3(sp3 * 40.0));\n' +
+            'diffuseColor.rgb *= mix(belly, mix(dors, vec3(0.03, 0.02, 0.06), spotRim * 0.5) * (1.0 + wart * 0.3), back);\n' +
+            'float fhgt = wart * 0.5;')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(fhgt), dFdy(fhgt)) * 0.0006, faceDirection);')   // Warty, bumpy skin
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+            'float wave = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(uTime * 2.2 - vFP.x * 12.0 + uSeed), 3.0);\n' +   // A pulse of light rippling down the spots
+            'totalEmissiveRadiance += mix(vec3(0.05, 0.85, 1.0), vec3(0.6, 0.2, 1.0), smoothstep(-0.4, 0.4, vFP.x)) * spot * back * wave * 1.1;\n' +
+            'float ff = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); float fi2 = fract(ff * 1.2 + uTime * 0.05 + uSeed);\n' +
+            'totalEmissiveRadiance += mix(vec3(0.5, 0.15, 0.9), vec3(0.1, 0.75, 0.75), 0.5 - 0.5 * cos(fi2 * 6.2832)) * pow(ff, 2.2) * 0.6 * back;'); };
+      var fg = new THREE.Group(), body = new THREE.Group(); fg.add(body);
+      var skinM = new THREE.Mesh(frogSkinG, fm); skinM.castShadow = true; body.add(skinM);
+      body.add(new THREE.Mesh(frogDarkG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })));
+      var padM = new THREE.MeshStandardMaterial({ color: '#d8fbff', emissive: new THREE.Color('#7ff0ff'), emissiveIntensity: 0.8, roughness: 0.2 }); body.add(new THREE.Mesh(frogPadG, padM));   // Glowing toe pads
+      body.add(new THREE.Mesh(frogWebG, new THREE.MeshStandardMaterial({ color: '#b9a6ff', emissive: new THREE.Color('#6fd8ff'), emissiveIntensity: 0.35, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })));
+      var frill = new THREE.Mesh(frogFrillG, new THREE.MeshBasicMaterial({ map: frillT, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); frill.renderOrder = 7; body.add(frill);
+      var eyes = new THREE.Group(); body.add(eyes);
+      [-1, 1].forEach(function (sd) { var ec = new THREE.Vector3(0.31, 0.44, 0.19 * sd), en = new THREE.Vector3(0.3, 0.35, 0.88 * sd).normalize();
+        var ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), new THREE.MeshStandardMaterial({ color: '#b07a26', roughness: 0.35 })); ball.position.copy(ec); eyes.add(ball);
+        var iris = new THREE.Mesh(new THREE.CircleGeometry(0.08, 32), new THREE.MeshStandardMaterial({ map: irisT, emissive: new THREE.Color('#ffd37a'), emissiveMap: irisT, emissiveIntensity: 0.35, roughness: 0.3 }));
+        iris.position.copy(ec).addScaledVector(en, 0.05); iris.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), en); eyes.add(iris);
+        var cornea = new THREE.Mesh(new THREE.SphereGeometry(0.089, 24, 16), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, clearcoat: 1, transparent: true, opacity: 0.18, depthWrite: false })); cornea.position.copy(ec); eyes.add(cornea); });   // A clear glossy cornea over each eye
+      var sac = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#ffe0f4', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.7, emissive: new THREE.Color('#ff8fd8'), emissiveIntensity: 0.6 })); sac.position.set(0.44, 0.15, 0); body.add(sac);   // Throat pouch
+      fg.scale.setScalar(0.09 + fr() * 0.03); scene.add(fg);
+      var ripple = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#9ff4ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); ripple.renderOrder = 6; scene.add(ripple);   // A ring of light where it lands
+      frogs.push({ g: fg, body: body, eyes: eyes, sac: sac, padM: padM, frill: frill, ripple: ripple, pad: pads[(fi * 13 + 4) % pads.length], from: null, hop: -1, next: 2 + fr() * 6, yaw: fr() * 6.28, puff: fr() * 6.28, land: -9, blink: fr() * 5 });
+    }
+    function padTop(p, t) { return new THREE.Vector3(p.x + Math.sin(t * 0.1 + p.ph) * 0.05 - p.s * 0.25, WY + 0.012 + p.s * 0.014 + Math.sin(t * 0.8 + p.ph) * 0.006, p.z + Math.cos(t * 0.12 + p.ph) * 0.05); }
     // Water lilies
     function petalTex(tip, base) {
       return paint(128, 256, function (g, w, h) {
@@ -2593,17 +2667,27 @@
         updateLamps(t);
         var bgr = scene.background, nR2 = 1 - Math.min(1, (bgr.r * 0.3 + bgr.g * 0.5 + bgr.b * 0.2) * 1.8); rockGlow.value = 1 + 1.5 * nR2; updateRocks(t, nR2);
         var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK);
-        var dlP = dewLights.geometry.attributes.position, dlC = dewLights.geometry.attributes.color, dbg = scene.background, dNight = 1 - Math.min(1, (dbg.r * 0.3 + dbg.g * 0.5 + dbg.b * 0.2) * 1.8);
         pads.forEach(function (p, i) {
           var bob = Math.sin(t * 0.8 + p.ph) * 0.006;
           E4.set(Math.sin(t * 0.9 + p.ph) * 0.02, p.yaw + Math.sin(t * 0.15 + p.ph) * 0.15, Math.cos(t * 0.7 + p.ph) * 0.02); Q4.setFromEuler(E4);
           P4.set(p.x + Math.sin(t * 0.1 + p.ph) * 0.05, WY + 0.008 + bob, p.z + Math.cos(t * 0.12 + p.ph) * 0.05); S4.set(p.s, p.s, p.s);
           M4.compose(P4, Q4, S4); p.kind.top.setMatrixAt(p.slot, M4); p.kind.bottom.setMatrixAt(p.slot, M4);
-          p.dews.forEach(function (d) { DM.makeTranslation(d.l.x, d.l.y, d.l.z).scale(DV.set(d.s, d.s, d.s)).premultiply(M4); dewMesh.setMatrixAt(d.i, DM); DV.copy(d.l).applyMatrix4(M4);
-            dlP.setXYZ(d.i, DV.x, DV.y + 0.004, DV.z); var tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * d.sp + d.ph), 3), k = tw * (0.55 + dNight * 0.6); dlC.setXYZ(d.i, k, k * 0.8, k * 0.98); });
         });
-        dewMesh.instanceMatrix.needsUpdate = true; dlP.needsUpdate = true; dlC.needsUpdate = true;
         padKinds.forEach(function (k) { k.top.instanceMatrix.needsUpdate = true; k.bottom.instanceMatrix.needsUpdate = true; });
+        var fbg = scene.background, fNight = 1 - Math.min(1, (fbg.r * 0.3 + fbg.g * 0.5 + fbg.b * 0.2) * 1.8);
+        frogs.forEach(function (F, i) {
+          if (F.hop < 0 && t > F.next) { var near = pads.filter(function (q) { var d = Math.hypot(q.x - F.pad.x, q.z - F.pad.z); return q !== F.pad && d < 1.3 && d > 0.3 && !frogs.some(function (o) { return o.pad === q; }); });   // Hop to a nearby free pad
+            if (near.length) { F.from = F.pad; F.pad = near[Math.floor(fr() * near.length)]; F.hop = 0; F.hopT = t; } else F.next = t + 3; }
+          var pos = padTop(F.pad, t), lean = 0, sq = 1;
+          if (F.hop >= 0) { var k = Math.min(1, (t - F.hopT) / 0.7), a = padTop(F.from, t); pos = a.clone().lerp(pos, k); pos.y += Math.sin(k * Math.PI) * 0.3; lean = Math.cos(k * Math.PI) * 0.5; sq = 1 + Math.sin(k * Math.PI) * 0.25;
+            F.yaw = Math.atan2(-(F.pad.z - F.from.z), F.pad.x - F.from.x); if (k >= 1) { F.hop = -1; F.next = t + 4 + fr() * 9; F.land = t; } }
+          F.g.position.copy(pos); F.g.rotation.set(0, F.yaw, lean);
+          var br = 1 + Math.sin(t * 1.6 + i) * 0.025; F.body.scale.set(sq, br / Math.sqrt(sq), 1);   // Breathing
+          var pf = Math.max(0, Math.sin(t * 2.2 + F.puff)), puff = F.hop < 0 ? Math.pow(pf, 4) : 0; F.sac.scale.setScalar(0.45 + puff * 0.75);   // Throat puffing
+          F.sac.material.emissiveIntensity = 0.3 + puff * (0.8 + fNight);
+          var bl = (t + F.blink) % 5.5; F.eyes.scale.y = bl < 0.15 ? 0.25 : 1;   // Blinking
+          F.padM.emissiveIntensity = 0.5 + fNight * 1.2; F.frill.material.opacity = 0.55 + 0.25 * Math.sin(t * 1.4 + i) + fNight * 0.2;
+          var rk = (t - F.land) / 1.4; F.ripple.visible = rk >= 0 && rk < 1; if (F.ripple.visible) { var rs = 0.04 + rk * 0.4; F.ripple.scale.set(rs, 1, rs); F.ripple.position.set(pos.x, WY + 0.006, pos.z); F.ripple.material.opacity = (1 - rk) * 0.8; } });
         flowers.forEach(function (f) { var p = f.pad; f.f.position.set(p.x + Math.sin(t * 0.1 + p.ph) * 0.05 + p.s * 0.25, WY + 0.02 + Math.sin(t * 0.8 + p.ph) * 0.006, p.z + Math.cos(t * 0.12 + p.ph) * 0.05); f.f.rotation.y = p.yaw + t * 0.02; });
         var bg = scene.background, night = 1 - Math.min(1, (bg.r * 0.3 + bg.g * 0.5 + bg.b * 0.2) * 1.8), tp = trGeo.attributes.position, tc = trGeo.attributes.color;
         koi.forEach(function (k, n) {
