@@ -1746,8 +1746,8 @@
     for (var s2 = 0; s2 <= 6; s2++) { var f = s2 / 6, wdt = 0.022 * (1 - f * 0.92), bend = f * f * 0.12; bpos.push(-wdt, f, bend, wdt, f, bend); }
     for (var s3 = 0; s3 < 6; s3++) { var a0 = s3 * 2; bix.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
     bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3)); bladeG.setIndex(bix); bladeG.computeVertexNormals();
-    var stalkG = new THREE.CylinderGeometry(0.0055, 0.009, 1.1, 8); stalkG.translate(0, 0.55, 0);   // Ends inside the head
-    var hP = [[0, 0.975], [0.012, 0.98], [0.02, 0.995], [0.0235, 1.025], [0.025, 1.1], [0.0245, 1.17], [0.022, 1.197], [0.013, 1.207], [0.005, 1.212], [0.004, 1.235], [0.007, 1.245], [0.0075, 1.3], [0.006, 1.34], [0.003, 1.36], [0, 1.365]];   // Velvet seed head, a bare gap, the thin spike above
+    var stalkG = new THREE.CylinderGeometry(0.0055, 0.009, 1.1, 8); stalkG.translate(0, 0.55, 0);
+    var hP = [[0, 0.975], [0.012, 0.98], [0.02, 0.995], [0.0235, 1.025], [0.025, 1.1], [0.0245, 1.17], [0.022, 1.197], [0.013, 1.207], [0.005, 1.212], [0.004, 1.235], [0.007, 1.245], [0.0075, 1.3], [0.006, 1.34], [0.003, 1.36], [0, 1.365]];
     hP = hP.slice(0, 3).concat(Array.from({ length: 25 }, function (_, k) { var y = 1.024 + k * 0.006; return [0.025 - Math.pow((y - 1.1) / 0.1, 4) * 0.002, y]; })).concat(hP.slice(6));
     var headG = new THREE.LatheGeometry(hP.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 40), hcol = [], hpos = headG.attributes.position;
     for (var hv = 0; hv < hpos.count; hv++) { var hy = hpos.getY(hv), spike = hy > 1.24 ? 1 : 0; if (!spike && hy > 0.99 && hy < 1.2) { var hx = hpos.getX(hv), hz = hpos.getZ(hv), ha = Math.atan2(hz, hx), hk = 1 + 0.03 * Math.sin(hy * 140 + ha * 3) + 0.045 * Math.sin(hy * 31 + ha * 2 + 1) + 0.03 * Math.sin(hy * 57 - ha * 3) + 0.02 * Math.sin(ha * 5 + hy * 9); hpos.setX(hv, hx * hk); hpos.setZ(hv, hz * hk); }
