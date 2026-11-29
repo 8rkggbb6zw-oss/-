@@ -1807,6 +1807,7 @@
           'vec3 body = min(rc, vec3(0.9)) * pow(vColor, vec3(3.6)) * 1.1 * (0.55 + 0.45 * vXY);\n' +
           'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +   // Each facet lit a little differently, some dark, some bright, as light bounces inside
           'body *= 0.55 + 0.9 * fh;\n' +
+          'body *= (0.82 + 0.18 * sin(vXY * 16.0 + vXI + wN.y * 2.0)) * (0.45 + 0.55 * smoothstep(0.0, 0.35, vXY));\n' +   // Colour zoning, and shade where it meets the rock
           'float veil = pow(max(0.0, sin(vXY * 11.0 + vXI * 2.3 + wN.x * 2.0 + wN.z * 1.3)), 14.0) * (1.0 - vXY) * 0.35;\n' +   // Faint milky veils inside, like real inclusions
           'body += vec3(0.85, 0.78, 0.95) * veil;\n' +
           'vec3 sunD = normalize(directionalLights[0].direction); float gl = pow(max(dot(reflect(-normalize(vViewPosition) * -1.0, normal), sunD), 0.0), 60.0);\n' +
@@ -1827,7 +1828,7 @@
     shards.count = SH; shards.frustumCulled = false; shards.renderOrder = 5; scene.add(shards);
 
     function updateRocks(t, night) {
-      xtalMat.emissiveIntensity = (0.2 + night * 1.8) * (0.85 + 0.15 * Math.sin(t * 0.9)); xGlow.material.opacity = 0.06 + night * 0.4 + 0.03 * Math.sin(t * 0.9); pools.material.opacity = 0.12 + night * 0.5;
+      xtalMat.emissiveIntensity = (0.05 + night * 1.8) * (0.85 + 0.15 * Math.sin(t * 0.9)); xGlow.material.opacity = 0.06 + night * 0.4 + 0.03 * Math.sin(t * 0.9); pools.material.opacity = 0.12 + night * 0.5;
       var mp = xMotes.geometry.attributes.position; xmS.forEach(function (m, i) { var sp = rockSpots[m[0]], k = (t * m[2] + m[1]) % 1; mp.setXYZ(i, sp.x + Math.sin(t * 0.7 + m[3]) * 0.12 * k, sp.y + k * 0.9, sp.z + Math.cos(t * 0.6 + m[3]) * 0.12 * k); });
       mp.needsUpdate = true; xMotes.material.opacity = 0.4 + night * 0.6;
       shS.forEach(function (q, i) { var sp = rockSpots[q.c], a = q.a + t * q.sp; XQ.setFromEuler(q.tilt).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t * 0.8 + q.ph)); XS.set(q.sz, q.sz * 3.2, q.sz);
