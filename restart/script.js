@@ -1756,7 +1756,9 @@
     var velvet = paint(256, 1024, function (c, w, h) { c.fillStyle = '#8e8e8e'; c.fillRect(0, 0, w, h);   // Velvet: rows of tightly packed seeds, fine fibres, a few tufts of fluff
       for (var row = 0; row < h; row += 3) for (var x = (row / 3 % 2) * 1.5 + r(); x < w; x += 3) { var v = 115 + r() * 50 | 0; c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; c.beginPath(); c.ellipse(x, row + r(), 1.3, 1.1, 0, 0, 6.29); c.fill(); }
       for (var i = 0; i < 60000; i++) { var x2 = r() * w, y2 = r() * h, v2 = 60 + r() * 170 | 0; c.fillStyle = 'rgba(' + v2 + ',' + v2 + ',' + v2 + ',.45)'; c.fillRect(x2, y2, 0.7, 1 + r() * 2.5); }
-      for (var tf = 0; tf < 14; tf++) { var tx = r() * w, ty = h * (0.15 + r() * 0.5), tr = 3 + r() * 7; for (var f = 0; f < 40; f++) { var a = r() * 6.28, L = r() * tr; c.strokeStyle = 'rgba(245,235,215,' + (0.3 + r() * 0.4) + ')'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + Math.cos(a) * L, ty + Math.sin(a) * L * 1.5); c.stroke(); } }
+      for (var bl = 0; bl < 70; bl++) { var bx = r() * w, by = r() * h, brr = 8 + r() * 30, bg = c.createRadialGradient(bx, by, 0, bx, by, brr), lt = r() < 0.5; bg.addColorStop(0, lt ? 'rgba(200,200,200,.22)' : 'rgba(30,30,30,.25)'); bg.addColorStop(1, 'rgba(128,128,128,0)'); c.fillStyle = bg; c.beginPath(); c.ellipse(bx, by, brr * 0.7, brr * 1.4, 0, 0, 6.29); c.fill(); }   // Mottled, weathered patches
+      for (var ln = 0; ln < 120; ln++) { var lx = r() * w, ly = r() * h; c.strokeStyle = 'rgba(' + (r() < 0.5 ? '40,40,40' : '210,210,210') + ',.18)'; c.lineWidth = 0.6 + r(); c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + (r() - 0.5) * 3, ly + 20 + r() * 60); c.stroke(); }   // Faint streaks where the seeds part
+      for (var tf = 0; tf < 22; tf++) { var tx = r() * w, ty = h * (0.15 + r() * 0.5), tr = 4 + r() * 9; for (var f = 0; f < 60; f++) { var a = r() * 6.28, L = r() * tr; c.strokeStyle = 'rgba(245,235,215,' + (0.3 + r() * 0.4) + ')'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + Math.cos(a) * L, ty + Math.sin(a) * L * 1.5); c.stroke(); } }
     }, true);
     var headMat = swayMat(0.78), headBase = headMat.onBeforeCompile; headMat.onBeforeCompile = function (sh) { headBase(sh);   // Violet to blue sheen
       sh.vertexShader = 'varying float vIr; varying float vPh;\n' + sh.vertexShader.replace('transformed.z += sw * position.y * position.y * 0.025;', 'transformed.z += sw * position.y * position.y * 0.025; vIr = smoothstep(0.978, 0.995, position.y); vPh = ib.x * 1.7 + ib.z * 1.3;');
@@ -1764,8 +1766,8 @@
         'vec3 sn = normalize(vNormal); float fr = 1.0 - abs(dot(sn, normalize(vViewPosition))); float it = fract(fr * 0.9 + (vViewPosition.y + vViewPosition.x) * 0.6 + uTime * 0.05 + vPh);\n' +
         'vec3 ic = mix(vec3(0.24, 0.04, 0.42), vec3(0.03, 0.12, 0.45), 0.5 - 0.5 * cos(it * 6.2832));\n' +
         'vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition) * -1.0); float sh = pow(max(dot(sn, hv), 0.0), 3.0);\n' +   // Flashing where the sun catches it
-        'diffuseColor.rgb = mix(diffuseColor.rgb, ic * 0.4, (0.18 + 0.35 * fr) * vIr);\ntotalEmissiveRadiance += ic * (2.2 * sh + 0.75 * pow(fr, 2.0)) * vIr + vec3(0.06, 0.045, 0.035) * pow(fr, 2.0) * vIr;'); };
-    headMat.map = velvet; headMat.bumpMap = velvet; headMat.bumpScale = 0.004; headMat.vertexColors = true; 
+        'diffuseColor.rgb = mix(diffuseColor.rgb, ic * 0.45, (0.24 + 0.4 * fr) * vIr);\ntotalEmissiveRadiance += ic * (2.8 * sh + 1.0 * pow(fr, 1.8)) * vIr + vec3(0.06, 0.045, 0.035) * pow(fr, 2.0) * vIr;'); };
+    headMat.map = velvet; headMat.bumpMap = velvet; headMat.bumpScale = 0.006; headMat.vertexColors = true; 
     var leafG = new THREE.BufferGeometry(), lpos = [], luv = [], lix = [];   // A long leaf, folded down its midrib and twisting as it rises
     for (var ls = 0; ls <= 14; ls++) { var lf = ls / 14, lw = 0.011 * (1 - Math.pow(lf, 1.6) * 0.96), tw = lf * 1.1, bend = lf * lf * 0.16, fold = lw * 0.35;
       [-1, 0, 1].forEach(function (sx) { var x = sx * lw, z = (sx === 0 ? -fold : 0) + bend; lpos.push(x * Math.cos(tw) - z * Math.sin(tw), lf, x * Math.sin(tw) + z * Math.cos(tw)); luv.push((sx + 1) / 2, lf); }); }
