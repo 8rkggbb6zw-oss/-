@@ -1781,7 +1781,7 @@
     var xtalG = (function () { var pos = [], col = [], top = 1, pyr = 0.6, xr = rand(31), rad6 = [0, 1, 2, 3, 4, 5].map(function () { return 0.82 + xr() * 0.3; }), tipO = [(xr() - 0.5) * 0.18, (xr() - 0.5) * 0.18];   // A six-sided amethyst point: striated prism, three-sided termination, colour deepest at the tip
       function P(a, y, r2, f) { var k = f === undefined ? 1 : rad6[f % 6]; return [Math.cos(a) * r2 * k, y, Math.sin(a) * r2 * k]; }   // Uneven faces, like a real crystal
       function tri(a, b, c, ca, cb, cc) { pos.push.apply(pos, a.concat(b, c)); col.push.apply(col, ca.concat(cb, cc)); }
-      function cAt(y, k) { var d = Math.pow(y, 1.4), band = 0.9 + 0.1 * Math.sin(y * 70 + k * 1.7); return [(0.7 - d * 0.48) * band, (0.56 - d * 0.5) * band, (0.86 - d * 0.36) * band]; }   // Pale, almost clear at the root, deep violet at the tip
+      function cAt(y, k) { var d = Math.pow(y, 1.4), band = 0.9 + 0.1 * Math.sin(y * 70 + k * 1.7); return [(0.9 - d * 0.3) * band, (0.78 - d * 0.52) * band, (0.96 - d * 0.1) * band]; }   // Pale, almost clear at the root, deep violet at the tip
       var rows = 8; for (var f = 0; f < 6; f++) { var a0 = f / 6 * Math.PI * 2, a1 = (f + 1) / 6 * Math.PI * 2;
         for (var rI = 0; rI < rows; rI++) { var y0 = rI / rows * pyr, y1 = (rI + 1) / rows * pyr, r0 = 1 - y0 * 0.08, r1 = 1 - y1 * 0.08;
           tri(P(a0, y0, r0, f), P(a0, y1, r1, f), P(a1, y1, r1, f + 1), cAt(y0, f), cAt(y1, f), cAt(y1, f)); tri(P(a0, y0, r0, f), P(a1, y1, r1, f + 1), P(a1, y0, r0, f + 1), cAt(y0, f), cAt(y1, f), cAt(y0, f)); }
@@ -1801,7 +1801,13 @@
       sh.fragmentShader = 'uniform float uTime; varying float vXY; varying float vXI;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
         'float rise = pow(max(0.0, sin(vXY * 5.0 - uTime * 1.3 + vXI)), 10.0);\ntotalEmissiveRadiance *= 0.3 + vXY * 0.7 + rise * 1.4;\n' +
         'float fr2 = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0); totalEmissiveRadiance += vec3(0.35, 0.18, 0.6) * fr2 * 0.5;')   // Light caught inside the edges
-        .replace('#include <map_fragment>', '#include <map_fragment>\nif (vXY < 0.72) diffuseColor.rgb *= 0.96 + 0.04 * sin(vXY * 230.0 + sin(vXY * 37.0 + vXI) * 3.0) * sin(vXY * 13.0 + vXI);'); };   // Fine growth lines across the prism faces
+        .replace('#include <map_fragment>', '#include <map_fragment>\nif (vXY < 0.72) diffuseColor.rgb *= 0.96 + 0.04 * sin(vXY * 230.0 + sin(vXY * 37.0 + vXI) * 3.0) * sin(vXY * 13.0 + vXI);')
+        .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'vec3 wN = inverseTransformDirection(normal, viewMatrix), wI = -inverseTransformDirection(normalize(-vViewPosition), viewMatrix);\n' +   // Seeing into the stone: the world behind it bent and tinted violet
+          'vec3 rd = refract(wI, wN, 0.645), rd2 = refract(wI, wN, 0.62);\n' +
+          'vec3 rc = vec3(textureCube(envMap, vec3(-rd.x, rd.yz)).r, textureCube(envMap, vec3(-rd.x, rd.yz)).g, textureCube(envMap, vec3(-rd2.x, rd2.yz)).b);\n' +   // A touch of colour split, like real fire
+          'float fz = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);\n' +
+          'vec3 body = rc * pow(vColor, vec3(3.0)) * 1.5 * (0.6 + 0.4 * vXY);\n' +
+          'outgoingLight = mix(body, outgoingLight, 0.18 + 0.55 * fz) + totalEmissiveRadiance * 0.4;\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };   // Fine growth lines across the prism faces
     var xtals = new THREE.InstancedMesh(xtalG, xtalMat, Math.max(1, rockCrystals.length)), XM = new THREE.Matrix4(), XQ = new THREE.Quaternion(), XS = new THREE.Vector3();
     rockCrystals.forEach(function (c, i) { XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w, c.l, c.w); XM.compose(c.p, XQ, XS); xtals.setMatrixAt(i, XM); var cv = c.c === 2 ? 1.15 : 0.85 + r() * 0.3; xtals.setColorAt(i, new THREE.Color(cv, cv * (c.c === 2 ? 1.2 : 1), cv)); });   // Each a slightly different depth of purple; the tiny ones pale
     xtals.count = rockCrystals.length; xtals.castShadow = true; xtals.renderOrder = 5; scene.add(xtals);
