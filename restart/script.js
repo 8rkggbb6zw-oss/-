@@ -1770,10 +1770,10 @@
       for (var v3 = 0; v3 < rpp.count && spots.length < 5; v3 += 1) { var vx = rpp.getX(v3) + rseed, vy = rpp.getY(v3) + rseed * 0.5, vz = rpp.getZ(v3) - rseed;
         if (Math.abs(rfb(vx * 1.5, vy * 1.5, vz * 1.5) - 0.5) < 0.014 && rn3(vx * 1.2 + 9, vy * 1.2 + 9, vz * 1.2 + 9) > 0.45 && nrm.getY(v3) > -0.2 && spots.every(function (q) { return q.distanceTo(new THREE.Vector3(rpp.getX(v3), rpp.getY(v3), rpp.getZ(v3))) > 0.45; })) spots.push(new THREE.Vector3(rpp.getX(v3), rpp.getY(v3), rpp.getZ(v3)));
         if (spots.length && spots[spots.length - 1].v === undefined) spots[spots.length - 1].v = v3; }
-      spots.forEach(function (sp) { var wn = new THREE.Vector3(nrm.getX(sp.v), nrm.getY(sp.v), nrm.getZ(sp.v)).transformDirection(rm.matrixWorld), wp = sp.clone().applyMatrix4(rm.matrixWorld), n4 = 14 + Math.floor(r() * 9);
-        for (var k = 0; k < n4; k++) { var dir = wn.clone().add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(k ? 0.9 : 0.2)).normalize(), len = size * (0.08 + r() * r() * 0.16) * (k ? 1 : 1.6);   // Chunky lumps, a few larger
+      spots.forEach(function (sp) { var wn = new THREE.Vector3(nrm.getX(sp.v), nrm.getY(sp.v), nrm.getZ(sp.v)).transformDirection(rm.matrixWorld), wp = sp.clone().applyMatrix4(rm.matrixWorld), n4 = 4 + Math.floor(r() * 4);
+        for (var k = 0; k < n4; k++) { var dir = wn.clone().add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(k ? 0.9 : 0.2)).normalize(), len = size * (0.1 + r() * 0.12) * (k ? 1 : 1.5);   // A few distinct chunks
           rockCrystals.push({ p: wp.clone().addScaledVector(dir, -len * 0.4).add(new THREE.Vector3(r() - 0.5, 0, r() - 0.5).multiplyScalar(size * 0.13)), d: dir, l: len, w: len * (0.55 + r() * 0.35), c: 1 }); }
-        for (var dz = 0; dz < 14; dz++) { var ddir = wn.clone().add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.4)).normalize(), dl = size * (0.03 + r() * 0.05), off = new THREE.Vector3(r() - 0.5, (r() - 0.5) * 0.5, r() - 0.5).multiplyScalar(size * 0.3);   // Tiny druzy points round the base
+        for (var dz = 0; dz < 6; dz++) { var ddir = wn.clone().add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.4)).normalize(), dl = size * (0.03 + r() * 0.05), off = new THREE.Vector3(r() - 0.5, (r() - 0.5) * 0.5, r() - 0.5).multiplyScalar(size * 0.3);   // Tiny druzy points round the base
           rockCrystals.push({ p: wp.clone().add(off).addScaledVector(ddir, -dl * 0.3), d: ddir, l: dl, w: dl * 0.4, c: 2 }); }
         rockSpots.push(wp.clone().addScaledVector(wn, size * 0.08)); });
     }
@@ -1786,7 +1786,7 @@
         p2.setXYZ(v, dv.x * rr * 0.9, dv.y * rr * 1.3 + 0.5, dv.z * rr * 0.9); }
       g2 = g2.toNonIndexed(); g2.computeVertexNormals(); var cp = g2.attributes.position, col = [];
       for (var c = 0; c < cp.count; c += 3) { var fy = (cp.getY(c) + cp.getY(c + 1) + cp.getY(c + 2)) / 3, d = Math.pow(Math.max(0, Math.min(1, fy)), 1.2), fn = new THREE.Vector3().crossVectors(new THREE.Vector3(cp.getX(c + 1) - cp.getX(c), cp.getY(c + 1) - cp.getY(c), cp.getZ(c + 1) - cp.getZ(c)), new THREE.Vector3(cp.getX(c + 2) - cp.getX(c), cp.getY(c + 2) - cp.getY(c), cp.getZ(c + 2) - cp.getZ(c))).normalize(), fhh = rh3(Math.round(fn.x * 6) + 11, Math.round(fn.y * 6) + 7, Math.round(fn.z * 6) + 3), cloud = fhh < 0.15 ? 0.3 : 0;   // Whole fracture faces cloudy or clear
-        var cr = (0.7 - d * 0.36) * (1 - cloud) + 0.86 * cloud, cg = (0.46 - d * 0.4) * (1 - cloud) + 0.8 * cloud, cb = (0.9 - d * 0.22) * (1 - cloud) + 0.92 * cloud;
+        var cr = (0.66 - d * 0.34) * (1 - cloud) + 0.8 * cloud, cg = (0.5 - d * 0.38) * (1 - cloud) + 0.76 * cloud, cb = (0.8 - d * 0.26) * (1 - cloud) + 0.84 * cloud;
         for (var q = 0; q < 3; q++) col.push(cr, cg, cb); }   // Some faces milky and cloudy, the rest clear violet
       g2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g2; })();
     function rEnv(fire) { return new THREE.CubeTexture(['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(function (f, n) { var S2 = 256, c = document.createElement('canvas'); c.width = c.height = S2; var x = c.getContext('2d'), er = rand(400 + n);   // What the crystals reflect and refract
