@@ -1924,7 +1924,7 @@
       [0, Math.PI].forEach(function (ph) { var pts = []; for (var k = 0; k <= 600; k++) { var f = k / 600, y = 0.02 + f * 0.955, a = ph + f * Math.PI * 2 * 16, rr = 0.00293 - f * 0.00105; pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); }
         parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1200, 0.00038, 4, false), new THREE.Matrix4()]); });
       return merge(parts); })();
-    var wireMat = swayMat(0.4); wireMat.color = new THREE.Color('#1a0040'); wireMat.emissive = new THREE.Color('#5c00e6'); wireMat.roughness = 0.9; wireMat.emissiveIntensity = 1.2;
+    var wireMat = swayMat(0.4); wireMat.color = new THREE.Color('#1c0622'); wireMat.emissive = new THREE.Color('#3a0650'); wireMat.roughness = 0.45; wireMat.metalness = 0.35; wireMat.emissiveIntensity = 1.2;
     var wires = new THREE.InstancedMesh(wireG, wireMat, Math.max(1, catMats.length)); catMats.forEach(function (M, i) { wires.setMatrixAt(i, M); }); wires.count = catMats.length; scene.add(wires);
     // Beads of light rising up the stems, like sap made of light
     var SB = 6, sapR = rand(141), sapS = []; catMats.forEach(function (M, i) { for (var b2 = 0; b2 < SB; b2++) sapS.push({ c: i, off: sapR(), sp: 0.07 + sapR() * 0.06, hue: sapR() }); });
@@ -2704,7 +2704,7 @@
         waterMat.uniforms.uSun.value.copy(sun.position).normalize();
         updateLamps(t);
         var bgr = scene.background, nR2 = 1 - Math.min(1, (bgr.r * 0.3 + bgr.g * 0.5 + bgr.b * 0.2) * 1.8); rockGlow.value = 1 + 1.5 * nR2; updateRocks(t, nR2);
-        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK); cattailSap.update(t, nightK); wireMat.emissiveIntensity = (1.6 + nightK * 1.4) * (0.85 + 0.15 * Math.sin(t * 1.3));
+        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK); cattailSap.update(t, nightK); wireMat.emissiveIntensity = (0.9 + nightK * 1.1) * (0.85 + 0.15 * Math.sin(t * 1.3));
         pads.forEach(function (p, i) {
           var bob = Math.sin(t * 0.8 + p.ph) * 0.006;
           E4.set(Math.sin(t * 0.9 + p.ph) * 0.02, p.yaw + Math.sin(t * 0.15 + p.ph) * 0.15, Math.cos(t * 0.7 + p.ph) * 0.02); Q4.setFromEuler(E4);
