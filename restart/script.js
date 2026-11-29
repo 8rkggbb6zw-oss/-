@@ -1795,7 +1795,7 @@
       for (var b = 0; b < (fire ? 14 : 5); b++) { x.fillStyle = fire ? ['#ffffff', '#ffd6f4', '#cbb2ff', '#a8d8ff'][b % 4] : '#ffffff'; x.globalAlpha = 0.5 + er() * 0.5; x.beginPath(); x.arc(er() * S2, er() * S2 * 0.6, 3 + er() * 10, 0, 6.29); x.fill(); } x.globalAlpha = 1;
       return c; })); }
     var rEnvC = rEnv(false), rEnvR = rEnv(true); rEnvC.encoding = rEnvR.encoding = THREE.sRGBEncoding; rEnvR.mapping = THREE.CubeRefractionMapping; rEnvC.needsUpdate = rEnvR.needsUpdate = true;
-    var xtalMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, emissive: new THREE.Color('#6a1fe0'), emissiveIntensity: 0.4, roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.3, envMap: rEnvC, envMapIntensity: 0.75, flatShading: true });   // Solid, glassy quartz
+    var xtalMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, emissive: new THREE.Color('#6a1fe0'), emissiveIntensity: 0.4, roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.3, envMap: rEnvC, envMapIntensity: 0.75, flatShading: true, transparent: true });   // Translucent quartz
 
     xtalMat.onBeforeCompile = function (sh) { sh.uniforms.uTime = grassTime;   // Light rising up through each crystal
       sh.vertexShader = 'varying float vXY; varying float vXI;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvXY = position.y; vXI = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 1.7;');
@@ -1814,7 +1814,7 @@
           'float veil = pow(max(0.0, sin(vXY * 11.0 + vXI * 2.3 + wN.x * 2.0 + wN.z * 1.3)), 14.0) * (1.0 - vXY) * 0.35;\n' +   // Faint milky veils inside, like real inclusions
           'body += vec3(0.85, 0.78, 0.95) * veil;\n' +
           'vec3 sunD = normalize(directionalLights[0].direction); float gl = pow(max(dot(reflect(-normalize(vViewPosition) * -1.0, normal), sunD), 0.0), 60.0);\n' +
-          'outgoingLight = mix(body, outgoingLight * vec3(0.8, 0.7, 0.95), 0.2 + 0.55 * fz) + totalEmissiveRadiance * 0.4 + vec3(1.0, 0.97, 1.0) * gl * 3.0;\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };   // Bright glints where the sun catches a face   // Fine growth lines across the prism faces
+          'outgoingLight = mix(body, outgoingLight * vec3(0.8, 0.7, 0.95), 0.2 + 0.55 * fz) + totalEmissiveRadiance * 0.4 + vec3(1.0, 0.97, 1.0) * gl * 3.0;\ngl_FragColor = vec4( outgoingLight + vec3(0.55, 0.2, 0.85) * fz * 0.35, 0.78 + 0.2 * fz + 0.15 * (1.0 - vXY) );'); };   // See-through in the middle, denser at the edges and root, edges lit from behind   // Bright glints where the sun catches a face   // Fine growth lines across the prism faces
     var xtals = new THREE.InstancedMesh(xtalG, xtalMat, Math.max(1, rockCrystals.length)), XM = new THREE.Matrix4(), XQ = new THREE.Quaternion(), XS = new THREE.Vector3();
     rockCrystals.forEach(function (c, i) { XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w, c.l, c.w); XM.compose(c.p, XQ, XS); xtals.setMatrixAt(i, XM); var cv = c.c === 2 ? 1.15 : 0.85 + r() * 0.3; xtals.setColorAt(i, new THREE.Color(cv, cv * (c.c === 2 ? 1.2 : 1), cv)); });   // Each a slightly different depth of purple; the tiny ones pale
     xtals.count = rockCrystals.length; xtals.castShadow = true; xtals.renderOrder = 5; scene.add(xtals);
