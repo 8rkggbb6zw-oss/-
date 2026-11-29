@@ -1622,7 +1622,7 @@
       FIRE.forEach(function (col, n2) { var ss = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); var fa3 = n2 / FIRE.length * Math.PI * 2; ss.position.copy(at(Math.cos(fa3) * 0.02, -0.012 + (n2 % 3) * 0.012, Math.sin(fa3) * 0.02 - 0.012)); g.add(ss); stars.push(ss); });   // Fire flashing in the stone
       var woodMesh = new THREE.Mesh(merge(wood, true), paleM), pearlMesh = new THREE.Mesh(merge(pearl, true), pearlM);
       woodMesh.castShadow = woodMesh.receiveShadow = pearlMesh.castShadow = true; g.add(woodMesh, pearlMesh);
-      var gGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#d9c8ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gGlow.scale.set(0.5, 0.5, 1); gGlow.position.copy(bigGem.position); g.add(gGlow);
+      var gGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#d9c8ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gGlow.scale.set(0.085, 0.085, 1); gGlow.position.copy(bigGem.position); g.add(gGlow);
       var GL = 24, gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(GL * 3), 3));   // Glints
       var glints = new THREE.Points(gg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#f3ecff', size: 0.035, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); glints.frustumCulled = false; g.add(glints);
       var gS = Array.from({ length: GL }, function () { return [br() * 2 - 1, br() < 0.5 ? -1 : 1, br() * 6.28, 0.6 + br()]; });
@@ -1648,7 +1648,7 @@
           gemM.emissiveIntensity = 0.8 + night * 1.1 + 0.2 * Math.sin(t * 1.3);
           var wave = (t * 0.08 % 1) * 2 - 1;
           gems.forEach(function (G) { var k = Math.exp(-Math.pow((G.u - wave) * 3, 2)); G.m.scale.setScalar(1 + k * 0.2); if (G.h) G.h.material.opacity = (0.45 + night * 0.4) * (0.6 + k * 0.8); });   // Each crystal brightening as the shimmer passes
-          gGlow.material.opacity = 0.35 + night * 0.5 + 0.1 * Math.sin(t * 1.3);
+          gGlow.material.opacity = 0.2 + night * 0.5 + 0.05 * Math.sin(t * 1.3);
           drop.rotation.z = Math.sin(t * 1.1) * 0.12; drop.rotation.x = Math.sin(t * 0.8 + 1) * 0.08; halo.rotation.y = t * 0.5; halo.rotation.x = Math.sin(t * 0.3) * 0.3; jewelM.emissiveIntensity = 0.05 + night * 0.5; coreM.emissiveIntensity = 0.08 + night * 0.6 + 0.05 * Math.sin(t * 1.3);
           stars.forEach(function (ss, i) { var tw = Math.pow(Math.max(0, Math.sin(t * 1.7 + i * 2.3)), 6); ss.scale.setScalar(0.008 + tw * 0.03); ss.material.opacity = tw; });
           var gp = glints.geometry.attributes.position;
