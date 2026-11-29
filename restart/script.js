@@ -2017,11 +2017,9 @@
       limb([[0.26, 0.2, 0.17 * sd], [0.31, 0.1, 0.29 * sd], [0.42, 0.03, 0.3 * sd]], 0.05, 0.034, 0.2);   // Front leg
       toes([0.42, 0.03, 0.3 * sd], [-0.5, -0.1, 0.3, 0.7].map(function (a) { return -a; }), 0.085, sd, false);
       skinParts.push([new THREE.SphereGeometry(0.1, 20, 14), new THREE.Matrix4().makeTranslation(0.3, 0.4, 0.17 * sd), [1, 1, 1]]);   // Raised eye turret
-      var tym = new THREE.CircleGeometry(0.05, 20), tq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.3, sd).normalize());
-      darkParts.push([tym, new THREE.Matrix4().compose(new THREE.Vector3(0.12, 0.33, 0.357 * sd), tq, new THREE.Vector3(1, 1, 1)), [0.45, 0.35, 0.5]]);   // Eardrum
-      darkParts.push([new THREE.SphereGeometry(0.012, 8, 6), new THREE.Matrix4().makeTranslation(0.53, 0.3, 0.05 * sd), [0.05, 0.03, 0.06]]);   // Nostril
+      darkParts.push([new THREE.SphereGeometry(0.012, 8, 6), new THREE.Matrix4().makeTranslation(0.53, 0.3, 0.05 * sd), [0.7, 0.68, 0.8]]);   // Nostril
     });
-    darkParts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.2, 0.235, 0.335], [0.42, 0.222, 0.228], [0.55, 0.212, 0.087], [0.583, 0.21, 0], [0.55, 0.212, -0.087], [0.42, 0.222, -0.228], [0.2, 0.235, -0.335]].map(V3)), 40, 0.0035, 6, false), new THREE.Matrix4(), [0.1, 0.05, 0.14]]);   // The wide mouth line
+    darkParts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.2, 0.235, 0.335], [0.42, 0.222, 0.228], [0.55, 0.212, 0.087], [0.583, 0.21, 0], [0.55, 0.212, -0.087], [0.42, 0.222, -0.228], [0.2, 0.235, -0.335]].map(V3)), 40, 0.0035, 6, false), new THREE.Matrix4(), [0.75, 0.72, 0.85]]);   // The wide mouth line
     var frogSkinG = merge(skinParts, true), frogDarkG = merge(darkParts, true), frogPadG = merge(padParts), frogWebG = new THREE.BufferGeometry();
     frogWebG.setAttribute('position', new THREE.Float32BufferAttribute(webPos, 3)); frogWebG.computeVertexNormals();
     var frillPos = [], frillUv = [], frillIdx = [], FN = 30;   // A translucent frill down the spine, like a fin
@@ -2071,18 +2069,18 @@
       var heart = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshPhysicalMaterial({ color: '#ff6fb8', emissive: new THREE.Color('#ff4fa6'), emissiveIntensity: 0.8, roughness: 0.2, clearcoat: 1, transparent: true, opacity: 0.85 })); heart.scale.set(1, 0.85, 0.9); heart.position.set(0.12, 0.25, 0); body.add(heart);   // And a beating heart of light
       var heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ff8fe0', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); heartGlow.position.copy(heart.position); heartGlow.scale.set(0.7, 0.7, 1); body.add(heartGlow);
       var aura2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#9ff0ff', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); aura2.position.set(0, 0.3, 0); aura2.scale.set(2.6, 2.6, 1); fg.add(aura2);
-      body.add(new THREE.Mesh(frogDarkG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })));
+      body.add(new THREE.Mesh(frogDarkG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, transparent: true, opacity: 0.35, depthWrite: false })));   // Faint mouth line and nostrils
       var padM = new THREE.MeshStandardMaterial({ color: '#d8fbff', emissive: new THREE.Color('#7ff0ff'), emissiveIntensity: 0.8, roughness: 0.2, transparent: true, opacity: 0.6 }); body.add(new THREE.Mesh(frogPadG, padM));   // Glowing toe pads
       body.add(new THREE.Mesh(frogWebG, new THREE.MeshStandardMaterial({ color: '#b9a6ff', emissive: new THREE.Color('#6fd8ff'), emissiveIntensity: 0.35, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })));
       var frill = new THREE.Mesh(frogFrillG, new THREE.MeshBasicMaterial({ map: frillT, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); frill.renderOrder = 7; body.add(frill);
       var eyes = new THREE.Group(); body.add(eyes);
       [-1, 1].forEach(function (sd) { var ec = new THREE.Vector3(0.31, 0.44, 0.19 * sd), en = new THREE.Vector3(0.3, 0.35, 0.88 * sd).normalize();
-        var ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), new THREE.MeshStandardMaterial({ color: '#6e5426', roughness: 0.35 })); ball.position.copy(ec); eyes.add(ball);
+        var ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), new THREE.MeshStandardMaterial({ color: '#c9b28a', roughness: 0.2, transparent: true, opacity: 0.25, depthWrite: false })); ball.position.copy(ec); eyes.add(ball);
         var irisG = new THREE.SphereGeometry(0.0855, 32, 16, 0, Math.PI * 2, 0, 1.25), igp = irisG.attributes.position, igu = irisG.attributes.uv; for (var iv = 0; iv < igp.count; iv++) igu.setXY(iv, 0.5 + igp.getX(iv) / 0.162, 0.5 + igp.getZ(iv) / 0.162);   // Pupil centred on the front
-        var iris = new THREE.Mesh(irisG, new THREE.MeshStandardMaterial({ map: irisT, emissive: new THREE.Color('#ffd37a'), emissiveMap: irisT, emissiveIntensity: 0.35, roughness: 0.3 }));
+        var iris = new THREE.Mesh(irisG, new THREE.MeshStandardMaterial({ map: irisT, emissive: new THREE.Color('#ffd37a'), emissiveMap: irisT, emissiveIntensity: 0.35, roughness: 0.3, transparent: true, opacity: 0.55, depthWrite: false }));   // See-through eyes
         iris.position.copy(ec); iris.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), en); eyes.add(iris);
         var cornea = new THREE.Mesh(new THREE.SphereGeometry(0.089, 24, 16), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, clearcoat: 1, transparent: true, opacity: 0.12, depthWrite: false })); cornea.position.copy(ec); eyes.add(cornea); });   // A clear glossy cornea over each eye
-      var sac = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#ffe0f4', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.7, emissive: new THREE.Color('#ff8fd8'), emissiveIntensity: 0.6 })); sac.position.set(0.44, 0.15, 0); body.add(sac);   // Throat pouch
+      var sac = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#ffe0f4', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false, emissive: new THREE.Color('#ff8fd8'), emissiveIntensity: 0.6 })); sac.position.set(0.44, 0.15, 0); body.add(sac);   // Throat pouch
       fg.scale.setScalar(0.09 + fr() * 0.03); scene.add(fg);
       var ripple = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#9ff4ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); ripple.renderOrder = 6; scene.add(ripple);   // A ring of light where it lands
       frogs.push({ heart: heart, heartGlow: heartGlow, aura: aura2, spine: spine, g: fg, body: body, eyes: eyes, sac: sac, padM: padM, frill: frill, ripple: ripple, pad: pads[(fi * 13 + 4) % pads.length], from: null, hop: -1, next: 2 + fr() * 6, yaw: fr() * 6.28, puff: fr() * 6.28, land: -9, blink: fr() * 5 });
