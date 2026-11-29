@@ -1711,8 +1711,8 @@
 
 
     // Rocks
-    var rockTex = rockTexture(false), rockMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 0.03, vertexColors: true, roughness: 0.88 });
-    rockTex.repeat.set(2.5, 2.5); var rockGlow = { value: 1 };
+    var rockTex = rockTexture(false), rockBump = (function () { var c = document.createElement('canvas'); c.width = c.height = 512; var x = c.getContext('2d'); x.filter = 'blur(2px)'; x.drawImage(rockTex.image, 0, 0); return canvasTex(c, false); })(), rockMat = new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockBump, bumpScale: 0.012, vertexColors: true, roughness: 0.88 });   // A softened bump, so the grain reads as stone not pixels
+    rockTex.repeat.set(2.5, 2.5); rockBump.repeat.set(2.5, 2.5); var rockGlow = { value: 1 };
     rockMat.onBeforeCompile = function (sh) {   // Crystal veins
       sh.uniforms.uTime = grassTime; sh.uniforms.uGlow = rockGlow;
       sh.vertexShader = 'varying vec3 vOP; varying float vSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vSeed = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.71;');
@@ -1781,7 +1781,7 @@
     var xtalG = (function () { var pos = [], col = [], top = 1, pyr = 0.6, xr = rand(31), rad6 = [0, 1, 2, 3, 4, 5].map(function () { return 0.82 + xr() * 0.3; }), tipO = [(xr() - 0.5) * 0.18, (xr() - 0.5) * 0.18];   // A six-sided amethyst point: striated prism, three-sided termination, colour deepest at the tip
       function P(a, y, r2, f) { var k = f === undefined ? 1 : rad6[f % 6]; return [Math.cos(a) * r2 * k, y, Math.sin(a) * r2 * k]; }   // Uneven faces, like a real crystal
       function tri(a, b, c, ca, cb, cc) { pos.push.apply(pos, a.concat(b, c)); col.push.apply(col, ca.concat(cb, cc)); }
-      function cAt(y, k) { var d = Math.pow(y, 1.4), band = 0.9 + 0.1 * Math.sin(y * 70 + k * 1.7); return [(0.9 - d * 0.3) * band, (0.78 - d * 0.52) * band, (0.96 - d * 0.1) * band]; }   // Pale, almost clear at the root, deep violet at the tip
+      function cAt(y, k) { var d = Math.pow(y, 1.4), band = 0.9 + 0.1 * Math.sin(y * 70 + k * 1.7); return [(0.84 - d * 0.36) * band, (0.66 - d * 0.56) * band, (0.94 - d * 0.16) * band]; }   // Pale, almost clear at the root, deep violet at the tip
       function hT(f) { return pyr + (f % 2 ? 0.09 : -0.03) * (0.7 + 0.6 * rad6[f % 6]); }   // The prism's top edge zig-zags, giving three big and three small faces at the tip, like real quartz
       var rows = 8; for (var f = 0; f < 6; f++) { var a0 = f / 6 * Math.PI * 2, a1 = (f + 1) / 6 * Math.PI * 2;
         for (var rI = 0; rI < rows; rI++) { var q0 = rI / rows, q1 = (rI + 1) / rows, ya0 = q0 * hT(f), ya1 = q1 * hT(f), yb0 = q0 * hT(f + 1), yb1 = q1 * hT(f + 1);
@@ -1789,10 +1789,10 @@
         var tip = [tipO[0], top, tipO[1]];
         tri(P(a0, hT(f), 1 - hT(f) * 0.08, f), tip, P(a1, hT(f + 1), 1 - hT(f + 1) * 0.08, f + 1), cAt(hT(f), f), cAt(1, f), cAt(hT(f + 1), f)); }
       var g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g2.computeVertexNormals(); return g2; })();
-    function rEnv(fire) { return new THREE.CubeTexture(['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(function (f, n) { var S2 = 64, c = document.createElement('canvas'); c.width = c.height = S2; var x = c.getContext('2d'), er = rand(400 + n);   // What the crystals reflect and refract
+    function rEnv(fire) { return new THREE.CubeTexture(['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(function (f, n) { var S2 = 256, c = document.createElement('canvas'); c.width = c.height = S2; var x = c.getContext('2d'), er = rand(400 + n);   // What the crystals reflect and refract
       if (f === 'py') { x.fillStyle = '#fff1f2'; x.fillRect(0, 0, S2, S2); } else if (f === 'ny') { x.fillStyle = '#3a3428'; x.fillRect(0, 0, S2, S2); }
       else { var gr = x.createLinearGradient(0, 0, 0, S2); gr.addColorStop(0, '#f6c4cc'); gr.addColorStop(0.46, '#fff2ee'); gr.addColorStop(0.5, '#7d8a5e'); gr.addColorStop(1, '#3a3428'); x.fillStyle = gr; x.fillRect(0, 0, S2, S2); }
-      for (var b = 0; b < (fire ? 14 : 5); b++) { x.fillStyle = fire ? ['#ffffff', '#ffd6f4', '#cbb2ff', '#a8d8ff'][b % 4] : '#ffffff'; x.globalAlpha = 0.5 + er() * 0.5; x.beginPath(); x.arc(er() * S2, er() * S2 * 0.6, 1 + er() * 3, 0, 6.29); x.fill(); } x.globalAlpha = 1;
+      for (var b = 0; b < (fire ? 14 : 5); b++) { x.fillStyle = fire ? ['#ffffff', '#ffd6f4', '#cbb2ff', '#a8d8ff'][b % 4] : '#ffffff'; x.globalAlpha = 0.5 + er() * 0.5; x.beginPath(); x.arc(er() * S2, er() * S2 * 0.6, 3 + er() * 10, 0, 6.29); x.fill(); } x.globalAlpha = 1;
       return c; })); }
     var rEnvC = rEnv(false), rEnvR = rEnv(true); rEnvC.encoding = rEnvR.encoding = THREE.sRGBEncoding; rEnvR.mapping = THREE.CubeRefractionMapping; rEnvC.needsUpdate = rEnvR.needsUpdate = true;
     var xtalMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, emissive: new THREE.Color('#6a1fe0'), emissiveIntensity: 0.4, roughness: 0.04, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, envMap: rEnvC, envMapIntensity: 0.75, flatShading: true });   // Solid, glassy quartz
@@ -1806,7 +1806,7 @@
           'vec3 rd = refract(wI, wN, 0.645), rd2 = refract(wI, wN, 0.62);\n' +
           'vec3 rc = vec3(textureCube(envMap, vec3(-rd.x, rd.yz)).r, textureCube(envMap, vec3(-rd.x, rd.yz)).g, textureCube(envMap, vec3(-rd2.x, rd2.yz)).b);\n' +   // A touch of colour split, like real fire
           'float fz = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);\n' +
-          'vec3 body = rc * pow(vColor, vec3(3.0)) * 1.5 * (0.6 + 0.4 * vXY);\n' +
+          'vec3 body = rc * pow(vColor, vec3(3.2)) * 1.35 * (0.55 + 0.45 * vXY);\n' +
           'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +   // Each facet lit a little differently, some dark, some bright, as light bounces inside
           'body *= 0.55 + 0.9 * fh;\n' +
           'float veil = pow(max(0.0, sin(vXY * 11.0 + vXI * 2.3 + wN.x * 2.0 + wN.z * 1.3)), 14.0) * (1.0 - vXY) * 0.35;\n' +   // Faint milky veils inside, like real inclusions
