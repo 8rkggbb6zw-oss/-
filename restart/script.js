@@ -1864,7 +1864,7 @@
     for (var s2 = 0; s2 <= 6; s2++) { var f = s2 / 6, wdt = 0.022 * (1 - f * 0.92), bend = f * f * 0.12; bpos.push(-wdt, f, bend, wdt, f, bend); }
     for (var s3 = 0; s3 < 6; s3++) { var a0 = s3 * 2; bix.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
     bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3)); bladeG.setIndex(bix); bladeG.computeVertexNormals();
-    var stalkG = new THREE.CylinderGeometry(0.0005, 0.0009, 1.1, 6, 6); stalkG.translate(0, 0.55, 0);   // Slender, like a real cattail stem
+    var stalkG = new THREE.CylinderGeometry(0.0009, 0.0016, 1.1, 6, 6); stalkG.translate(0, 0.55, 0);   // Slender, like a real cattail stem
     var hP = [[0, 0.975], [0.012, 0.98], [0.02, 0.995], [0.0235, 1.025], [0.025, 1.1], [0.0245, 1.17], [0.022, 1.197], [0.013, 1.207], [0.005, 1.212], [0.004, 1.235], [0.007, 1.245], [0.0075, 1.3], [0.006, 1.34], [0.003, 1.36], [0, 1.365]];
     hP = hP.slice(0, 3).concat(Array.from({ length: 25 }, function (_, k) { var y = 1.024 + k * 0.006; return [0.025 - Math.pow((y - 1.1) / 0.1, 4) * 0.002, y]; })).concat(hP.slice(6));
     var headG = new THREE.LatheGeometry(hP.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 40), hcol = [], hpos = headG.attributes.position;
@@ -1903,7 +1903,7 @@
     clumps.forEach(function (ca, ci) {
       var span = 0.18 + r() * 0.2;
       for (var i = 0; i < REEDS / clumps.length; i++) {
-        var a = ca + (r() - 0.5) * span, t = 0.86 + r() * 0.2, p = polar(t, a), h = (0.7 + r() * 0.8) * (t < 1 ? 1 : 0.8);
+        var a = ca + (r() - 0.5) * span, t = 0.86 + r() * 0.2, p = polar(t, a), h = (0.3 + r() * 0.35) * (t < 1 ? 1 : 0.8);
         E4.set((r() - 0.5) * 0.3, r() * 6.28, (r() - 0.5) * 0.3); Q4.setFromEuler(E4); P4.set(p[0], g0(p[0], p[1]), p[1]); S4.set(1, h, 1);
         M4.compose(P4, Q4, S4); reeds.setMatrixAt(nR, M4); var gtn = 0.75 + r() * 0.35; C4.setRGB(0.2 * gtn, 0.3 * gtn, 0.1 * gtn); if (r() < 0.15) C4.setRGB(0.42 * gtn, 0.38 * gtn, 0.2 * gtn); reeds.setColorAt(nR++, C4);
       }
@@ -1913,7 +1913,7 @@
         M4.compose(P4, Q4, S4); stalks.setMatrixAt(nC, M4); heads.setMatrixAt(nC, M4); catTips.push(new THREE.Vector3(0, 1.1, 0).applyMatrix4(M4)); catMats.push(M4.clone());
         var sg = 0.85 + r() * 0.25; C4.setRGB(0.24 * sg, 0.32 * sg, 0.13 * sg); stalks.setColorAt(nC, C4); var hb = 0.75 + r() * 0.35; C4.setRGB(0.2 * hb, 0.1 * hb, 0.05 * hb); heads.setColorAt(nC, C4); nC++;
         for (var lv = 0; lv < CL2; lv++) {   // Long strap leaves arching round each stalk
-          E4.set((r() - 0.5) * 0.25 + 0.12, r() * 6.28, 0); Q4.setFromEuler(E4); S4.set(1, h2 * (1.05 + r() * 0.45), 1); M4.compose(P4, Q4, S4); catLeaves.setMatrixAt(nL, M4);
+          E4.set((r() - 0.5) * 0.25 + 0.12, r() * 6.28, 0); Q4.setFromEuler(E4); S4.set(1, h2 * (0.4 + r() * 0.25), 1); M4.compose(P4, Q4, S4); catLeaves.setMatrixAt(nL, M4);
           var lg = 0.75 + r() * 0.35; C4.setRGB(0.34 * lg, 0.5 * lg, 0.27 * lg); if (r() < 0.2) C4.setRGB(0.62 * lg, 0.58 * lg, 0.38 * lg); catLeaves.setColorAt(nL++, C4); }
       }
     });
@@ -1921,7 +1921,7 @@
     [reeds, stalks, heads, catLeaves].forEach(function (m) { m.castShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(m); });
     // Fine glowing purple wires spiralling up each stem, stopping where the sheen begins
     var wireG = (function () { var parts = [];
-      [0, Math.PI].forEach(function (ph) { var pts = []; for (var k = 0; k <= 160; k++) { var f = k / 160, y = 0.02 + f * 0.955, a = ph + f * Math.PI * 2 * 7, rr = 0.0016 - f * 0.0004; pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); }
+      [0, Math.PI].forEach(function (ph) { var pts = []; for (var k = 0; k <= 160; k++) { var f = k / 160, y = 0.02 + f * 0.955, a = ph + f * Math.PI * 2 * 7, rr = 0.0022 - f * 0.0008; pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); }
         parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 320, 0.0005, 4, false), new THREE.Matrix4()]); });
       return merge(parts); })();
     var wireMat = swayMat(0.4); wireMat.color = new THREE.Color('#3a0a6a'); wireMat.emissive = new THREE.Color('#7a14e0'); wireMat.roughness = 0.9; wireMat.emissiveIntensity = 1.2;
@@ -1934,7 +1934,7 @@
     var cattailSap = { update: function (t, night) {
       var cp = sapCore.geometry.attributes.position, cc = sapCore.geometry.attributes.color, hp = sapHalo.geometry.attributes.position, hc = sapHalo.geometry.attributes.color;
       sapS.forEach(function (q, i) { var M = catMats[q.c], e = M.elements, k = (t * q.sp + q.off) % 1, Y = 0.05 + k * 1.0, sw = Math.sin(t * 1.3 + e[12] * 0.7 + e[14] * 0.5) * 0.7 + Math.sin(t * 2.7 + e[12] * 1.9) * 0.3;
-        sapV.set(sw * Y * Y * 0.05 + 0.0006, Y, sw * Y * Y * 0.025).applyMatrix4(M);   // Following the stem as it sways
+        sapV.set(sw * Y * Y * 0.05 + 0.0011, Y, sw * Y * Y * 0.025).applyMatrix4(M);   // Following the stem as it sways
         var fade = Math.min(1, k * 6) * Math.min(1, (1 - k) * 5), pulse = 0.75 + 0.25 * Math.sin(t * 6 + i), b = fade * pulse * (1.0 + night * 0.5), r = 0.45 + 0.35 * q.hue, g3 = 0.4 + 0.3 * (1 - q.hue);
         cp.setXYZ(i, sapV.x, sapV.y, sapV.z); cc.setXYZ(i, (0.6 + r * 0.4) * b, (0.6 + g3 * 0.4) * b, b);
         hp.setXYZ(i, sapV.x, sapV.y, sapV.z); hc.setXYZ(i, r * b * 0.7, g3 * b * 0.6, b * 0.9); });
