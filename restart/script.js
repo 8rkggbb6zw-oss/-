@@ -161,16 +161,15 @@
       for (var q = 0; q < 8; q++) { vx += (r() - .3) * 50; vy += (r() - .5) * 30; g.lineTo(vx, vy); }
       g.stroke();
     }
-    // hairline cracks with a lit edge
-    for (var k = 0; k < 26; k++) {
-      var cx = r() * S, cy = r() * S, pts = [[cx, cy]];
-      for (var q2 = 0; q2 < 6; q2++) { cx += (r() - .5) * 46; cy += (r() - .5) * 46; pts.push([cx, cy]); }
-      [['rgba(255,250,240,.35)', 0.7, 1], ['rgba(24,20,16,.7)', 0.6 + r() * 0.9, 0]].forEach(function (st) {
-        g.strokeStyle = st[0]; g.lineWidth = st[1]; g.beginPath();
-        pts.forEach(function (p, i) { if (i) g.lineTo(p[0] + st[2], p[1] + st[2]); else g.moveTo(p[0] + st[2], p[1] + st[2]); });
-        g.stroke();
-      });
+    // hairline cracks: wandering, branching, tapering, sunk into the stone
+    function crack(cx, cy, ang, len, w0, depth) {
+      var pts = [[cx, cy]]; for (var q2 = 0; q2 < len; q2++) { ang += (r() - 0.5) * 0.9; cx += Math.cos(ang) * 3; cy += Math.sin(ang) * 3; pts.push([cx, cy]); if (depth < 2 && r() < 0.03) crack(cx, cy, ang + (r() < 0.5 ? -1 : 1) * (0.6 + r() * 0.6), len * 0.45, w0 * 0.6, depth + 1); }
+      for (var seg = 1; seg < pts.length; seg++) { var t = seg / pts.length, w = w0 * (1 - t * 0.85) * (0.7 + r() * 0.6);
+        g.strokeStyle = 'rgba(40,34,28,.18)'; g.lineWidth = w * 3.5; g.beginPath(); g.moveTo(pts[seg - 1][0], pts[seg - 1][1]); g.lineTo(pts[seg][0], pts[seg][1]); g.stroke();   // Soft shading round it
+        g.strokeStyle = 'rgba(14,11,9,' + (0.55 + r() * 0.3) + ')'; g.lineWidth = w; g.beginPath(); g.moveTo(pts[seg - 1][0], pts[seg - 1][1]); g.lineTo(pts[seg][0], pts[seg][1]); g.stroke();
+        g.strokeStyle = 'rgba(250,244,232,.22)'; g.lineWidth = Math.max(0.4, w * 0.4); g.beginPath(); g.moveTo(pts[seg - 1][0] + w * 0.6, pts[seg - 1][1] + w * 0.6); g.lineTo(pts[seg][0] + w * 0.6, pts[seg][1] + w * 0.6); g.stroke(); }   // Light catching the lower lip
     }
+    g.lineCap = 'round'; for (var k = 0; k < 16; k++) crack(r() * S, r() * S, r() * 6.28, 25 + r() * 45, 0.8 + r() * 1.4, 0);
     // little pits
     for (var pt = 0; pt < 260; pt++) {
       var px = r() * S, py = r() * S, pr = 0.8 + r() * 2.4;
@@ -1723,15 +1722,15 @@
         sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' +
           'vec3 vp = vOP + vec3(vSeed, vSeed * 0.5, -vSeed);\n' +
           'diffuseColor.rgb *= 0.82 + 0.3 * fb(vp * 9.0) + 0.12 * (n3(vp * 40.0) - 0.5);\n' +   // Fine grain and weathering
-          'float vn = abs(fb(vp * 1.5) - 0.5), wid = 0.004 + 0.007 * n3(vp * 3.0 + 4.0), seg = smoothstep(0.35, 0.6, n3(vp * 1.2 + 9.0));\n' +   // Thin, uneven, broken seams
-          'float vn2 = abs(fb(vp * 3.6 + 7.0) - 0.5), seg2 = smoothstep(0.5, 0.7, n3(vp * 2.0 + 3.0));\n' +
+          'float vn = abs(fb(vp * 1.5) - 0.5 + (n3(vp * 55.0) - 0.5) * 0.012 + (n3(vp * 140.0) - 0.5) * 0.005), wid = 0.004 + 0.007 * n3(vp * 3.0 + 4.0), seg = smoothstep(0.35, 0.6, n3(vp * 1.2 + 9.0));\n' +   // Thin, uneven, broken seams
+          'float vn2 = abs(fb(vp * 3.6 + 7.0) - 0.5 + (n3(vp * 90.0) - 0.5) * 0.006), seg2 = smoothstep(0.5, 0.7, n3(vp * 2.0 + 3.0));\n' +
           'float vein = max((1.0 - smoothstep(wid * 0.5, wid, vn)) * seg, (1.0 - smoothstep(0.002, 0.005, vn2)) * seg2 * 0.8);\n' +
           'float lip = max((1.0 - smoothstep(wid, wid * 2.6, vn)) * seg, (1.0 - smoothstep(0.005, 0.011, vn2)) * seg2 * 0.8) - vein;\n' +
           'float spark = step(0.86, h3(floor(vp * 140.0))) * vein;\n' +   // Tiny crystal facets
-          'diffuseColor.rgb *= 1.0 - lip * 0.55;\n' +   // Shadowed edges of the crack
+          'diffuseColor.rgb *= 1.0 - lip * 0.75;\n' +   // Shadowed edges of the crack
           'float core = 1.0 - smoothstep(0.0, wid * 0.35, vn);\n' +
-          'diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.62, 0.55, 0.72), vec3(0.3, 0.16, 0.5), core) + spark * 0.4, vein);\n' +   // Milky quartz, deepening to violet at the heart
-          'float vh = vein * 0.6 - lip * 0.8;')   // Crystal standing proud of a sunken crack
+          'diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.07, 0.05, 0.1), vec3(0.22, 0.1, 0.36), core) + spark * 0.3, vein);\n' +   // Dark in the depths of the crack, crystal glinting at the bottom
+          'float vh = -vein * 0.9 - lip * 0.6;')   // Crystal standing proud of a sunken crack
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.1, vein);')   // Glassy where the crystal is
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(vh), dFdy(vh)) * 0.012, faceDirection);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
@@ -1741,7 +1740,7 @@
           'vec3 ric = mix(vec3(0.55, 0.12, 1.0), vec3(0.1, 0.42, 1.0), 0.5 - 0.5 * cos(rit * 6.2832));\n' +
           'float pulse = 0.65 + 0.25 * sin(uTime * 0.9 + vSeed * 3.0 + vOP.y * 4.0) + 0.9 * pow(max(0.0, sin(fb(vp * 0.8 + 2.0) * 40.0 - uTime * 1.6)), 8.0);\n' +   // Light flowing along the seams
           'float glow = pow(1.0 - smoothstep(0.0, wid * 6.0, vn), 2.0) * seg * 0.16 + pow(1.0 - smoothstep(0.0, 0.016, vn2), 2.0) * seg2 * 0.08;\n' +   // Light spilling into the rock round each seam
-          'totalEmissiveRadiance += ric * (vein * (0.9 + core * 2.6 + 1.0 * rsh + spark * 2.2) + glow * 3.0) * pulse * uGlow;');
+          'totalEmissiveRadiance += ric * (core * (1.6 + spark * 1.5) + vein * 0.12 + glow * 1.6) * pulse * uGlow;');   // Light from deep in the crack, not its rim
     };
     function rh3(x, y, z) { var qx = (x * 0.1031) % 1, qy = (y * 0.1031) % 1, qz = (z * 0.1031) % 1; qx = qx < 0 ? qx + 1 : qx; qy = qy < 0 ? qy + 1 : qy; qz = qz < 0 ? qz + 1 : qz; var d = qx * (qy + 33.33) + qy * (qz + 33.33) + qz * (qx + 33.33); qx += d; qy += d; qz += d; var o = ((qx + qy) * qz) % 1; return o < 0 ? o + 1 : o; }
     function rn3(x, y, z) { var ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
@@ -1754,7 +1753,10 @@
       var rp = polar(1.0 + r() * 0.16, ra), size = 0.25 + r() * r() * 0.55, rg = new THREE.IcosahedronGeometry(1, 5), rpp = rg.attributes.position, rc = [], ph = r() * 9;
       for (var v = 0; v < rpp.count; v++) {
         var X = rpp.getX(v), Y = rpp.getY(v), Z = rpp.getZ(v), k = 1 + 0.22 * (vnoise(X * 1.8 + ph, Z * 1.8 + Y) - 0.5) + 0.08 * (vnoise(X * 5 + ph, Y * 5) - 0.5) + 0.03 * (vnoise(X * 13 + Z * 4 + ph, Y * 13 - Z * 3) - 0.5); k -= Math.max(0, 0.05 - Math.abs(vnoise(X * 2.6 + Z * 1.3 + ph * 2, Y * 2.6 - Z) - 0.5)) * 0.9;   // Finer knobs and a few weathered cracks
-        rpp.setXYZ(v, X * k, Y * k * 0.62, Z * k * (0.8 + 0.2 * Math.cos(ph)));
+        var PX2 = X * k, PY2 = Y * k * 0.62, PZ2 = Z * k * (0.8 + 0.2 * Math.cos(ph)), sd3 = rp[0] * 0.37 + rp[1] * 0.71, qx = PX2 + sd3, qy = PY2 + sd3 * 0.5, qz = PZ2 - sd3;
+        var cvn = Math.abs(rfb(qx * 1.5, qy * 1.5, qz * 1.5) - 0.5), cseg = Math.min(1, Math.max(0, (rn3(qx * 1.2 + 9, qy * 1.2 + 9, qz * 1.2 + 9) - 0.35) / 0.25)), cut = Math.max(0, 1 - cvn / 0.028) * cseg;
+        var sink = 1 - 0.07 * cut * cut;   // The crack cut down into the stone
+        rpp.setXYZ(v, PX2 * sink, PY2 * sink, PZ2 * sink);
       }
       rg.computeVertexNormals();
       var rm = new THREE.Mesh(rg, rockMat); rm.scale.setScalar(size); rm.rotation.y = r() * 6.28; rm.position.set(rp[0], g0(rp[0], rp[1]) + size * 0.12, rp[1]); rm.updateMatrixWorld();
