@@ -1920,11 +1920,28 @@
     reeds.count = nR; stalks.count = nC; heads.count = nC; catLeaves.count = nL;
     [reeds, stalks, heads, catLeaves].forEach(function (m) { m.castShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(m); });
     // Fine glowing purple wires spiralling up each stem, stopping where the sheen begins
+    function wireR(f) { return 0.00293 - f * 0.00105; }
+    var tendrils = [[0.18, 0.4], [0.42, 3.3], [0.63, 1.6], [0.86, 4.6]], beadPts = [];
     var wireG = (function () { var parts = [];
-      [0, Math.PI].forEach(function (ph) { var pts = []; for (var k = 0; k <= 600; k++) { var f = k / 600, y = 0.02 + f * 0.955, a = ph + f * Math.PI * 2 * 16, rr = 0.00293 - f * 0.00105; pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); }
-        parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1200, 0.00038, 4, false), new THREE.Matrix4()]); });
+      function tube(pts, r) { parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, r, 5, false), new THREE.Matrix4()]); }
+      [0, Math.PI].forEach(function (ph) { var pts = []; for (var k = 0; k <= 600; k++) { var f = k / 600, y = 0.02 + f * 0.955, a = ph + f * Math.PI * 2 * 16, rr = wireR(f); pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); } tube(pts, 0.00038); });
+      [0.12, 0.38, 0.62, 0.9].forEach(function (f0) { var pts = []; for (var k = 0; k <= 90; k++) { var q = k / 90, y = 0.02 + f0 * 0.955 + (q - 0.5) * 0.005, a = q * Math.PI * 2 * 6, rr = wireR(f0) + 0.0006; pts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr)); } tube(pts, 0.00022); });
+      tendrils.forEach(function (td) { var f0 = td[0], a0 = td[1], rr = wireR(f0), o = new THREE.Vector3(Math.cos(a0), 0, Math.sin(a0)), B = o.clone().multiplyScalar(rr).setY(0.02 + f0 * 0.955), pts = [], p;
+        for (var k = 0; k <= 70; k++) { var th = k / 70 * Math.PI * 3.2, R = 0.0055 * Math.exp(-0.22 * th); p = B.clone().addScaledVector(o, 0.0055 - R * Math.cos(th)).setY(B.y + R * Math.sin(th) + k / 70 * 0.002); pts.push(p); }
+        tube(pts, 0.00024); beadPts.push(p); });
       return merge(parts); })();
-    var wireMat = swayMat(0.4); wireMat.color = new THREE.Color('#1c0622'); wireMat.emissive = new THREE.Color('#3a0650'); wireMat.roughness = 0.45; wireMat.metalness = 0.35; wireMat.emissiveIntensity = 1.2;
+    var wireTex = [0, 1, 2].map(function (kind) { var rn = rand(77), t = paint(128, 64, function (g, w, h) { var im = g.createImageData(w, h);
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var s = (x / w + y / h) * 3, tt = s - Math.floor(s), pr = Math.sin(Math.PI * tt), fil = 0.72 + 0.28 * Math.sin(tt * Math.PI * 14), wr = 0.88 + rn() * 0.12, o = (y * w + x) * 4,
+          v = kind === 0 ? (0.22 + 0.78 * Math.pow(pr, 0.6)) * fil * wr : kind === 1 ? pr * 0.75 + fil * 0.25 : Math.pow(pr, 1.6) * fil;
+        im.data[o] = im.data[o + 1] = im.data[o + 2] = Math.min(255, v * 255); im.data[o + 3] = 255; } g.putImageData(im, 0, 0); }, kind !== 1);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(300, 1); return t; });
+    var wireMat = swayMat(0.3); wireMat.color = new THREE.Color('#36095a'); wireMat.emissive = new THREE.Color('#3a0662'); wireMat.metalness = 0.75; wireMat.envMap = rEnvC; wireMat.envMapIntensity = 0.9;
+    wireMat.map = wireTex[0]; wireMat.bumpMap = wireTex[1]; wireMat.bumpScale = 0.0004; wireMat.emissiveMap = wireTex[2]; wireMat.emissiveIntensity = 1.2;
+    var swayC = wireMat.onBeforeCompile; wireMat.onBeforeCompile = function (sh) { swayC(sh);   // Pulses of glow travelling up the wires
+      sh.fragmentShader = 'uniform float uTime;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= 0.7 + 1.8 * pow(0.5 + 0.5 * sin(vUv.x * 0.05 - uTime * 2.2), 10.0);'); };
+    var beadG = merge(beadPts.map(function (p) { return [new THREE.IcosahedronGeometry(0.0007, 1), new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)]; }));
+    var beadMat = swayMat(0.2); beadMat.color = new THREE.Color('#2a0640'); beadMat.emissive = new THREE.Color('#8a2ad0'); beadMat.emissiveIntensity = 1.5;
+    var beads = new THREE.InstancedMesh(beadG, beadMat, Math.max(1, catMats.length)); catMats.forEach(function (M, i) { beads.setMatrixAt(i, M); }); beads.count = catMats.length; scene.add(beads);
     var wires = new THREE.InstancedMesh(wireG, wireMat, Math.max(1, catMats.length)); catMats.forEach(function (M, i) { wires.setMatrixAt(i, M); }); wires.count = catMats.length; scene.add(wires);
     // Beads of light rising up the stems, like sap made of light
     var SB = 6, sapR = rand(141), sapS = []; catMats.forEach(function (M, i) { for (var b2 = 0; b2 < SB; b2++) sapS.push({ c: i, off: sapR(), sp: 0.07 + sapR() * 0.06, hue: sapR() }); });
