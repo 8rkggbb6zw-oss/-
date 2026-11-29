@@ -1507,15 +1507,6 @@
       for (var ru = -0.8; ru < 0.82; ru += 0.1) { var rp = []; for (var rv = 1; rv >= -1.001; rv -= 0.1) { var hp = hullPt(ru, Math.abs(rv), 0.022); rp.push(new THREE.Vector3(hp.x, hp.y, rv < 0 ? -hp.z : hp.z)); } tube(wood, rp, 0.007, 30, [0.95, 0.93, 0.9]); }   // Fine ribs
       [-0.06, 0.06].forEach(function (z) { wood.push([new THREE.BoxGeometry(1.5, 0.012, 0.08), new THREE.Matrix4().makeTranslation(0, -0.075, z), [0.92, 0.9, 0.88]]); });   // Floor slats
       [-0.45, 0.32].forEach(function (u) { var zz = halfAt(u, 0.13, 0.022); wood.push([new THREE.BoxGeometry(0.16, 0.022, zz * 2), new THREE.Matrix4().makeTranslation(u * BL, 0.13, 0), [1, 1, 1]]); });   // Seats
-      [-1, 1].forEach(function (sd) {                                       // Slender oars
-        var a = new THREE.Vector3(-0.75, 0.155, sd * 0.06), b = new THREE.Vector3(0.55, 0.155, sd * 0.1), d = b.clone().sub(a), hd = d.clone().normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), hd);
-        wood.push([new THREE.CylinderGeometry(0.013, 0.016, d.length(), 10), new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), q, new THREE.Vector3(1, 1, 1)), [1, 1, 1]]);
-        var bl = new THREE.SphereGeometry(1, 16, 8); bl.scale(0.04, 0.2, 0.008); wood.push([bl, new THREE.Matrix4().compose(b.clone().addScaledVector(hd, 0.16), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2)), new THREE.Vector3(1, 1, 1)), [1, 1, 1]]);
-        pearl.push([new THREE.CylinderGeometry(0.018, 0.018, 0.05, 12), new THREE.Matrix4().compose(a.clone().lerp(b, 0.42), q, new THREE.Vector3(1, 1, 1)), [1, 1, 1]]);   // Silver collar
-        pearl.push([new THREE.SphereGeometry(0.017, 10, 8), new THREE.Matrix4().compose(a.clone().addScaledVector(hd, -0.01), q, new THREE.Vector3(1, 1, 1)), [1, 1, 1]]);
-      });
-      var cush = new THREE.SphereGeometry(1, 20, 10); cush.scale(0.075, 0.03, halfAt(-0.45, 0.13, 0.022) * 0.85);   // A velvet cushion
-      var cushM = new THREE.MeshStandardMaterial({ color: '#b8669a', roughness: 0.9 }), cushion = new THREE.Mesh(cush, cushM); cushion.position.set(-0.45 * BL, 0.155, 0); cushion.castShadow = true; g.add(cushion);
       // Crystals set along the rail, in pearl bezels
       var gems = [], gemG = new THREE.OctahedronGeometry(0.03, 0); gemG.scale(1, 1.4, 0.7);
       [-1, 1].forEach(function (sd) { for (var gu = -0.72; gu <= 0.73; gu += 0.18) {
