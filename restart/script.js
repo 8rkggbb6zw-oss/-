@@ -1809,7 +1809,8 @@
           'vec3 rc = vec3(textureCube(envMap, vec3(-rd.x, rd.yz)).r, textureCube(envMap, vec3(-rd.x, rd.yz)).g, textureCube(envMap, vec3(-rd2.x, rd2.yz)).b);\n' +   // A touch of colour split, like real fire
           'float fz = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);\n' +
           'vec3 body = min(rc, vec3(0.9)) * pow(vColor, vec3(3.6)) * 1.1 * (0.55 + 0.45 * vXY);\n' +
-          'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +   // Each facet lit a little differently, some dark, some bright, as light bounces inside
+          'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +
+          'body *= 0.93 + 0.07 * sin(vXY * 340.0 + sin(vXY * 23.0 + vXI) * 2.0) * step(vXY, 0.6);\n' +   // Fine growth striations across the prism faces   // Each facet lit a little differently, some dark, some bright, as light bounces inside
           'body *= 0.55 + 0.9 * fh;\n' +
           'float cr = sin(length(wN.xz * 9.0 + vXI) * 20.0 + vXY * 30.0); body *= 0.92 + 0.08 * cr;\n' +   // Shell-like ripples on the broken faces
           'body *= (0.82 + 0.18 * sin(vXY * 16.0 + vXI + wN.y * 2.0)) * (0.45 + 0.55 * smoothstep(0.0, 0.35, vXY));\n' +   // Colour zoning, and shade where it meets the rock
@@ -1817,9 +1818,14 @@
           'body += vec3(0.85, 0.78, 0.95) * veil;\n' +
           'vec3 sunD = normalize(directionalLights[0].direction); float gl = pow(max(dot(reflect(-normalize(vViewPosition) * -1.0, normal), sunD), 0.0), 60.0);\n' +
           'outgoingLight = mix(body, outgoingLight * vec3(0.8, 0.7, 0.95), 0.2 + 0.55 * fz) + totalEmissiveRadiance * 0.4 + vec3(1.0, 0.97, 1.0) * gl * 3.0;\ngl_FragColor = vec4( outgoingLight + vec3(0.55, 0.2, 0.85) * fz * 0.35, 0.78 + 0.2 * fz + 0.15 * (1.0 - vXY) );'); };   // See-through in the middle, denser at the edges and root, edges lit from behind   // Bright glints where the sun catches a face   // Fine growth lines across the prism faces
+    rockCrystals.slice().forEach(function (c, i) { if (c.c !== 1 || i % 3) return; var hh = rh3(i * 3.1, i * 1.7, 5), side = new THREE.Vector3(Math.cos(hh * 6.28), 0.3, Math.sin(hh * 6.28)).normalize(), sd2 = c.d.clone().addScaledVector(side, 0.8).normalize();   // Small points growing off the sides of bigger ones
+      rockCrystals.push({ p: c.p.clone().addScaledVector(c.d, c.l * (0.25 + hh * 0.3)).addScaledVector(side, c.w * 0.6), d: sd2, l: c.l * (0.3 + hh * 0.2), w: c.w * 0.45, c: 3 }); });
     var xtals = new THREE.InstancedMesh(xtalG, xtalMat, Math.max(1, rockCrystals.length)), XM = new THREE.Matrix4(), XQ = new THREE.Quaternion(), XS = new THREE.Vector3();
     rockCrystals.forEach(function (c, i) { XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w, c.l, c.w); XM.compose(c.p, XQ, XS); xtals.setMatrixAt(i, XM); var cv = c.c === 2 ? 1.15 : 0.85 + r() * 0.3; xtals.setColorAt(i, new THREE.Color(cv, cv * (c.c === 2 ? 1.2 : 1), cv)); });   // Each a slightly different depth of purple; the tiny ones pale
     xtals.count = rockCrystals.length; xtals.castShadow = true; xtals.renderOrder = 5; scene.add(xtals);
+    var phantomM = new THREE.MeshStandardMaterial({ color: '#3a1458', roughness: 0.5, transparent: true, opacity: 0.55, flatShading: true }), phantoms = new THREE.InstancedMesh(xtalG, phantomM, Math.max(1, rockCrystals.length)), np = 0;   // A darker ghost crystal inside the bigger ones, an earlier growth stage
+    rockCrystals.forEach(function (c, i) { if (c.c !== 1 || c.l < 0.05) return; XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w * 0.55, c.l * 0.62, c.w * 0.55); XM.compose(c.p.clone().addScaledVector(c.d, c.l * 0.12), XQ, XS); phantoms.setMatrixAt(np++, XM); });
+    phantoms.count = np; phantoms.renderOrder = 4; scene.add(phantoms);
 
     var xGlow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(rockSpots), new THREE.PointsMaterial({ map: lampGlowTex, color: '#a070ff', size: 0.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); xGlow.renderOrder = 6; scene.add(xGlow);   // Their light on the rock
     var pools = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: lampGlowTex, color: '#8a55ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), Math.max(1, rockSpots.length));   // Violet light pooling on the ground below
