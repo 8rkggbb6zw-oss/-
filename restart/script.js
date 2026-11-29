@@ -1748,24 +1748,24 @@
     bladeG.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3)); bladeG.setIndex(bix); bladeG.computeVertexNormals();
     var stalkG = new THREE.CylinderGeometry(0.0055, 0.009, 1.1, 8); stalkG.translate(0, 0.55, 0);   // Ends inside the head
     var hP = [[0, 0.975], [0.012, 0.98], [0.02, 0.995], [0.0235, 1.025], [0.025, 1.1], [0.0245, 1.17], [0.022, 1.197], [0.013, 1.207], [0.005, 1.212], [0.004, 1.235], [0.007, 1.245], [0.0075, 1.3], [0.006, 1.34], [0.003, 1.36], [0, 1.365]];   // Velvet seed head, a bare gap, the thin spike above
-    hP = hP.slice(0, 4).concat(Array.from({ length: 26 }, function (_, k) { var y = 1.03 + k * 0.006; return [0.025 - Math.pow((y - 1.1) / 0.1, 4) * 0.002, y]; })).concat(hP.slice(5));
+    hP = hP.slice(0, 3).concat(Array.from({ length: 25 }, function (_, k) { var y = 1.024 + k * 0.006; return [0.025 - Math.pow((y - 1.1) / 0.1, 4) * 0.002, y]; })).concat(hP.slice(6));
     var headG = new THREE.LatheGeometry(hP.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 40), hcol = [], hpos = headG.attributes.position;
     for (var hv = 0; hv < hpos.count; hv++) { var hy = hpos.getY(hv), spike = hy > 1.24 ? 1 : 0; if (!spike && hy > 0.99 && hy < 1.2) { var hx = hpos.getX(hv), hz = hpos.getZ(hv), ha = Math.atan2(hz, hx), hk = 1 + 0.03 * Math.sin(hy * 140 + ha * 3) + 0.045 * Math.sin(hy * 31 + ha * 2 + 1) + 0.03 * Math.sin(hy * 57 - ha * 3) + 0.02 * Math.sin(ha * 5 + hy * 9); hpos.setX(hv, hx * hk); hpos.setZ(hv, hz * hk); }
       hcol.push(spike ? 1.9 : 1, spike ? 1.75 : 1, spike ? 1.4 : 1); }   // The spike dries to straw
     headG.setAttribute('color', new THREE.Float32BufferAttribute(hcol, 3)); headG.computeVertexNormals();
     var velvet = paint(256, 1024, function (c, w, h) { c.fillStyle = '#8e8e8e'; c.fillRect(0, 0, w, h);   // Velvet: rows of tightly packed seeds, fine fibres, a few tufts of fluff
-      for (var row = 0; row < h; row += 5) for (var x = (row / 5 % 2) * 3; x < w; x += 6) { var v = 70 + r() * 90 | 0; c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; c.beginPath(); c.ellipse(x, row, 2.4, 1.8, 0, 0, 6.29); c.fill(); }
+      for (var row = 0; row < h; row += 3) for (var x = (row / 3 % 2) * 1.5 + r(); x < w; x += 3) { var v = 115 + r() * 50 | 0; c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; c.beginPath(); c.ellipse(x, row + r(), 1.3, 1.1, 0, 0, 6.29); c.fill(); }
       for (var i = 0; i < 60000; i++) { var x2 = r() * w, y2 = r() * h, v2 = 60 + r() * 170 | 0; c.fillStyle = 'rgba(' + v2 + ',' + v2 + ',' + v2 + ',.45)'; c.fillRect(x2, y2, 0.7, 1 + r() * 2.5); }
       for (var tf = 0; tf < 14; tf++) { var tx = r() * w, ty = h * (0.15 + r() * 0.5), tr = 3 + r() * 7; for (var f = 0; f < 40; f++) { var a = r() * 6.28, L = r() * tr; c.strokeStyle = 'rgba(245,235,215,' + (0.3 + r() * 0.4) + ')'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + Math.cos(a) * L, ty + Math.sin(a) * L * 1.5); c.stroke(); } }
     }, true);
-    var headMat = swayMat(0.62), headBase = headMat.onBeforeCompile; headMat.onBeforeCompile = function (sh) { headBase(sh);   // Violet to blue sheen
-      sh.vertexShader = 'varying float vIr; varying float vPh;\n' + sh.vertexShader.replace('transformed.z += sw * position.y * position.y * 0.025;', 'transformed.z += sw * position.y * position.y * 0.025; vIr = smoothstep(0.985, 1.0, position.y) * (1.0 - smoothstep(1.19, 1.205, position.y)); vPh = ib.x * 1.7 + ib.z * 1.3;');
+    var headMat = swayMat(0.78), headBase = headMat.onBeforeCompile; headMat.onBeforeCompile = function (sh) { headBase(sh);   // Violet to blue sheen
+      sh.vertexShader = 'varying float vIr; varying float vPh;\n' + sh.vertexShader.replace('transformed.z += sw * position.y * position.y * 0.025;', 'transformed.z += sw * position.y * position.y * 0.025; vIr = smoothstep(0.978, 0.995, position.y); vPh = ib.x * 1.7 + ib.z * 1.3;');
       sh.fragmentShader = 'uniform float uTime; varying float vIr; varying float vPh;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
-        'float fr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); float it = fract(fr * 0.9 + (vViewPosition.y + vViewPosition.x) * 0.6 + uTime * 0.05 + vPh);\n' +
+        'vec3 sn = normalize(vNormal); float fr = 1.0 - abs(dot(sn, normalize(vViewPosition))); float it = fract(fr * 0.9 + (vViewPosition.y + vViewPosition.x) * 0.6 + uTime * 0.05 + vPh);\n' +
         'vec3 ic = mix(vec3(0.24, 0.04, 0.42), vec3(0.03, 0.12, 0.45), 0.5 - 0.5 * cos(it * 6.2832));\n' +
-        'vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition) * -1.0); float sh = pow(max(dot(normalize(normal), hv), 0.0), 3.0);\n' +   // Flashing where the sun catches it
+        'vec3 hv = normalize(directionalLights[0].direction + normalize(vViewPosition) * -1.0); float sh = pow(max(dot(sn, hv), 0.0), 3.0);\n' +   // Flashing where the sun catches it
         'diffuseColor.rgb = mix(diffuseColor.rgb, ic * 0.4, (0.18 + 0.35 * fr) * vIr);\ntotalEmissiveRadiance += ic * (2.2 * sh + 0.75 * pow(fr, 2.0)) * vIr + vec3(0.06, 0.045, 0.035) * pow(fr, 2.0) * vIr;'); };
-    headMat.map = velvet; headMat.bumpMap = velvet; headMat.bumpScale = 0.009; headMat.vertexColors = true; 
+    headMat.map = velvet; headMat.bumpMap = velvet; headMat.bumpScale = 0.004; headMat.vertexColors = true; 
     var leafG = new THREE.BufferGeometry(), lpos = [], luv = [], lix = [];   // A long leaf, folded down its midrib and twisting as it rises
     for (var ls = 0; ls <= 14; ls++) { var lf = ls / 14, lw = 0.011 * (1 - Math.pow(lf, 1.6) * 0.96), tw = lf * 1.1, bend = lf * lf * 0.16, fold = lw * 0.35;
       [-1, 0, 1].forEach(function (sx) { var x = sx * lw, z = (sx === 0 ? -fold : 0) + bend; lpos.push(x * Math.cos(tw) - z * Math.sin(tw), lf, x * Math.sin(tw) + z * Math.cos(tw)); luv.push((sx + 1) / 2, lf); }); }
