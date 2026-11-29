@@ -1440,27 +1440,38 @@
         return geo;
       }
       // Pale wood, carved with flowing lines
-      var CARVE = []; for (var cv = 0; cv < 3; cv++) { var pts = []; for (var x = -20; x <= 1044; x += 8) pts.push([x, 512 * (0.17 + cv * 0.075) + Math.sin(x * 0.012 + cv * 1.7) * (10 - cv * 2) + Math.sin(x * 0.031 + cv) * 4]); CARVE.push(pts); }
-      var CURLS = []; for (var cl = 0; cl < 9; cl++) CURLS.push([60 + cl * 112 + br() * 20, 512 * (0.19 + (cl % 2) * 0.1), cl % 2 ? 1 : -1]);
+      // Carving: a flowing vine with leaves, spiral tendrils and dawn blossoms, cut into the plum and filled with light
+      var ASP = 2.6, CL = 1024 * 2 * ASP, VP = CL / 3.5, VINE = [], TEND = [], LEAF = [], BLOOM = [];
+      for (var vx = CL * 0.05; vx <= CL * 0.95; vx += 12) { var vt = (vx - CL * 0.05) / (CL * 0.9); VINE.push([vx, 322 + 46 * Math.sin(vx / VP * Math.PI * 2), 3 + 13 * Math.pow(Math.sin(vt * Math.PI), 0.6)]); }
+      for (var tn = 1; tn < 7; tn++) { var tx = CL * 0.05 + VP * (tn / 2 - 0.25 + 0.12), up = tn % 2 === 1, ty = 322 + 46 * Math.sin(tx / VP * Math.PI * 2), sp = [], dir = up ? -1 : 1, TR = up ? 42 : 72, TW = up ? 7 : 10;   // Spiral tendrils
+        var cx2 = tx + TR * 0.9, cy2 = ty + dir * TR * 1.25; for (var a = 0; a <= 9.5; a += 0.1) { var r = TR * Math.pow(1 - a / 11, 1.2), ang = (up ? Math.PI * 0.5 : -Math.PI * 0.5) + a * dir * -1; sp.push([cx2 + Math.cos(ang) * r * -1, cy2 + Math.sin(ang) * r * -dir * -1, TW * (1 - a / 10.5) + 0.8]); }
+        sp.unshift([tx - 16, ty - dir * 3, TW + 1]); TEND.push(sp); BLOOM.push([cx2 + 2, cy2 + dir * 2, up ? 15 : 24]); }
+      for (var lf = 0; lf < 26; lf++) { var lx = CL * 0.08 + lf * CL * 0.84 / 25, ly = 322 + 46 * Math.sin(lx / VP * Math.PI * 2), slope = 46 * Math.cos(lx / VP * Math.PI * 2) * Math.PI * 2 / VP, sd2 = lf % 2 ? 1 : -1; LEAF.push([lx, ly, Math.atan(slope) + sd2 * 0.7, (sd2 < 0 ? 50 : 70) + (lf % 3) * 10]); }   // Leaves
       function carving(c, mode) {                                           // mode 0: paint, 1: depth, 2: glow
-        c.save(); c.lineCap = 'round';
-        function curl(x, y, d, r0) { c.beginPath(); for (var a = 0; a < 9; a += 0.15) { var r = r0 * (1 - a / 10); c.lineTo(x + Math.cos(a * d) * r, y + Math.sin(a * d) * r); } c.stroke(); }
-        var lw = [2.4, 3.5, 2.6][mode];
-        c.strokeStyle = ['#e9c9ee', '#000', '#fff'][mode]; c.lineWidth = lw; if (mode === 2) { c.shadowColor = '#fff'; c.shadowBlur = 4; }
-        CARVE.forEach(function (pts) { c.beginPath(); pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.stroke(); });
-        CURLS.forEach(function (q) { curl(q[0], q[1], q[2], 14); });
-        if (mode === 0) { c.strokeStyle = 'rgba(255,230,255,.35)'; c.lineWidth = 1; c.translate(0, 2); CARVE.forEach(function (pts) { c.beginPath(); pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.stroke(); }); }   // light catching the lower edge
+        var u = c.canvas.height / 1024; c.save(); c.scale(u / ASP, u);
+        function taper(pts, off, col) { if (pts.length < 2) return; var L = [], R = [];
+          pts.forEach(function (p, i) { var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy) || 1, nx = -dy / dl, ny = dx / dl, wv = p[2] / 2; L.push([p[0] + nx * wv + off, p[1] + ny * wv + off]); R.push([p[0] - nx * wv + off, p[1] - ny * wv + off]); });
+          c.fillStyle = col; c.beginPath(); L.concat(R.reverse()).forEach(function (q, i) { if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); c.fill(); }
+        function leaf(l, off, col, rib) { c.save(); c.translate(l[0] + off, l[1] + off); c.rotate(l[2]); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(l[3] * 0.25, -l[3] * 0.34, l[3] * 0.72, -l[3] * 0.26, l[3], 0); c.bezierCurveTo(l[3] * 0.72, l[3] * 0.26, l[3] * 0.25, l[3] * 0.34, 0, 0); c.fill();
+          if (rib) { c.strokeStyle = rib; c.lineWidth = 2.4; c.beginPath(); c.moveTo(2, 0); c.quadraticCurveTo(l[3] * 0.5, -l[3] * 0.03, l[3] * 0.92, 0); c.stroke(); } c.restore(); }
+        function bloom(b, off, col, mid) { for (var pt = 0; pt < 5; pt++) { var pa = pt / 5 * Math.PI * 2; c.save(); c.translate(b[0] + off, b[1] + off); c.rotate(pa); c.fillStyle = col; c.beginPath(); c.ellipse(0, -b[2] * 0.62, b[2] * 0.36, b[2] * 0.6, 0, 0, 6.29); c.fill(); c.restore(); }
+          if (mid) { c.fillStyle = mid; c.beginPath(); c.arc(b[0] + off, b[1] + off, b[2] * 0.26, 0, 6.29); c.fill(); } }
+        function rail(off, col) { c.fillStyle = col; c.fillRect(CL * 0.04 + off, 64 + off, CL * 0.92, 3.5); c.fillRect(CL * 0.04 + off, 88 + off, CL * 0.92, 3.5); for (var dx = CL * 0.05; dx < CL * 0.95; dx += 34) { c.beginPath(); c.arc(dx + off, 77.5 + off, 3.2, 0, 6.29); c.fill(); } }   // A beaded line under the rail
+        function all(off, col, rib, mid) { rail(off, col); taper(VINE, off, col); TEND.forEach(function (t) { taper(t, off, col); }); LEAF.forEach(function (l) { leaf(l, off, col, rib); }); BLOOM.forEach(function (b) { bloom(b, off, col, mid); }); }
+        if (mode === 0) { all(2.5, 'rgba(12,0,14,.75)'); all(0, '#e2b6e6', 'rgba(120,60,125,.8)', '#fff0fb'); all(-1.2, 'rgba(255,240,255,.0)'); }   // Shadow in the cut, then the inlay
+        else if (mode === 1) all(0, '#000');
+        else { c.shadowColor = '#fff'; c.shadowBlur = 7; all(0, '#fff', null, '#fff'); }
         c.restore();
       }
-      var outT = paint(1024, 512, function (c, w, h) {
+      var outT = paint(2048, 1024, function (c, w, h) {
         c.fillStyle = '#3d1c3e'; c.fillRect(0, 0, w, h);
         for (var i = 0; i < 260; i++) { var y0 = br() * h; c.strokeStyle = 'rgba(' + (br() < 0.6 ? '20,6,22' : '140,80,140') + ',' + (0.1 + br() * 0.18) + ')'; c.lineWidth = 0.5 + br() * 1.2; c.beginPath(); c.moveTo(0, y0);
           for (var x = 0; x <= w; x += 32) c.lineTo(x, y0 + Math.sin(x * 0.008 + i) * 3); c.stroke(); }   // Fine grain
         var wl = c.createLinearGradient(0, h * 0.55, 0, h); wl.addColorStop(0, 'rgba(15,10,20,0)'); wl.addColorStop(0.25, 'rgba(15,10,20,.3)'); wl.addColorStop(1, 'rgba(15,10,20,.5)'); c.fillStyle = wl; c.fillRect(0, h * 0.55, w, h * 0.45);   // Wet below the waterline
         carving(c, 0);
       }, true);
-      var outBump = paint(1024, 512, function (c, w, h) { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); carving(c, 1); }, false);
-      var outGlow = paint(1024, 512, function (c, w, h) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); carving(c, 2); }, false);
+      var outBump = paint(2048, 1024, function (c, w, h) { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); carving(c, 1); }, false);
+      var outGlow = paint(2048, 1024, function (c, w, h) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); carving(c, 2); }, false);
       var inT = paint(512, 256, function (c, w, h) { c.fillStyle = '#4f2443'; c.fillRect(0, 0, w, h);
         for (var i = 0; i < 120; i++) { var y0 = br() * h; c.strokeStyle = 'rgba(' + (br() < 0.6 ? '40,14,34' : '200,140,180') + ',' + (0.08 + br() * 0.14) + ')'; c.lineWidth = 0.5 + br(); c.beginPath(); c.moveTo(0, y0); c.bezierCurveTo(w * 0.3, y0 + (br() - 0.5) * 4, w * 0.7, y0 + (br() - 0.5) * 4, w, y0); c.stroke(); }
         for (var k = 1; k < 9; k++) { c.fillStyle = 'rgba(40,14,34,.3)'; c.fillRect(0, h * k / 9, w, 1); } }, true);
