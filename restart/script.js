@@ -1807,7 +1807,10 @@
           'vec3 rc = vec3(textureCube(envMap, vec3(-rd.x, rd.yz)).r, textureCube(envMap, vec3(-rd.x, rd.yz)).g, textureCube(envMap, vec3(-rd2.x, rd2.yz)).b);\n' +   // A touch of colour split, like real fire
           'float fz = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);\n' +
           'vec3 body = rc * pow(vColor, vec3(3.0)) * 1.5 * (0.6 + 0.4 * vXY);\n' +
-          'outgoingLight = mix(body, outgoingLight, 0.18 + 0.55 * fz) + totalEmissiveRadiance * 0.4;\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };   // Fine growth lines across the prism faces
+          'float fh = fract(sin(dot(floor(wN * 9.0) + vXI, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n' +   // Each facet lit a little differently, some dark, some bright, as light bounces inside
+          'body *= 0.55 + 0.9 * fh;\n' +
+          'vec3 sunD = normalize(directionalLights[0].direction); float gl = pow(max(dot(reflect(-normalize(vViewPosition) * -1.0, normal), sunD), 0.0), 120.0);\n' +
+          'outgoingLight = mix(body, outgoingLight, 0.18 + 0.55 * fz) + totalEmissiveRadiance * 0.4 + vec3(1.0, 0.97, 1.0) * gl * 3.0;\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };   // Bright glints where the sun catches a face   // Fine growth lines across the prism faces
     var xtals = new THREE.InstancedMesh(xtalG, xtalMat, Math.max(1, rockCrystals.length)), XM = new THREE.Matrix4(), XQ = new THREE.Quaternion(), XS = new THREE.Vector3();
     rockCrystals.forEach(function (c, i) { XQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.3)); XS.set(c.w, c.l, c.w); XM.compose(c.p, XQ, XS); xtals.setMatrixAt(i, XM); var cv = c.c === 2 ? 1.15 : 0.85 + r() * 0.3; xtals.setColorAt(i, new THREE.Color(cv, cv * (c.c === 2 ? 1.2 : 1), cv)); });   // Each a slightly different depth of purple; the tiny ones pale
     xtals.count = rockCrystals.length; xtals.castShadow = true; xtals.renderOrder = 5; scene.add(xtals);
