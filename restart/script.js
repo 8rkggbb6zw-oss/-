@@ -1990,6 +1990,17 @@
       var kind = padKinds[r() < 0.3 ? 1 : 0], slot = kind.top.count++; kind.bottom.count++;
       pads.push({ x: pp3[0], z: pp3[1], s: ps2, yaw: r() * 6.28, ph: r() * 6.28, kind: kind, slot: slot });
     }
+    // Dewdrops holding tiny lights
+    var dwr = rand(611), dews = [];
+    pads.forEach(function (p) { var n = 1 + Math.floor(dwr() * (p.s > 0.3 ? 6 : 3)); p.dews = [];
+      for (var d = 0; d < n; d++) { var th = 0.5 + dwr() * 5.3, rr = 0.15 + dwr() * 0.6, sz = 0.004 + dwr() * dwr() * 0.01;
+        p.dews.push({ l: new THREE.Vector3(Math.cos(th) * rr, 0.014 * rr + sz * 0.45 / p.s, -Math.sin(th) * rr), s: sz / p.s, ph: dwr() * 6.28, sp: 0.6 + dwr() * 1.6, i: dews.length }); dews.push(1); } });
+    var dewG = new THREE.SphereGeometry(1, 14, 10); dewG.scale(1, 0.55, 1);   // Beaded, flattened where they sit
+    var dewMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0, envMap: rEnvC, envMapIntensity: 1.6, transparent: true, opacity: 0.55, emissive: new THREE.Color('#ffc8f0'), emissiveIntensity: 0.45 });
+    var dewMesh = new THREE.InstancedMesh(dewG, dewMat, Math.max(1, dews.length)); dewMesh.renderOrder = 7; scene.add(dewMesh);
+    var dlG = new THREE.BufferGeometry(); dlG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dews.length * 3), 3)); dlG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(dews.length * 3), 3));
+    var dewLights = new THREE.Points(dlG, new THREE.PointsMaterial({ map: lampGlowTex, size: 0.11, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dewLights.frustumCulled = false; dewLights.renderOrder = 8; scene.add(dewLights);   // The light inside each drop, twinkling
+    var DM = new THREE.Matrix4(), DV = new THREE.Vector3();
     // Water lilies
     function petalTex(tip, base) {
       return paint(128, 256, function (g, w, h) {
@@ -2582,12 +2593,16 @@
         updateLamps(t);
         var bgr = scene.background, nR2 = 1 - Math.min(1, (bgr.r * 0.3 + bgr.g * 0.5 + bgr.b * 0.2) * 1.8); rockGlow.value = 1 + 1.5 * nR2; updateRocks(t, nR2);
         var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK);
+        var dlP = dewLights.geometry.attributes.position, dlC = dewLights.geometry.attributes.color, dbg = scene.background, dNight = 1 - Math.min(1, (dbg.r * 0.3 + dbg.g * 0.5 + dbg.b * 0.2) * 1.8);
         pads.forEach(function (p, i) {
           var bob = Math.sin(t * 0.8 + p.ph) * 0.006;
           E4.set(Math.sin(t * 0.9 + p.ph) * 0.02, p.yaw + Math.sin(t * 0.15 + p.ph) * 0.15, Math.cos(t * 0.7 + p.ph) * 0.02); Q4.setFromEuler(E4);
           P4.set(p.x + Math.sin(t * 0.1 + p.ph) * 0.05, WY + 0.008 + bob, p.z + Math.cos(t * 0.12 + p.ph) * 0.05); S4.set(p.s, p.s, p.s);
           M4.compose(P4, Q4, S4); p.kind.top.setMatrixAt(p.slot, M4); p.kind.bottom.setMatrixAt(p.slot, M4);
+          p.dews.forEach(function (d) { DM.makeTranslation(d.l.x, d.l.y, d.l.z).scale(DV.set(d.s, d.s, d.s)).premultiply(M4); dewMesh.setMatrixAt(d.i, DM); DV.copy(d.l).applyMatrix4(M4);
+            dlP.setXYZ(d.i, DV.x, DV.y + 0.004, DV.z); var tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * d.sp + d.ph), 3), k = tw * (0.55 + dNight * 0.6); dlC.setXYZ(d.i, k, k * 0.8, k * 0.98); });
         });
+        dewMesh.instanceMatrix.needsUpdate = true; dlP.needsUpdate = true; dlC.needsUpdate = true;
         padKinds.forEach(function (k) { k.top.instanceMatrix.needsUpdate = true; k.bottom.instanceMatrix.needsUpdate = true; });
         flowers.forEach(function (f) { var p = f.pad; f.f.position.set(p.x + Math.sin(t * 0.1 + p.ph) * 0.05 + p.s * 0.25, WY + 0.02 + Math.sin(t * 0.8 + p.ph) * 0.006, p.z + Math.cos(t * 0.12 + p.ph) * 0.05); f.f.rotation.y = p.yaw + t * 0.02; });
         var bg = scene.background, night = 1 - Math.min(1, (bg.r * 0.3 + bg.g * 0.5 + bg.b * 0.2) * 1.8), tp = trGeo.attributes.position, tc = trGeo.attributes.color;
