@@ -2313,7 +2313,8 @@
       [-1, 1].forEach(function (tt) { var tc = cAt(tt), tip = tc.c.clone().addScaledVector(tc.tg, tt * 0.012), fin = new THREE.Mesh(starG, starM); fin.position.copy(tip); fin.scale.setScalar(0.45); scene.add(fin);
         var dg = new THREE.Group(); dg.position.copy(tip).setY(tip.y - 0.01); scene.add(dg); dg.add(new THREE.Mesh(chainG, ringM)); var ds = new THREE.Mesh(charmG, gemMs[tt > 0 ? 1 : 2]); ds.position.y = -0.088; dg.add(ds); chimes.push({ g: dg, c: ds, ph: tt * 2 }); });
       scene.add(new THREE.Mesh(merge(arc), silverM), new THREE.Mesh(merge(cradle), silverM));
-      var pave = [], pg = new THREE.IcosahedronGeometry(1, 1), leafs = [], leafG = new THREE.SphereGeometry(1, 10, 6), budG = new THREE.OctahedronGeometry(1, 0);
+      var pave = [], pg = new THREE.IcosahedronGeometry(1, 1), leafs = [], leafG = (function () { var sh = new THREE.Shape(), pts = []; for (var a = 0; a <= 64; a++) { var t = a / 64 * 6.283, r = 0.55 + 0.45 * Math.pow(Math.abs(Math.cos(t * 1.5)), 0.6), x = Math.sin(t) * r * 0.9, y = (1 - Math.cos(t)) * r * 0.62; pts.push(new THREE.Vector2(x, y)); } sh.setFromPoints(pts);
+        var g = new THREE.ShapeGeometry(sh, 24), q = g.attributes.position; for (var i = 0; i < q.count; i++) { var x = q.getX(i), y = q.getY(i); q.setZ(i, x * x * 0.35 - Math.exp(-x * x * 120) * 0.04 + y * 0.12); } g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return g; })(), budG = new THREE.OctahedronGeometry(1, 0);
       for (var pv = -0.9; pv <= 0.901; pv += 0.045) { var pc = cAt(pv), ps2 = 0.0026 * (pc.r / 0.052) + 0.0008;
         [-1, 1].forEach(function (fc) { var pp = pc.c.clone().addScaledVector(dU, fc * pc.r * 0.84); pave.push([pg, new THREE.Matrix4().compose(pp, new THREE.Quaternion(), new THREE.Vector3(ps2, ps2, ps2 * 0.6))]); });
         var ie = pc.c.clone().addScaledVector(pc.rd, -pc.r * 1.0); pave.push([pg, new THREE.Matrix4().compose(ie, new THREE.Quaternion(), new THREE.Vector3(ps2 * 0.8, ps2 * 0.8, ps2 * 0.8))]); }
@@ -2321,10 +2322,10 @@
       [-1, 1].forEach(function (sd) { var b2 = aAt(sd * 0.86, DY + 0.12), H = AT - 0.12 - b2.y, vp = [];
         for (var vk = 0; vk <= 200; vk++) { var f = vk / 200, va = f * 6.283 * 3.5 + (sd > 0 ? 0 : Math.PI), vr = 0.041 + 0.003 * Math.sin(f * 40); vp.push(new THREE.Vector3(b2.x + Math.cos(va) * vr, b2.y + f * H, b2.z + Math.sin(va) * vr)); }
         leafs.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 400, 0.0045, 6, false), new THREE.Matrix4()]);
-        for (var lk2 = 6; lk2 < 200; lk2 += 7) { var lp = vp[lk2], la = Math.atan2(lp.z - b2.z, lp.x - b2.x), lq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6 * (lk2 % 2 ? 1 : -1), -la, 0.9)), ls = 0.8 + (lk2 % 5) * 0.08;
-          leafs.push([leafG, new THREE.Matrix4().compose(lp.clone().add(new THREE.Vector3(Math.cos(la) * 0.009, 0.004, Math.sin(la) * 0.009)), lq, new THREE.Vector3(0.009 * ls, 0.0014, 0.017 * ls))]);
-          if (lk2 % 21 === 6) pave.push([budG, new THREE.Matrix4().compose(lp.clone().add(new THREE.Vector3(Math.cos(la) * 0.012, 0.008, Math.sin(la) * 0.012)), new THREE.Quaternion(), new THREE.Vector3(0.008, 0.012, 0.008))]); } });
-      scene.add(new THREE.Mesh(merge(pave), starM), new THREE.Mesh(merge(leafs), silverM));
+        for (var lk2 = 4; lk2 < 200; lk2 += 4) { var lp = vp[lk2], la = Math.atan2(lp.z - b2.z, lp.x - b2.x), lq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6 * (lk2 % 2 ? 1 : -1), -la, 0.9)), ls = 0.8 + (lk2 % 5) * 0.08;
+          leafs.push([leafG, new THREE.Matrix4().compose(lp.clone().add(new THREE.Vector3(Math.cos(la) * 0.009, 0.004, Math.sin(la) * 0.009)), lq, new THREE.Vector3(0.021 * ls, 0.021 * ls, 0.021 * ls))]);
+          if (lk2 % 24 === 8) pave.push([budG, new THREE.Matrix4().compose(lp.clone().add(new THREE.Vector3(Math.cos(la) * 0.012, 0.008, Math.sin(la) * 0.012)), new THREE.Quaternion(), new THREE.Vector3(0.008, 0.012, 0.008))]); } });
+      scene.add(new THREE.Mesh(merge(pave), starM), new THREE.Mesh(merge(leafs), (function () { var m = realSilver(0.06); m.side = THREE.DoubleSide; return m; })()));
       var crownR = []; for (var cr2 = 0; cr2 < 9; cr2++) { var ct = -0.25 + cr2 * 0.0625, cc2 = cAt(ct), sp4 = cc2.c.clone().addScaledVector(cc2.rd, cc2.r * 1.05), ln2 = (cr2 % 2 ? 0.028 : 0.045) * (cc2.r / 0.052), cone2 = new THREE.ConeGeometry(0.0025, ln2, 8); cone2.translate(0, ln2 / 2, 0);
         crownR.push([cone2, new THREE.Matrix4().compose(sp4, new THREE.Quaternion().setFromUnitVectors(UP, cc2.rd), new THREE.Vector3(1, 1, 1))], [new THREE.SphereGeometry(0.003, 10, 8), new THREE.Matrix4().makeTranslation(sp4.x + cc2.rd.x * ln2, sp4.y + cc2.rd.y * ln2, sp4.z + cc2.rd.z * ln2)]); }
       scene.add(new THREE.Mesh(merge(crownR), silverM));
