@@ -2244,6 +2244,28 @@
       var charmG = starG.clone(); charmG.scale(0.4, 0.4, 0.4); var chainG = new THREE.CylinderGeometry(0.0012, 0.0012, 0.06, 4); chainG.translate(0, -0.03, 0);
       var charms = []; byS.forEach(function (side) { for (var ck = 1; ck < 16; ck++) { var k = ck / 16, hp = side[0].clone().lerp(side[1], k).add(new THREE.Vector3(0, -0.32 * 4 * k * (1 - k) - 0.02, 0)), cg = new THREE.Group(); cg.position.copy(hp); scene.add(cg);
         cg.add(new THREE.Mesh(chainG, ringM)); var cm = new THREE.Mesh(charmG, ck % 3 ? starM : gemMs[ck % 2]); cm.position.y = -0.075; cg.add(cm); charms.push({ g: cg, c: cm, ph: ck * 1.3 + side[0].x }); } });
+      var AL = -0.12, AT = DY + 2.0, UP = new THREE.Vector3(0, 1, 0), arc = [], chimes = [];   // A moon archway over the way onto the dock
+      var aAt = function (ac, y) { return dAt(AL, ac, y); };
+      [-1, 1].forEach(function (sd) { var b = aAt(sd * 0.86, DY + 0.02), pts = [];
+        arc.push([new THREE.CylinderGeometry(0.06, 0.075, 0.1, 16), new THREE.Matrix4().makeTranslation(b.x, b.y + 0.05, b.z)], [new THREE.TorusGeometry(0.066, 0.008, 6, 24), new THREE.Matrix4().compose(b.clone().setY(b.y + 0.1), up, new THREE.Vector3(1, 1, 1))]);
+        arc.push([new THREE.CylinderGeometry(0.013, 0.013, AT - b.y - 0.1, 8), new THREE.Matrix4().makeTranslation(b.x, (AT + b.y + 0.1) / 2, b.z)]);
+        [0, Math.PI].forEach(function (ph) { var hp = []; for (var k = 0; k <= 160; k++) { var f = k / 160, an = ph + f * 6.283 * 7, y = b.y + 0.1 + f * (AT - b.y - 0.1); hp.push(new THREE.Vector3(b.x + Math.cos(an) * 0.022, y, b.z + Math.sin(an) * 0.022)); } arc.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 320, 0.01, 6, false), new THREE.Matrix4()]); });
+        arc.push([new THREE.SphereGeometry(0.045, 16, 12), new THREE.Matrix4().makeTranslation(b.x, AT, b.z)], [new THREE.TorusGeometry(0.05, 0.007, 6, 24), new THREE.Matrix4().compose(new THREE.Vector3(b.x, AT - 0.045, b.z), up, new THREE.Vector3(1, 1, 1))]); });
+      var outer = [], inner = []; for (var k = 0; k <= 60; k++) { var an = Math.PI * k / 60; outer.push(aAt(0.86 * Math.cos(an), AT + 0.46 * Math.sin(an))); inner.push(aAt(0.78 * Math.cos(an), AT - 0.06 + 0.38 * Math.sin(an))); }
+      arc.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outer), 120, 0.022, 8, false), new THREE.Matrix4()], [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inner), 120, 0.012, 6, false), new THREE.Matrix4()]);
+      for (var rk = 4; rk < 60; rk += 4) { var o = outer[rk], ii = inner[rk], mid = o.clone().add(ii).multiplyScalar(0.5), dir = o.clone().sub(ii); arc.push([new THREE.CylinderGeometry(0.005, 0.005, dir.length(), 5), new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().normalize()), new THREE.Vector3(1, 1, 1))]);
+        arc.push([new THREE.SphereGeometry(rk % 8 ? 0.008 : 0.013, 8, 6), new THREE.Matrix4().makeTranslation(mid.x, mid.y, mid.z)]); }
+      for (var sk = 2; sk < 60; sk += 3) { var sp2 = outer[sk]; arc.push([new THREE.SphereGeometry(0.009, 8, 6), new THREE.Matrix4().makeTranslation(sp2.x, sp2.y + 0.022, sp2.z)]); }
+      scene.add(new THREE.Mesh(merge(arc), silverM));
+      var cs = new THREE.Shape(), CR = 0.17; for (var ca = 0; ca <= 32; ca++) { var th = 0.35 + ca / 32 * (6.283 - 0.7), x = Math.cos(th) * CR, y = Math.sin(th) * CR; if (ca) cs.lineTo(x, y); else cs.moveTo(x, y); }
+      for (var cb = 32; cb >= 0; cb--) { var th2 = 0.9 + cb / 32 * (6.283 - 1.8); cs.lineTo(0.07 + Math.cos(th2) * CR * 0.82, Math.sin(th2) * CR * 0.82); }
+      var crescentG = new THREE.ExtrudeGeometry(cs, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 }); crescentG.translate(0, 0, -0.01);
+      var mTop = aAt(0, AT + 0.46 + CR + 0.01), crescent = new THREE.Mesh(crescentG, moonM); crescent.matrixAutoUpdate = false; crescent.matrix.makeBasis(Sd.clone().negate(), UP, dU.clone()).setPosition(mTop); scene.add(crescent);
+      var heart = new THREE.Mesh(starG, starM); heart.position.copy(mTop).addScaledVector(Sd, 0.05); heart.scale.setScalar(1.3); scene.add(heart);
+      var mGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintT, color: '#d6e0ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); mGlow.position.copy(heart.position); mGlow.scale.setScalar(0.9); mGlow.renderOrder = 9; scene.add(mGlow);
+      var thread = new THREE.CylinderGeometry(0.0012, 0.0012, 1, 4); thread.translate(0, -0.5, 0);
+      for (var ch = 0; ch < 11; ch++) { var ck = 10 + ch * 4, hp2 = inner[ck], len = 0.18 + 0.22 * Math.sin(ch / 10 * Math.PI) + (ch % 2) * 0.06, cg = new THREE.Group(); cg.position.copy(hp2); scene.add(cg);
+        var th3 = new THREE.Mesh(thread, ringM); th3.scale.y = len; cg.add(th3); var st = new THREE.Mesh(charmG, ch % 3 ? starM : gemMs[ch % 2]); st.position.y = -len - 0.02; cg.add(st); chimes.push({ g: cg, c: st, ph: ch * 0.9 }); }
       var RN = 260, rG = new THREE.BufferGeometry(), refl = []; rG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RN * 3), 3)); rG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(RN * 3), 3));
       for (var rn = 0; rn < RN; rn++) { var sd2 = dr() < 0.5 ? -1 : 1, rp = dAt(0.3 + dr() * (DL - 0.2), sd2 * (DW / 2 + 0.15 + Math.pow(dr(), 1.6) * 1.8), WY + 0.008); refl.push(rp); rG.attributes.position.setXYZ(rn, rp.x, rp.y, rp.z); }
       var rPts = new THREE.Points(rG, new THREE.PointsMaterial({ map: glintT, size: 0.06, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); rPts.frustumCulled = false; rPts.renderOrder = 7; scene.add(rPts);
@@ -2252,6 +2274,7 @@
         crowns.forEach(function (c, i) { c.piv.position.copy(c.m.position); c.piv.rotation.y = t * 0.3 + i; c.moons.forEach(function (m) { var a = t * (1.2 + m[1] * 0.2) + m[1]; m[0].position.set(Math.cos(a) * m[2], 0, Math.sin(a) * m[2]); m[0].rotation.y = t * 2; }); });
         orbs.forEach(function (o) { o.o.position.set(o.p.x + Math.sin(t * 0.3 + o.ph) * 0.15, o.p.y + Math.sin(t * 0.7 + o.ph) * 0.08, o.p.z + Math.cos(t * 0.25 + o.ph) * 0.15); o.h.material.opacity = 0.4 + night * 0.4 + 0.1 * Math.sin(t * 1.3 + o.ph); });
         var rc = rG.attributes.color; for (var ri = 0; ri < RN; ri++) { var rb = (0.15 + 0.85 * Math.pow(Math.max(0, Math.sin(t * (0.8 + (ri % 7) * 0.15) + ri * 2.7)), 6)) * (0.5 + night * 0.7); rc.setXYZ(ri, rb * 0.8, rb * 0.85, rb); } rc.needsUpdate = true;
+        chimes.forEach(function (c) { c.g.rotation.z = Math.sin(t * 1.1 + c.ph) * 0.14; c.g.rotation.x = Math.sin(t * 0.9 + c.ph * 1.6) * 0.1; c.c.rotation.y = t + c.ph; }); heart.rotation.y = t * 0.5; mGlow.material.opacity = 0.7 + night * 0.3 + 0.15 * Math.sin(t * 1.7); mGlow.material.rotation = t * 0.05;
         friezeM.emissiveIntensity = (0.6 + night * 1.0) * (0.85 + 0.15 * Math.sin(t * 0.7));
         charms.forEach(function (c) { c.g.rotation.z = Math.sin(t * 1.3 + c.ph) * 0.18; c.g.rotation.x = Math.sin(t * 1.1 + c.ph * 1.7) * 0.12; c.c.rotation.y = t * 0.8 + c.ph; });
         woodMat.emissiveIntensity = 0.9 + night * 1.4; silverM.emissiveIntensity = 0.5 + night * 0.8; moonM.emissiveIntensity = (0.7 + night * 0.9) * (0.85 + 0.15 * Math.sin(t * 0.8)); ropeMat.emissiveIntensity = 0.6 + night * 0.8; starM.emissiveIntensity = 1 + night * 1.2 + 0.3 * Math.sin(t * 1.5);
