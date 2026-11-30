@@ -2243,11 +2243,25 @@
         var ring = new THREE.Mesh(merge(rgP), ringM); ring.rotation.x = Math.PI / 2; piv.add(ring);
         c.moons = []; for (var mo = 0; mo < 3; mo++) { var mm = new THREE.Mesh(moonG, gemMs[mo]); mm.scale.setScalar(sz * (0.7 + mo * 0.25)); piv.add(mm); c.moons.push([mm, mo * 2.09, 0.075 * sz]); } c.piv = piv; });
       var orbT = lunar(), orbM = new THREE.MeshStandardMaterial({ map: orbT, bumpMap: orbT, bumpScale: 0.002, emissive: new THREE.Color('#aab6dd'), emissiveMap: orbT, emissiveIntensity: 0.5, roughness: 0.9 });
-      var orbs = [0.18, 0.4, 0.62, 0.84].map(function (f, i) { var o = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), orbM);
-        var p = dAt(DL * f, (i % 2 ? 1 : -1) * 0.35, DY + 1.5); o.position.copy(p); scene.add(o);
+      // Little moons
+      var moonBall = function (seed, R) { var g = new THREE.SphereGeometry(R, 128, 96), q = g.attributes.position, cr = rand(seed), cs = [], col = [], v = new THREE.Vector3();
+        for (var c = 0; c < 320; c++) { var u = cr() * 2 - 1, th = cr() * 6.283, sq = Math.sqrt(1 - u * u); cs.push([new THREE.Vector3(sq * Math.cos(th), u, sq * Math.sin(th)), 0.025 + Math.pow(cr(), 6) * 0.35, 0.5 + cr() * 0.6]); }
+        var seas = []; for (var m = 0; m < 6; m++) { var u2 = cr() * 1.4 - 0.7, t2 = cr() * 6.283, s2 = Math.sqrt(1 - u2 * u2); seas.push([new THREE.Vector3(s2 * Math.cos(t2), u2, s2 * Math.sin(t2)), 0.45 + cr() * 0.45]); }
+        for (var i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).normalize(); var dz = 0, ray = 0, sea = 0;
+          cs.forEach(function (c) { var d = Math.acos(Math.min(1, v.dot(c[0]))) / c[1]; if (d < 1.4) dz += c[2] * (d < 1 ? -(1 - d * d) * 0.022 + Math.pow(d, 8) * 0.012 : 0.012 * (1.4 - d) / 0.4); if (c[1] > 0.25 && d < 4) ray += Math.max(0, Math.sin(Math.atan2(v.y - c[0].y, v.x - c[0].x) * 9 + c[2] * 10)) * Math.max(0, 1 - d / 4) * 0.2; });
+          seas.forEach(function (m) { sea = Math.max(sea, 1 - Math.acos(Math.min(1, v.dot(m[0]))) / m[1]); });
+          dz += Math.sin(v.x * 41 + v.y * 23) * Math.sin(v.z * 37 - v.y * 19) * 0.002; q.setXYZ(i, v.x * R * (1 + dz), v.y * R * (1 + dz), v.z * R * (1 + dz));
+          var b = Math.max(0.4, Math.min(1.15, 0.95 + dz * 6 - Math.min(1, Math.max(0, sea) * 1.8) * 0.48 + ray)); col.push(b, b * 0.99, b * 1.02); }
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; };
+      var ballM = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#80838a', roughness: 0.95, emissive: new THREE.Color('#8f9cc8'), emissiveIntensity: 0.05 });
+      var orbs = [0.18, 0.4, 0.62, 0.84].map(function (f, i) { var o = new THREE.Mesh(moonBall(900 + i * 17, 0.06 * (0.85 + (i % 3) * 0.15)), ballM); o.rotation.set(0.4 * i, i, 0.2);
+        var ml = new THREE.Mesh(moonBall(950 + i, 0.012), ballM), mlp = new THREE.Group(); mlp.rotation.set(0.5 + i * 0.3, 0, 0.35); mlp.add(ml); ml.position.x = 0.12;
+        var dustG = new THREE.BufferGeometry(), dp2 = [], drn = rand(970 + i); for (var d = 0; d < 260; d++) { var a = drn() * 6.283, r = 0.085 + drn() * 0.03; dp2.push(Math.cos(a) * r, (drn() - 0.5) * 0.004, Math.sin(a) * r); } dustG.setAttribute('position', new THREE.Float32BufferAttribute(dp2, 3));
+        var dust = new THREE.Points(dustG, new THREE.PointsMaterial({ color: '#dfe5ff', size: 0.004, transparent: true, opacity: 0.55, depthWrite: false })); var dg2 = new THREE.Group(); dg2.rotation.set(0.35 + i * 0.2, 0, -0.25); dg2.add(dust, mlp);
+        var p = dAt(DL * f, (i % 2 ? 1 : -1) * 0.35, DY + 1.5); o.position.copy(p); scene.add(o); scene.add(dg2);
         var h = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#9fb0ff', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.setScalar(0.7); h.renderOrder = 9; o.add(h);
         var gl2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintT, color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gl2.scale.setScalar(0.3); gl2.renderOrder = 9; o.add(gl2);
-        return { o: o, p: p, ph: i * 2.3, h: h, g: gl2 }; });
+        return { o: o, p: p, ph: i * 2.3, h: h, g: gl2, dg: dg2, ml: mlp, dust: dust }; });
       var silverM = realSilver(0.1), moonT = lunar(),
       moonM = new THREE.MeshStandardMaterial({ map: moonT, emissiveMap: moonT, color: '#ffffff', emissive: new THREE.Color('#8f9cc8'), emissiveIntensity: 0.4, roughness: 0.85, bumpMap: moonT, bumpScale: 0.0006 }), inl = [], mns = [], up = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
       var flat = function (geo, p, rot, sc) { return [geo, new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yawD + (rot || 0))), new THREE.Vector3(sc || 1, sc || 1, sc || 1))]; };
@@ -2380,13 +2394,13 @@
       return { update: function (t, night) {
         gapM.color.setRGB(0.35 + night * 0.2, 0.4 + night * 0.2, 0.9 + night * 0.1).multiplyScalar(0.75 + 0.25 * Math.sin(t * 0.9)); glyphM.opacity = (0.8 + night * 0.2) * (0.8 + 0.2 * Math.sin(t * 1.4)); runeT.offset.y = -t * 0.03;
         crowns.forEach(function (c, i) { c.piv.position.copy(c.m.position); c.piv.rotation.y = t * 0.3 + i; c.moons.forEach(function (m) { var a = t * (1.2 + m[1] * 0.2) + m[1]; m[0].position.set(Math.cos(a) * m[2], 0, Math.sin(a) * m[2]); m[0].rotation.y = t * 2; }); });
-        orbs.forEach(function (o) { o.o.position.set(o.p.x + Math.sin(t * 0.3 + o.ph) * 0.15, o.p.y + Math.sin(t * 0.7 + o.ph) * 0.08, o.p.z + Math.cos(t * 0.25 + o.ph) * 0.15); o.h.material.opacity = 0.08 + night * 0.6 + 0.05 * Math.sin(t * 1.3 + o.ph); o.g.material.opacity = 0.15 + night * 0.8; });
+        orbs.forEach(function (o) { o.o.position.set(o.p.x + Math.sin(t * 0.3 + o.ph) * 0.15, o.p.y + Math.sin(t * 0.7 + o.ph) * 0.08, o.p.z + Math.cos(t * 0.25 + o.ph) * 0.15); o.o.rotation.y = t * 0.05 + o.ph; o.dg.position.copy(o.o.position); o.dg.rotation.y = t * 0.12; o.ml.rotation.y = t * 0.6 + o.ph; o.dust.material.opacity = 0.35 + night * 0.4; o.h.material.opacity = 0.08 + night * 0.6 + 0.05 * Math.sin(t * 1.3 + o.ph); o.g.material.opacity = 0.15 + night * 0.8; });
         var rc = rG.attributes.color; for (var ri = 0; ri < RN; ri++) { var rb = (0.15 + 0.85 * Math.pow(Math.max(0, Math.sin(t * (0.8 + (ri % 7) * 0.15) + ri * 2.7)), 6)) * (0.5 + night * 0.7); rc.setXYZ(ri, rb * 0.8, rb * 0.85, rb); } rc.needsUpdate = true;
         chimes.forEach(function (c) { c.g.rotation.z = Math.sin(t * 1.1 + c.ph) * 0.14; c.g.rotation.x = Math.sin(t * 0.9 + c.ph * 1.6) * 0.1; c.c.rotation.y = Math.atan2(dU.x, dU.z) + Math.sin(t * 0.8 + c.ph) * 0.5; }); heart.rotation.y = Math.atan2(dU.x, dU.z) + Math.sin(t * 0.6) * 0.35; mGlow.material.opacity = 0.35 + night * 0.55 + 0.1 * Math.sin(t * 1.7); mGlow.material.rotation = t * 0.05;
         friezeM.emissiveIntensity = (0.6 + night * 1.0) * (0.85 + 0.15 * Math.sin(t * 0.7));
         hornM.emissiveIntensity = moonFaceM.emissiveIntensity = 0.1 + night * 0.7;
         charms.forEach(function (c) { c.g.rotation.z = Math.sin(t * 1.3 + c.ph) * 0.18; c.g.rotation.x = Math.sin(t * 1.1 + c.ph * 1.7) * 0.12; c.c.rotation.y = Math.atan2(dU.x, dU.z) + Math.PI / 2 + Math.sin(t * 0.7 + c.ph) * 0.6; });
-        woodMat.emissiveIntensity = 0.9 + night * 1.4; silverM.emissiveIntensity = 0.05 + night * 0.3; moonM.emissiveIntensity = (0.25 + night * 0.7) * (0.85 + 0.15 * Math.sin(t * 0.8)); ropeMat.emissiveIntensity = 0.6 + night * 0.8; starM.emissiveIntensity = 0.25 + night * 0.9 + 0.08 * Math.sin(t * 1.5); orbM.emissiveIntensity = 0.35 + night * 0.7;
+        woodMat.emissiveIntensity = 0.9 + night * 1.4; silverM.emissiveIntensity = 0.05 + night * 0.3; moonM.emissiveIntensity = (0.25 + night * 0.7) * (0.85 + 0.15 * Math.sin(t * 0.8)); ropeMat.emissiveIntensity = 0.6 + night * 0.8; starM.emissiveIntensity = 0.25 + night * 0.9 + 0.08 * Math.sin(t * 1.5); ballM.emissiveIntensity = 0.04 + night * 0.6;
         crowns.forEach(function (c) { c.m.rotation.y = Math.atan2(dU.x, dU.z) + Math.sin(t * 0.5 + c.ph) * 0.5; c.m.position.y = c.y + Math.sin(t * 1.1 + c.ph) * 0.012; c.gl.position.y = c.m.position.y; var tw = 0.75 + 0.25 * Math.sin(t * 2.3 + c.ph) + 0.4 * Math.pow(Math.max(0, Math.sin(t * 0.7 + c.ph * 3)), 12); c.gl.scale.setScalar(c.s * tw); c.gl.material.opacity = 0.2 + night * 0.8; c.gl.material.rotation = t * 0.1 + c.ph; });
         pool.forEach(function (pm, i) { pm.material.opacity = (0.18 + night * 0.35) * (0.8 + 0.2 * Math.sin(t * 0.8 + i)); });
         var pp = dG.attributes.position, pc = dG.attributes.color;
