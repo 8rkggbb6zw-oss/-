@@ -2106,7 +2106,7 @@
             'totalEmissiveRadiance += mix(vec3(0.05, 0.85, 1.0), vec3(0.6, 0.2, 1.0), smoothstep(-0.4, 0.4, vFP.x)) * spot * back * wave * 2.2;\n' +
             'float ff = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); float fi2 = fract(ff * 1.2 + uTime * 0.05 + uSeed);\n' +
             'totalEmissiveRadiance += mix(vec3(0.5, 0.15, 0.9), vec3(0.1, 0.75, 0.75), 0.5 - 0.5 * cos(fi2 * 6.2832)) * pow(ff, 2.2) * 0.5;')
-          .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float fz2 = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.5); gl_FragColor = vec4( outgoingLight, 0.06 + 0.62 * fz2 + spot * 0.18 + wart * 0.06 );'); };   // Clear in the middle, misty at the edges
+          .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float fz2 = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.5); gl_FragColor = vec4( outgoingLight, 0.17 + 0.62 * fz2 + spot * 0.18 + wart * 0.06 );'); };   // Clear in the middle, misty at the edges
       var fg = new THREE.Group(), body = new THREE.Group(); fg.add(body);
       var skinM = new THREE.Mesh(frogSkinG, fm); skinM.renderOrder = 8; body.add(skinM);
       var skinDepth = new THREE.Mesh(frogSkinG, new THREE.MeshBasicMaterial({ colorWrite: false })); skinDepth.renderOrder = 7.5; body.add(skinDepth);   // Only the outer skin shows, not the joints inside it
