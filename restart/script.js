@@ -1483,6 +1483,9 @@
       var gemM = new THREE.MeshPhysicalMaterial({ color: '#ffd6f2', emissive: new THREE.Color('#ff7fd4'), emissiveIntensity: 0.9, roughness: 0.05, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.9, flatShading: true });
       var hullOut = new THREE.Mesh(hullGeo(0, true), outM), hullIn = new THREE.Mesh(hullGeo(0.018, false), inM);
       hullOut.castShadow = hullOut.receiveShadow = hullIn.receiveShadow = true; g.add(hullOut, hullIn);
+      var lidP = [], lidI = []; for (var li = 0; li <= 120; li++) { var lu = -1 + li / 60, lp = new THREE.Vector3(); for (var lk = 0; lk <= 200; lk++) { var hp = hullPt(lu, lk / 200, 0.01); if (hp.y <= 0.045) lp = hp; } lidP.push(lp.x, 0.045, lp.z, lp.x, 0.045, -lp.z); if (li) lidI.push(li * 2 - 2, li * 2 - 1, li * 2, li * 2 - 1, li * 2 + 1, li * 2); }
+      var lidG = new THREE.BufferGeometry(); lidG.setAttribute('position', new THREE.Float32BufferAttribute(lidP, 3)); lidG.setIndex(lidI);
+      var lid = new THREE.Mesh(lidG, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); lid.renderOrder = 4; g.add(lid);   // Keeps the water out
       var wood = [], pearl = [], tube = function (arr, pts, rad, segs, col) { arr.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs || 48, rad, 8, false), new THREE.Matrix4(), col || [1, 1, 1]]); };
       [-1, 1].forEach(function (sd) {
         var gw = [], iw = []; for (var i = 0; i <= 48; i++) { var u = -0.985 + 1.97 * i / 48, p = hullPt(u, 1, 0), pi = hullPt(u, 1, 0.03); gw.push(new THREE.Vector3(p.x, p.y + 0.006, sd * (p.z + 0.006))); iw.push(new THREE.Vector3(pi.x, pi.y - 0.012, sd * pi.z)); }
