@@ -2237,15 +2237,15 @@
       var h = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ffc95a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); h.renderOrder = 8; h.position.y = 0.05; h.scale.set(0.3, 0.3, 1); f.f.add(h); lilyHalo.push(h);
       for (var k = 0; k < PL; k++) polS.push({ f: f.f, off: polR(), sp: 0.05 + polR() * 0.05, a: polR() * 6.28, sw: 0.5 + polR(), warm: polR() }); });
     var polG = new THREE.BufferGeometry(); polG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, polS.length) * 3), 3)); polG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(Math.max(1, polS.length) * 3), 3));
-    var pollen = new THREE.Points(polG, new THREE.PointsMaterial({ map: lampGlowTex, size: 0.05, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pollen.frustumCulled = false; pollen.renderOrder = 8; scene.add(pollen);
+    var pollen = new THREE.Points(polG, new THREE.PointsMaterial({ map: frogSparkT, size: 0.04, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pollen.frustumCulled = false; pollen.renderOrder = 8; scene.add(pollen);
     var lilyPollen = { update: function (t, night) {
       var pp = polG.attributes.position, pc = polG.attributes.color, glow = 0.75 + 0.25 * Math.sin(t * 0.9);
       crownMat.emissive.setRGB(1, 0.62, 0.18); crownMat.emissiveIntensity = (1.3 + night * 0.8) * glow;
       lilyHalo.forEach(function (h, i) { h.material.opacity = (0.35 + night * 0.35) * (0.8 + 0.2 * Math.sin(t * 0.9 + i)); });
-      polS.forEach(function (q, i) { var k = (t * q.sp + q.off) % 1, sc = q.f.scale.x, a = q.a + k * 2.2 + Math.sin(t * 0.7 + i) * 0.3, rr = (0.015 + k * 0.09) * sc, y = (0.04 + k * 0.32) * sc;
+      polS.forEach(function (q, i) { var k = (t * q.sp + q.off) % 1, sc = q.f.scale.x, a = q.a + k * 0.8 + Math.sin(t * 0.37 + i * 1.3) * 0.5, rr = (0.015 + k * 0.08 + 0.01 * Math.sin(t * 0.9 + i)) * sc, y = (0.04 + k * 0.32) * sc;
         pp.setXYZ(i, q.f.position.x + Math.cos(a) * rr + Math.sin(t * 0.5 + q.sw * 3) * k * 0.03, q.f.position.y + y, q.f.position.z + Math.sin(a) * rr);
-        var b = Math.min(1, k * 8) * Math.pow(1 - k, 1.5) * (0.55 + 0.45 * Math.sin(t * 4 * q.sw + i)) * (1.5 + night * 0.6);
-        pc.setXYZ(i, b, b * (0.72 + q.warm * 0.18), b * (0.25 + q.warm * 0.2)); });
+        var b = Math.min(1, k * 8) * Math.pow(1 - k, 1.5) * (0.25 + 0.35 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.9 * q.sw + i), 3) + 1.2 * Math.pow(Math.max(0, Math.sin(t * 0.8 + i * 2.3) * Math.sin(t * 2.6 * q.sw + i)), 6)) * (1.3 + night * 0.6);
+        pc.setXYZ(i, b, b * (0.88 + q.warm * 0.08), b * (0.62 + q.warm * 0.15)); });
       pp.needsUpdate = true; pc.needsUpdate = true;
     } };
 
