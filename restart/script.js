@@ -1248,6 +1248,18 @@
       var capG = new THREE.CylinderGeometry(0.1, 0.105, 0.02, 16); dParts.push([capG, new THREE.Matrix4().makeTranslation(base.x, top, base.z), [0.75, 0.75, 0.9]]);   // the sawn end, greyed
       if (tall) pileTops.push(new THREE.Vector3(base.x, top - 0.18, base.z)); postTops.push(new THREE.Vector3(base.x, top + 0.01, base.z));
     }); });
+    var friezeT = [0, 1].map(function (glow) { var t = paint(512, 64, function (g, w, h) { var fr = rand(606);   // A celestial frieze along both sides
+      g.fillStyle = glow ? '#000' : '#1a2048'; g.fillRect(0, 0, w, h); var ink = glow ? '#cfd9ff' : '#dfe4f2'; g.strokeStyle = ink; g.fillStyle = ink; g.lineCap = 'round';
+      [[5, 2.4], [10, 1], [h - 5, 2.4], [h - 10, 1]].forEach(function (l) { g.lineWidth = l[1]; g.beginPath(); g.moveTo(0, l[0]); g.lineTo(w, l[0]); g.stroke(); });
+      for (var d = 0; d < w; d += 16) { g.beginPath(); g.arc(d + 8, 5, 1.6, 0, 6.29); g.arc(d + 8, h - 5, 1.6, 0, 6.29); g.fill(); }
+      g.lineWidth = 1.6; for (var k = 0; k < 4; k++) { var cx = k * 128 + 64, cy = h / 2;
+        g.beginPath(); g.arc(cx - 34, cy, 9, 0.3, 4.6); g.stroke(); g.beginPath(); g.arc(cx - 46, cy + 4, 5, 3.6, 6.9); g.stroke(); g.beginPath(); g.arc(cx + 34, cy, 9, 3.4, 7.8, true); g.stroke(); g.beginPath(); g.arc(cx + 46, cy + 4, 5, 2.5, 5.9, true); g.stroke();
+        if (k % 2) { g.beginPath(); g.arc(cx, cy, 11, 0.6, 5.7); g.arc(cx + 5, cy, 9, 5.3, 1, true); g.fill(); } else { g.beginPath(); for (var a = 0; a < 10; a++) { var rr = a % 2 ? 4.5 : 12, an = a / 10 * 6.283 - 1.571; if (a) g.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); else g.moveTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } g.closePath(); g.fill(); }
+        g.beginPath(); g.arc(cx - 20, cy - 2, 2.4, 0, 6.29); g.fill(); g.beginPath(); g.arc(cx + 20, cy - 2, 3, 0, 6.29); g.stroke(); g.beginPath(); g.ellipse(cx + 20, cy - 2, 6, 1.8, -0.3, 0, 6.29); g.stroke();
+        for (var sp = 0; sp < 6; sp++) { g.globalAlpha = 0.8; g.fillRect(k * 128 + fr() * 128, 14 + fr() * (h - 28), 1.2, 1.2); } g.globalAlpha = 1; }
+    }, true); t.wrapS = THREE.RepeatWrapping; t.repeat.set((DL + 0.4) / 0.55, 1); return t; });
+    var friezeM = new THREE.MeshStandardMaterial({ map: friezeT[0], emissive: new THREE.Color('#8ea6ff'), emissiveMap: friezeT[1], emissiveIntensity: 0.7, metalness: 0.4, roughness: 0.45 });
+    var frieze = [-1, 1].map(function (sd) { var fb = new THREE.Mesh(new THREE.BoxGeometry(DL + 0.4, 0.075, 0.014), friezeM); fb.position.copy(dAt(DL / 2 - 0.15, sd * (DW / 2 + 0.02), DY - 0.012)); fb.rotation.y = yawD; scene.add(fb); return fb; });
     var dockMesh = new THREE.Mesh(merge(dParts, true), woodMat), metalMesh = new THREE.Mesh(merge(dMetal, true), metalMat);
     dockMesh.castShadow = dockMesh.receiveShadow = metalMesh.castShadow = true; scene.add(dockMesh); scene.add(metalMesh);
     // Rope: twisted hemp slung between the tall posts and wrapped round them
@@ -1269,14 +1281,14 @@
     // Dock Lamps
     var lr = rand(515), lamps = [];
     var ironTex = paint(512, 512, function (g, w) {                       // cast iron in satin black paint: brushed on by hand, faintly uneven, worn smooth where hands have touched it
-      g.fillStyle = '#1d1d21'; g.fillRect(0, 0, w, w);
-      for (var i = 0; i < 260; i++) { var y = lr() * w; g.strokeStyle = 'rgba(' + (lr() < 0.5 ? '0,0,0' : '70,70,80') + ',' + (0.05 + lr() * 0.07) + ')'; g.lineWidth = 2 + lr() * 5; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (lr() - 0.5) * 8, w * 0.7, y + (lr() - 0.5) * 8, w, y + (lr() - 0.5) * 6); g.stroke(); }   // brush strokes
+      g.fillStyle = '#1a2048'; g.fillRect(0, 0, w, w);
+      for (var i = 0; i < 260; i++) { var y = lr() * w; g.strokeStyle = 'rgba(' + (lr() < 0.5 ? '5,6,20' : '70,85,160') + ',' + (0.05 + lr() * 0.07) + ')'; g.lineWidth = 2 + lr() * 5; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (lr() - 0.5) * 8, w * 0.7, y + (lr() - 0.5) * 8, w, y + (lr() - 0.5) * 6); g.stroke(); }   // brush strokes
       for (var p2 = 0; p2 < 3000; p2++) { g.fillStyle = 'rgba(' + (lr() < 0.5 ? '0,0,0' : '120,120,130') + ',' + (0.04 + lr() * 0.06) + ')'; g.fillRect(lr() * w, lr() * w, 1, 1); }   // the grain of the casting under the paint
       for (var s2 = 0; s2 < 40; s2++) { var x = lr() * w, y2 = lr() * w, rad = 8 + lr() * 30, gr = g.createRadialGradient(x, y2, 0, x, y2, rad); gr.addColorStop(0, 'rgba(110,110,125,.08)'); gr.addColorStop(1, 'rgba(110,110,125,0)'); g.fillStyle = gr; g.fillRect(x - rad, y2 - rad, rad * 2, rad * 2); }   // polished a little by touch
     }, true);
-    ironTex.wrapS = ironTex.wrapT = THREE.RepeatWrapping;
+    ironTex.wrapS = ironTex.wrapT = THREE.RepeatWrapping; ironTex.image.getContext('2d').fillStyle = '#fff'; for (var st0 = 0; st0 < 500; st0++) { var c0 = ironTex.image.getContext('2d'); c0.globalAlpha = 0.3 + lr() * 0.7; c0.fillRect(lr() * 512, lr() * 512, 1 + (lr() < 0.1), 1 + (lr() < 0.1)); } ironTex.image.getContext('2d').globalAlpha = 1; ironTex.needsUpdate = true;
     var ironMat = new THREE.MeshStandardMaterial({ map: ironTex, bumpMap: ironTex, bumpScale: 0.004, metalness: 0.3, roughness: 0.5, color: '#ffffff', vertexColors: true });   // satin black paint over iron
-    var brassMat = new THREE.MeshStandardMaterial({ color: '#c9a25a', metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide });
+    var brassMat = new THREE.MeshStandardMaterial({ color: '#dfe4f2', metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide });
     var glassTex = paint(128, 256, function (g, w, h) {                  // old glass: faintly wavy, a little frosted at the edges, with a few bubbles
       g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, w, h);
       for (var i = 0; i < 12; i++) { g.strokeStyle = 'rgba(255,255,255,' + (0.04 + lr() * 0.05) + ')'; g.lineWidth = 2 + lr() * 4; g.beginPath(); var y = lr() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + 6, w * 0.7, y - 6, w, y + 3); g.stroke(); }
@@ -1285,8 +1297,8 @@
       var soot = g.createLinearGradient(0, 0, 0, h * 0.4); soot.addColorStop(0, 'rgba(40,30,35,.55)'); soot.addColorStop(1, 'rgba(40,30,35,0)'); g.fillStyle = soot; g.fillRect(0, 0, w, h * 0.4);   // a smoky haze at the top
       for (var dr = 0; dr < 6; dr++) { g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; var dx = lr() * w; g.beginPath(); g.moveTo(dx, h * 0.5); g.lineTo(dx + (lr() - 0.5) * 3, h * (0.7 + lr() * 0.3)); g.stroke(); }   // dried drips of rain
     }, true);
-    var glassMat = new THREE.MeshStandardMaterial({ map: glassTex, color: '#fff2e6', transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false, emissive: new THREE.Color('#ffb98a'), emissiveIntensity: 0.25 });
-    var crystalMat2 = new THREE.MeshStandardMaterial({ color: '#e7a3ff', emissive: new THREE.Color('#b44dff'), emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.92, flatShading: true });
+    var glassMat = new THREE.MeshStandardMaterial({ map: glassTex, color: '#eef2ff', transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false, emissive: new THREE.Color('#9fb6ff'), emissiveIntensity: 0.25 });
+    var crystalMat2 = new THREE.MeshStandardMaterial({ color: '#dfe8ff', emissive: new THREE.Color('#7d9bff'), emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.92, flatShading: true });
     var lampGlowTex = (function () { var S = 64, d = new Uint8Array(S * S * 4); for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) { var q = Math.hypot((x + 0.5) / S - 0.5, (y + 0.5) / S - 0.5) * 2, k = (y * S + x) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.pow(Math.max(0, 1 - q), 2.2) * 255; } var t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
     function lathe(pts, segs) { return new THREE.LatheGeometry(pts.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), segs || 24); }
     var webMat = new THREE.MeshBasicMaterial({ color: '#e8e4f2', transparent: true, opacity: 0.45 });
@@ -1384,7 +1396,7 @@
         else { g.arc(x, y, r * 0.7, 3.4, 6.0); g.moveTo(x, y - r * 0.3); g.lineTo(x, y + r); }
         g.stroke(); }
     }, false);
-    var runeMat = new THREE.MeshStandardMaterial({ color: '#c9a25a', metalness: 0.9, roughness: 0.3, emissive: new THREE.Color('#ff8fe0'), emissiveMap: runeTex, emissiveIntensity: 0.8 });
+    var runeMat = new THREE.MeshStandardMaterial({ color: '#dfe4f2', metalness: 0.9, roughness: 0.3, emissive: new THREE.Color('#8fa8ff'), emissiveMap: runeTex, emissiveIntensity: 0.8 });
     var vineMat = new THREE.MeshStandardMaterial({ color: '#4a3a2a', roughness: 0.9 }), leafMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6, vertexColors: true });
     function ivyFor(seed) {                                                // a little ivy climbing the post, rooted in a tuft of moss
       var ir = rand(seed), vine = [], leaves = [], pts = [], turns = 1.6 + ir() * 0.8, top = 0.75 + ir() * 0.35, ph = ir() * 6.28;
@@ -1409,14 +1421,14 @@
       var rb = new THREE.Mesh(lampParts.runes, runeMat); lamp.add(rb);
       var ivy = ivyFor(600 + n * 7), vm = new THREE.Mesh(ivy.vine, vineMat), lm = new THREE.Mesh(ivy.leaves, leafMat); vm.castShadow = lm.castShadow = true; lamp.add(vm, lm);
       var core = new THREE.Mesh(crystalG, crystalMat2); core.position.y = lampParts.lantern; lamp.add(core);   // a crystal floating in the lantern, its light the colour of dawn
-      var inner = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ff9ce6', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); inner.scale.set(0.32, 0.32, 1); inner.position.y = lampParts.lantern; lamp.add(inner);
-      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#e7a6ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.set(1.4, 1.4, 1); halo.position.y = lampParts.lantern; lamp.add(halo);
-      var pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ map: lampGlowTex, color: '#ffc6ee', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.012; lamp.add(pool);   // light pooling on the boards
+      var inner = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#a9c0ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); inner.scale.set(0.32, 0.32, 1); inner.position.y = lampParts.lantern; lamp.add(inner);
+      var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#9fb2ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.set(1.4, 1.4, 1); halo.position.y = lampParts.lantern; lamp.add(halo);
+      var pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ map: lampGlowTex, color: '#b8c8ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.012; lamp.add(pool);   // light pooling on the boards
       var WISP = 24, wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WISP * 3), 3));   // wisps of light spiralling round the crystal inside the glass
-      var wisps = new THREE.Points(wg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#ffc2f2', size: 0.03, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); wisps.frustumCulled = false; lamp.add(wisps);
+      var wisps = new THREE.Points(wg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#cbd8ff', size: 0.03, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); wisps.frustumCulled = false; lamp.add(wisps);
       var MOTE = 14, mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOTE * 3), 3));
-      var motes = new THREE.Points(mg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#ffd9a8', size: 0.05, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); motes.frustumCulled = false; lamp.add(motes);   // fireflies drifting round it
-      var light = new THREE.PointLight('#ffb8e8', 0, 6, 2); light.position.set(0, lampParts.lantern, L[1] * -0.9); lamp.add(light);
+      var motes = new THREE.Points(mg, new THREE.PointsMaterial({ map: lampGlowTex, color: '#dfe8ff', size: 0.05, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); motes.frustumCulled = false; lamp.add(motes);   // fireflies drifting round it
+      var light = new THREE.PointLight('#b8c8ff', 0, 6, 2); light.position.set(0, lampParts.lantern, L[1] * -0.9); lamp.add(light);
       lamps.push({ wisps: wisps, core: core, inner: inner, halo: halo, pool: pool, motes: motes, light: light, ph: lr() * 6.28, mph: Array.from({ length: MOTE }, function () { return [lr() * 6.28, 0.15 + lr() * 0.35, lr() * 6.28, 0.3 + lr() * 0.6]; }) });
     });
     function updateLamps(t) {
@@ -2240,6 +2252,7 @@
         crowns.forEach(function (c, i) { c.piv.position.copy(c.m.position); c.piv.rotation.y = t * 0.3 + i; c.moons.forEach(function (m) { var a = t * (1.2 + m[1] * 0.2) + m[1]; m[0].position.set(Math.cos(a) * m[2], 0, Math.sin(a) * m[2]); m[0].rotation.y = t * 2; }); });
         orbs.forEach(function (o) { o.o.position.set(o.p.x + Math.sin(t * 0.3 + o.ph) * 0.15, o.p.y + Math.sin(t * 0.7 + o.ph) * 0.08, o.p.z + Math.cos(t * 0.25 + o.ph) * 0.15); o.h.material.opacity = 0.4 + night * 0.4 + 0.1 * Math.sin(t * 1.3 + o.ph); });
         var rc = rG.attributes.color; for (var ri = 0; ri < RN; ri++) { var rb = (0.15 + 0.85 * Math.pow(Math.max(0, Math.sin(t * (0.8 + (ri % 7) * 0.15) + ri * 2.7)), 6)) * (0.5 + night * 0.7); rc.setXYZ(ri, rb * 0.8, rb * 0.85, rb); } rc.needsUpdate = true;
+        friezeM.emissiveIntensity = (0.6 + night * 1.0) * (0.85 + 0.15 * Math.sin(t * 0.7));
         charms.forEach(function (c) { c.g.rotation.z = Math.sin(t * 1.3 + c.ph) * 0.18; c.g.rotation.x = Math.sin(t * 1.1 + c.ph * 1.7) * 0.12; c.c.rotation.y = t * 0.8 + c.ph; });
         woodMat.emissiveIntensity = 0.9 + night * 1.4; silverM.emissiveIntensity = 0.5 + night * 0.8; moonM.emissiveIntensity = (0.7 + night * 0.9) * (0.85 + 0.15 * Math.sin(t * 0.8)); ropeMat.emissiveIntensity = 0.6 + night * 0.8; starM.emissiveIntensity = 1 + night * 1.2 + 0.3 * Math.sin(t * 1.5);
         crowns.forEach(function (c) { c.m.rotation.y = t * 0.4 + c.ph; c.m.position.y = c.y + Math.sin(t * 1.1 + c.ph) * 0.012; c.gl.position.y = c.m.position.y; var tw = 0.75 + 0.25 * Math.sin(t * 2.3 + c.ph) + 0.4 * Math.pow(Math.max(0, Math.sin(t * 0.7 + c.ph * 3)), 12); c.gl.scale.setScalar(c.s * tw); c.gl.material.opacity = 0.6 + night * 0.4; c.gl.material.rotation = t * 0.1 + c.ph; });
