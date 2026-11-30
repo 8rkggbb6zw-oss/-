@@ -2228,9 +2228,26 @@
     var flowers = [];
     pads.forEach(function (p, i) {
       if (p.s < 0.2) return;
-      if (i % 5 === 1) { var fl = lily(r() < 0.35); fl.scale.setScalar(0.9 + r() * 0.35); scene.add(fl); flowers.push({ f: fl, pad: p }); }
+      if (i % 5 === 1) { var fl = lily(r() < 0.35); fl.scale.setScalar(0.9 + r() * 0.35); scene.add(fl); flowers.push({ f: fl, pad: p, lily: true }); }
       else if (i % 9 === 4) { var bd = bud(); bd.scale.setScalar(0.9 + r() * 0.3); scene.add(bd); flowers.push({ f: bd, pad: p }); }
     });
+    // Glowing pollen
+    var lilyHalo = [], PL = 22, polS = [], polR = rand(512);
+    flowers.forEach(function (f, fi) { if (!f.lily) return;
+      var h = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: '#ffc95a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); h.renderOrder = 8; h.position.y = 0.05; h.scale.set(0.3, 0.3, 1); f.f.add(h); lilyHalo.push(h);
+      for (var k = 0; k < PL; k++) polS.push({ f: f.f, off: polR(), sp: 0.05 + polR() * 0.05, a: polR() * 6.28, sw: 0.5 + polR(), warm: polR() }); });
+    var polG = new THREE.BufferGeometry(); polG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, polS.length) * 3), 3)); polG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(Math.max(1, polS.length) * 3), 3));
+    var pollen = new THREE.Points(polG, new THREE.PointsMaterial({ map: lampGlowTex, size: 0.05, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pollen.frustumCulled = false; pollen.renderOrder = 8; scene.add(pollen);
+    var lilyPollen = { update: function (t, night) {
+      var pp = polG.attributes.position, pc = polG.attributes.color, glow = 0.75 + 0.25 * Math.sin(t * 0.9);
+      crownMat.emissive.setRGB(1, 0.62, 0.18); crownMat.emissiveIntensity = (1.3 + night * 0.8) * glow;
+      lilyHalo.forEach(function (h, i) { h.material.opacity = (0.35 + night * 0.35) * (0.8 + 0.2 * Math.sin(t * 0.9 + i)); });
+      polS.forEach(function (q, i) { var k = (t * q.sp + q.off) % 1, sc = q.f.scale.x, a = q.a + k * 2.2 + Math.sin(t * 0.7 + i) * 0.3, rr = (0.015 + k * 0.09) * sc, y = (0.04 + k * 0.32) * sc;
+        pp.setXYZ(i, q.f.position.x + Math.cos(a) * rr + Math.sin(t * 0.5 + q.sw * 3) * k * 0.03, q.f.position.y + y, q.f.position.z + Math.sin(a) * rr);
+        var b = Math.min(1, k * 8) * Math.pow(1 - k, 1.5) * (0.55 + 0.45 * Math.sin(t * 4 * q.sw + i)) * (1.5 + night * 0.6);
+        pc.setXYZ(i, b, b * (0.72 + q.warm * 0.18), b * (0.25 + q.warm * 0.2)); });
+      pp.needsUpdate = true; pc.needsUpdate = true;
+    } };
 
     // Fish
     var KOI = [
@@ -2723,7 +2740,7 @@
         waterMat.uniforms.uSun.value.copy(sun.position).normalize();
         updateLamps(t);
         var bgr = scene.background, nR2 = 1 - Math.min(1, (bgr.r * 0.3 + bgr.g * 0.5 + bgr.b * 0.2) * 1.8); rockGlow.value = 1 + 1.5 * nR2; updateRocks(t, nR2);
-        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK); cattailSap.update(t, nightK); wireMat.emissiveIntensity = (0.9 + nightK * 1.1) * (0.85 + 0.15 * Math.sin(t * 1.3));
+        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK); cattailSap.update(t, nightK); lilyPollen.update(t, nightK); wireMat.emissiveIntensity = (0.9 + nightK * 1.1) * (0.85 + 0.15 * Math.sin(t * 1.3));
         pads.forEach(function (p, i) {
           var bob = Math.sin(t * 0.8 + p.ph) * 0.006;
           E4.set(Math.sin(t * 0.9 + p.ph) * 0.02, p.yaw + Math.sin(t * 0.15 + p.ph) * 0.15, Math.cos(t * 0.7 + p.ph) * 0.02); Q4.setFromEuler(E4);
