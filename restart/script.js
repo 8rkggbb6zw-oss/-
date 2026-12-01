@@ -1209,7 +1209,7 @@
       '  float dd = ph * 1.6 - 0.3 - fract(vUv.y * 2.0), lx = abs(fract(vUv.x * 5.0) - 0.5);\n' +
       '  totalEmissiveRadiance += vec3(0.75, 0.82, 1.0) * on * step(0.0, dd) * exp(-dd * 14.0) * smoothstep(0.035 + dd * 0.05, 0.0, lx) * 2.5;'); };
     var metalMat = new THREE.MeshStandardMaterial({ color: '#d8dbe8', metalness: 0.85, roughness: 0.3, vertexColors: true });
-    var dParts = [], dMetal = [], postTops = [], dQ = new THREE.Quaternion(), dE = new THREE.Euler(), dS = new THREE.Vector3();
+    var dParts = [], dMetal = [], nailPos = [], postTops = [], dQ = new THREE.Quaternion(), dE = new THREE.Euler(), dS = new THREE.Vector3();
     function dMat(pos, yawOff, rx, rz, s) { dE.set(rx || 0, yawD + (yawOff || 0), rz || 0); dQ.setFromEuler(dE); dS.set(s ? s[0] : 1, s ? s[1] : 1, s ? s[2] : 1); return new THREE.Matrix4().compose(pos, dQ, dS); }
     function boxUV(w, h, d, su, sv) { var g = new THREE.BoxGeometry(w, h, d, 1, 1, 3), uv = g.attributes.uv, ou = r(), ov = r(); for (var i = 0; i < uv.count; i++) uv.setXY(i, ou + uv.getX(i) * su, ov + uv.getY(i) * sv); return g; }
     var tints = [[0.9, 0.9, 1], [0.8, 0.8, 0.95], [0.86, 0.8, 1], [0.95, 0.95, 1]];
@@ -1223,7 +1223,7 @@
       var c = al + bw / 2, end = (r() - 0.5) * 0.03;
       dParts.push([bg, dMat(dAt(c, end, DY + (r() - 0.5) * 0.005), (r() - 0.5) * 0.012, 0, (r() - 0.5) * 0.02), [t[0] * sh, t[1] * sh, t[2] * sh]]);
       [-0.72, 0, 0.72].forEach(function (ac) { [-0.035, 0.035].forEach(function (o) {   // two nails into each beam
-        var rust = r() < 0.4; dMetal.push([nailHead, dMat(dAt(c + o, ac + end, DY + 0.021)), rust ? [0.8, 0.8, 0.9] : [1, 1, 1]]);
+        r(); nailPos.push(dAt(c + o, ac + end, DY + 0.0205));
       }); });
       al += bw + 0.008 + r() * 0.008;
     }
@@ -2308,6 +2308,7 @@
         [0, Math.PI].forEach(function (ph) { var rw = []; for (var q = 0; q <= 720; q++) { var a = q / 720 * 6.283, tw = a * 70 + ph, rr = R + 0.0295 + Math.cos(tw) * 0.0011; rw.push(c.clone().addScaledVector(dU, Math.cos(a) * rr).addScaledVector(Sd, Math.sin(a) * rr).setY(c.y - 0.0004 + Math.sin(tw) * 0.0007)); } anq.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rw, true), 1440, 0.0008, 5, true), new THREE.Matrix4()]); });
         for (var st = 0; st < 8; st++) { var sa = st / 8 * 6.283 + 0.39, sp = c.clone().addScaledVector(dU, Math.cos(sa) * (R + 0.045)).addScaledVector(Sd, Math.sin(sa) * (R + 0.045)); if (st % 2) { setG.push([moonG, new THREE.Matrix4().compose(sp.clone().setY(sp.y - 0.0024), new THREE.Quaternion(), new THREE.Vector3(0.4, 0.4, 0.4))]); anq.push([new THREE.TorusGeometry(0.0046, 0.0007, 5, 20), new THREE.Matrix4().compose(sp.clone().setY(sp.y - 0.0008), up, new THREE.Vector3(1, 1, 1))]); }
           else fstar.push([starG, new THREE.Matrix4().compose(sp.clone().setY(sp.y - 0.0008), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yawD + sa)), new THREE.Vector3(0.22, 0.22, 0.12))]); } });
+      nailPos.forEach(function (np, ni) { fstar.push([starG, new THREE.Matrix4().compose(np, new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yawD + ni * 0.7)), new THREE.Vector3(0.13, 0.13, 0.07))]); });
       [-0.55, 0.55].forEach(function (ac) {
         for (var sl = 0.2; sl < DL; sl += 0.45) fstar.push([starG, new THREE.Matrix4().compose(dAt(sl, ac, DY + 0.022), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yawD + 0.4)), new THREE.Vector3(0.26, 0.26, 0.12))]); });
       scene.add(new THREE.Mesh(merge(anq), finialM), new THREE.Mesh(merge(setG), gemMs[2]), new THREE.Mesh(merge(fstar), starM));
