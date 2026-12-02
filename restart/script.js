@@ -2304,6 +2304,27 @@
       } };
     })();
 
+    // Glowing stones
+    var lakeStones = (function () { var sr = rand(4242), P = [], N = [], C = [], G = [], H = [], D2 = [], I = [], LP = [], halos = [], cols = [[0.35, 0.95, 0.9], [0.62, 0.45, 1], [0.4, 0.6, 1], [1, 0.5, 0.8], [0.55, 0.9, 1]];
+      var nz = function (x, y, z, s) { return Math.sin(x * 3.1 * s + s) * Math.sin(y * 2.7 * s + 1.3) * Math.sin(z * 3.3 * s + 2.1) + 0.5 * Math.sin(x * 7.3 * s + y * 5.1) * Math.sin(z * 6.7 * s + 0.7); };
+      for (var k = 0; k < 90; k++) { var t = 0.08 + Math.sqrt(sr()) * 0.82, a = sr() * 6.283, pp = polar(t, a), gx = pp[0], gz = pp[1], gy = groundHeight(gx, gz, FARM), dep = WY - gy; if (dep < 0.08) continue;
+        var sc = 0.05 + Math.pow(sr(), 2.2) * 0.2, fl = 0.45 + sr() * 0.3, gc = cols[Math.floor(sr() * cols.length)], ph = sr() * 6.283, rot = sr() * 6.283, seed = 1 + sr() * 3, vein = 2.5 + sr() * 3, tint = 0.1 + sr() * 0.16, el = 1 + sr() * 0.5, rock = [[0.95, 0.92, 0.88], [0.8, 0.82, 0.9], [1, 0.9, 0.78], [0.85, 0.88, 0.85]][Math.floor(sr() * 4)];
+        var g = new THREE.SphereGeometry(1, 56, 36), q = g.attributes.position, v = new THREE.Vector3(), base = P.length / 3; g.index.array.forEach(function (ix) { I.push(ix + base); });
+        for (var i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); var d = 1 + 0.09 * Math.sin(v.x * 2.1 + seed) * Math.sin(v.z * 1.7 + seed * 2) + 0.05 * Math.sin(v.y * 3.3 + v.x * 2.4 + seed * 3) + 0.01 * Math.sin(v.x * 9 + v.y * 7 + seed) * Math.sin(v.z * 8 + seed);
+          var lx = v.x * d * sc * el, ly = v.y * d * sc * fl, lz = v.z * d * sc, cr = Math.cos(rot), sn = Math.sin(rot);
+          P.push(gx + lx * cr - lz * sn, gy + ly + sc * fl * 0.35, gz + lx * sn + lz * cr);
+          var shade = tint * (0.8 + 0.35 * Math.max(0, v.y)); C.push(shade * rock[0], shade * rock[1], shade * rock[2]); G.push(gc[0], gc[1], gc[2]); H.push(ph); D2.push(dep); LP.push(v.x * el + seed * 3.1, v.y * fl + seed * 1.7, v.z + seed * 2.3); }
+        var hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: new THREE.Color(gc[0], gc[1], gc[2]), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+        hl.position.set(gx, gy + 0.02, gz); hl.scale.setScalar(sc * 4 + dep * 0.12); hl.renderOrder = 7; scene.add(hl); halos.push([hl, ph]); }
+      var sg = new THREE.BufferGeometry(); sg.setIndex(I); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); sg.setAttribute('aGlow', new THREE.Float32BufferAttribute(G, 3)); sg.setAttribute('aPh', new THREE.Float32BufferAttribute(H, 1)); sg.setAttribute('aDep', new THREE.Float32BufferAttribute(D2, 1)); sg.setAttribute('aL', new THREE.Float32BufferAttribute(LP, 3)); sg.computeVertexNormals();
+      var uK = { value: 1 }, sm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMap: rEnvC, envMapIntensity: 0.25 });
+      sm.onBeforeCompile = function (sh) { sh.uniforms.uTime = grassTime; sh.uniforms.uK = uK;
+        sh.vertexShader = 'attribute vec3 aGlow; attribute float aPh; attribute float aDep; attribute vec3 aL; varying vec3 vGlow; varying float vPh; varying float vDep; varying vec3 vL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = aGlow; vPh = aPh; vDep = aDep; vL = aL;');
+        sh.fragmentShader = 'uniform float uTime; uniform float uK; varying vec3 vGlow; varying float vPh; varying float vDep; varying vec3 vL;\nfloat h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float gr = n3(vL * 3.0) * 0.6 + n3(vL * 9.0) * 0.3 + n3(vL * 27.0) * 0.1; diffuseColor.rgb *= 0.6 + 0.8 * gr; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), step(0.86, n3(vL * 55.0)) * 0.5); diffuseColor.rgb *= 1.0 - step(0.84, n3(vL * 41.0 + 7.0)) * 0.6;').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float wk = 1.0 - exp(-vDep * 1.5); gl_FragColor = vec4( mix(outgoingLight - totalEmissiveRadiance, vec3(0.01, 0.04, 0.045), wk * 0.92) + totalEmissiveRadiance * (1.0 + wk * 1.2), 1.0 );').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rg = 1.0 - abs(n3(vL * 2.2) * 2.0 - 1.0), rg2 = 1.0 - abs(n3(vL * 5.0 + 3.0) * 2.0 - 1.0), vein = smoothstep(0.9, 0.98, rg) + smoothstep(0.94, 0.99, rg2) * 0.6, fleck = step(0.93, n3(vL * 70.0)) * 0.7; totalEmissiveRadiance += vGlow * (vein + fleck) * uK * (0.75 + 0.25 * sin(uTime * 0.9 + vPh + vL.x * 2.0));'); };
+      var stoneMesh = new THREE.Mesh(sg, sm); stoneMesh.renderOrder = 6; scene.add(stoneMesh);
+      return { update: function (t, night) { uK.value = 1.8 + night * 2.2; halos.forEach(function (h) { h[0].material.opacity = (0.22 + night * 0.45) * (0.75 + 0.25 * Math.sin(t * 0.9 + h[1])); }); } };
+    })();
+
     // Water lilies
     function petalTex(tip, base) {
       return paint(128, 256, function (g, w, h) {
@@ -2911,7 +2932,7 @@
       update: function (t, dt) {
         waterMat.uniforms.uSun.value.copy(sun.position).normalize();
         var bgr = scene.background, nR2 = 1 - Math.min(1, (bgr.r * 0.3 + bgr.g * 0.5 + bgr.b * 0.2) * 1.8); rockGlow.value = 1 + 1.5 * nR2; updateRocks(t, nR2);
-        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK); dockMagic.update(t, nightK); cattailSap.update(t, nightK); lilyPollen.update(t, nightK); wireMat.emissiveIntensity = (0.9 + nightK * 1.1) * (0.85 + 0.15 * Math.sin(t * 1.3));
+        var bgc = scene.background, nightK = 1 - Math.min(1, (bgc.r * 0.3 + bgc.g * 0.5 + bgc.b * 0.2) * 1.8); boat.update(t, nightK); lakeStones.update(t, nightK); dockMagic.update(t, nightK); cattailSap.update(t, nightK); lilyPollen.update(t, nightK); wireMat.emissiveIntensity = (0.9 + nightK * 1.1) * (0.85 + 0.15 * Math.sin(t * 1.3));
         pads.forEach(function (p, i) {
           var bob = Math.sin(t * 0.8 + p.ph) * 0.006;
           E4.set(Math.sin(t * 0.9 + p.ph) * 0.02, p.yaw + Math.sin(t * 0.15 + p.ph) * 0.15, Math.cos(t * 0.7 + p.ph) * 0.02); Q4.setFromEuler(E4);
