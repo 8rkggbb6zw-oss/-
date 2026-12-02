@@ -3157,14 +3157,11 @@
         dc.stroke(); dh.stroke();
       }
       kn.forEach(function (q) { blob(dc, q[0], q[1], q[2] * 2.5, '20,10,24', 0.35); for (var k = 3; k > 0; k--) { dc.fillStyle = k % 2 ? 'rgba(22,12,28,.3)' : 'rgba(46,28,60,.3)'; dc.beginPath(); dc.ellipse(q[0], q[1], q[2] * k / 3, q[2] * k / 1.6, 0, 0, 6.29); dc.fill(); } dh.fillStyle = '#c0c0c0'; dh.beginPath(); dh.ellipse(q[0], q[1], q[2], q[2] * 2, 0, 0, 6.29); dh.fill(); });
-      for (var k = 0; k < 120; k++) { var e = r() < 0.5 ? x0 + r() * 7 : x0 + w - r() * 7, y = r() * 1024; if (y < 860 && r() < 0.6) continue; var ww = 2 + r() * 8, hh = 4 + r() * 30; dc.fillStyle = r() < 0.5 ? 'rgba(112,96,80,.7)' : 'rgba(84,70,62,.6)'; dc.fillRect(e - ww / 2, y, ww, hh); dh.fillStyle = 'rgba(60,60,60,.5)'; dh.fillRect(e - ww / 2, y, ww, hh); }
-      for (var k = 0; k < 14; k++) { var x = x0 + r() * w, y = 900 + r() * 124; blob(dc, x, y, 6 + r() * 16, '100,86,70', 0.5); }
-      for (var k = 0; k < 10; k++) { dc.strokeStyle = 'rgba(150,130,120,.35)'; dc.lineWidth = 0.8; dc.beginPath(); var x = x0 + r() * w, y = 300 + r() * 600; dc.moveTo(x, y); dc.lineTo(x + (r() - 0.5) * 30, y + (r() - 0.5) * 12); dc.stroke(); }
       dc.restore(); dh.restore(); px += w;
       if (p < 4) { dc.fillStyle = 'rgba(6,2,10,.95)'; dc.fillRect(px - 2.5, 0, 5, 1024); dc.fillStyle = 'rgba(120,96,140,.25)'; dc.fillRect(px + 2.5, 0, 2, 1024); dh.fillStyle = '#101010'; dh.fillRect(px - 3.5, 0, 7, 1024); dh.fillStyle = '#707070'; dh.fillRect(px - 6, 0, 2.5, 1024); dh.fillRect(px + 3.5, 0, 2.5, 1024); }
     });
-    var gd = dc.createLinearGradient(0, 760, 0, 1024); gd.addColorStop(0, 'rgba(20,14,10,0)'); gd.addColorStop(1, 'rgba(20,14,10,.55)'); dc.fillStyle = gd; dc.fillRect(0, 760, 512, 264);
-    blob(dc, 412, 575, 70, '130,104,150', 0.22); blob(dc, 412, 575, 30, '150,124,110', 0.2);
+    var gd = dc.createLinearGradient(0, 760, 0, 1024); gd.addColorStop(0, 'rgba(20,14,10,0)'); gd.addColorStop(1, 'rgba(20,14,10,.3)'); dc.fillStyle = gd; dc.fillRect(0, 760, 512, 264);
+    blob(dc, 412, 575, 70, '110,84,130', 0.15);
     var irC = cv(256, 256), iq = irC.getContext('2d'); iq.fillStyle = '#3a3836'; iq.fillRect(0, 0, 256, 256);
     for (var k = 0; k < 160; k++) blob(iq, r() * 256, r() * 256, 3 + r() * 16, r() < 0.2 ? '120,64,34' : r() < 0.6 ? '20,18,18' : '90,88,84', 0.35); grain(iq, 256, 256, 30);
     grain(dc, 512, 1024, 12); grain(dh, 512, 1024, 26);
@@ -3550,10 +3547,20 @@
     var ds = archPath(new THREE.Shape(), 0, 1.16, 2.28); var pe = new THREE.Path(); pe.absarc(0, 1.78, 0.12, 0, Math.PI * 2, true); ds.holes.push(pe);
     var dgeo = ext(ds, 0.07, 0.006, 32), duv = dgeo.attributes.uv; for (var i = 0; i < duv.count; i++) duv.setXY(i, duv.getX(i) / 1.2 + 0.5, duv.getY(i) / 2.3);
     add(door, dgeo, doorM, 0, 0, -0.24);
-    add(door, new THREE.CircleGeometry(0.12, 24), roomMs[0], 0, 1.78, -0.22, 0, 0, 0, true);
-    add(door, new THREE.CircleGeometry(0.12, 24), glassM, 0, 1.78, -0.19, 0, 0, 0, true).renderOrder = 3;
-    add(door, new THREE.TorusGeometry(0.125, 0.018, 10, 40), oldAgM, 0, 1.78, -0.16);
-    add(door, new THREE.BoxGeometry(0.012, 0.24, 0.012), drIronM, 0, 1.78, -0.18); add(door, new THREE.BoxGeometry(0.24, 0.012, 0.012), drIronM, 0, 1.78, -0.18);
+    var fo = new THREE.Shape(); fo.moveTo(0.6, 0); fo.lineTo(0.6, 1.7); fo.absarc(0, 1.7, 0.6, 0, Math.PI, false); fo.lineTo(-0.6, 0); fo.lineTo(-0.52, 0); fo.lineTo(-0.52, 1.7); fo.absarc(0, 1.7, 0.52, Math.PI, 0, true); fo.lineTo(0.52, 0); fo.lineTo(0.6, 0);
+    var fg = ext(fo, 0.17, 0.008, 40); mUV(fg, 1 / 0.4, 1 / 1.6, r(), r()); add(door, fg, timberM, 0, 0, -0.175);
+    var fo2 = new THREE.Shape(); fo2.moveTo(0.53, 0); fo2.lineTo(0.53, 1.7); fo2.absarc(0, 1.7, 0.53, 0, Math.PI, false); fo2.lineTo(-0.53, 0); fo2.lineTo(-0.5, 0); fo2.lineTo(-0.5, 1.7); fo2.absarc(0, 1.7, 0.5, Math.PI, 0, true); fo2.lineTo(0.5, 0); fo2.lineTo(0.53, 0);
+    var fg2 = ext(fo2, 0.03, 0.004, 40); mUV(fg2, 1 / 0.4, 1 / 1.6, r(), r()); add(door, fg2, timberM, 0, 0, -0.17);
+    var revM = doorM.clone(); revM.side = THREE.DoubleSide; add(door, new THREE.CylinderGeometry(0.12, 0.12, 0.07, 32, 1, true), revM, 0, 1.78, -0.205, Math.PI / 2, 0, 0, true);
+    add(door, new THREE.CircleGeometry(0.12, 32), roomMs[0], 0, 1.78, -0.236, 0, 0, 0, true);
+    add(door, new THREE.CircleGeometry(0.12, 32), new THREE.MeshBasicMaterial({ color: '#1c1626', transparent: true, opacity: 0.45, depthWrite: false }), 0, 1.78, -0.21, 0, 0, 0, true).renderOrder = 2;
+    add(door, new THREE.CircleGeometry(0.12, 32), clearM, 0, 1.78, -0.2, 0, 0, 0, true).renderOrder = 3;
+    var bz = new THREE.Shape(); bz.absarc(0, 0, 0.16, 0, Math.PI * 2, false); var bzh = new THREE.Path(); bzh.absarc(0, 0, 0.12, 0, Math.PI * 2, true); bz.holes.push(bzh);
+    var bzg = ext(bz, 0.01, 0.004, 48); bzg.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 3; }); add(door, bzg, drIronM, 0, 1.78, -0.172);
+    add(door, new THREE.TorusGeometry(0.121, 0.006, 8, 48), oldAgM, 0, 1.78, -0.158);
+    var bn = new THREE.InstancedMesh(new THREE.SphereGeometry(0.009, 8, 6), drIronM, 8), bo = new THREE.Object3D(); for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2 + 0.39; bo.position.set(Math.cos(a) * 0.14, 1.78 + Math.sin(a) * 0.14, -0.158); bo.updateMatrix(); bn.setMatrixAt(k, bo.matrix); } door.add(bn);
+    [0, Math.PI / 2].forEach(function (a) { add(door, new THREE.CylinderGeometry(0.007, 0.007, 0.24, 8), drIronM, 0, 1.78, -0.19, 0, 0, a); });
+    add(door, new THREE.SphereGeometry(0.014, 10, 8), drIronM, 0, 1.78, -0.19);
     var strap = new THREE.Shape(); strap.moveTo(-0.58, -0.036); strap.lineTo(0.2, -0.024); strap.quadraticCurveTo(0.27, -0.06, 0.33, -0.03); strap.lineTo(0.42, 0); strap.lineTo(0.33, 0.03); strap.quadraticCurveTo(0.27, 0.06, 0.2, 0.024); strap.lineTo(-0.58, 0.036); strap.lineTo(-0.58, -0.036);
     var rivG = new THREE.SphereGeometry(0.011, 8, 6), rivets = new THREE.InstancedMesh(rivG, drIronM, 40), rd = new THREE.Object3D(), rn = 0;
     [0.38, 1.42].forEach(function (y) { var sgeo = ext(strap, 0.01, 0.004); sgeo.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 3; }); add(door, sgeo, drIronM, 0, y, -0.165); add(door, ext(crescent(0.05), 0.008, 0.003), oldAgM, 0.27, y, -0.15, 0, 0, Math.PI); for (var k = 0; k < 7; k++) { rd.position.set(-0.52 + k * 0.12, y, -0.15); rd.updateMatrix(); rivets.setMatrixAt(rn++, rd.matrix); } });
