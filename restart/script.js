@@ -3140,19 +3140,6 @@
       return T(c);
     }
 
-    var sgC = cv(256, 256), sg = sgC.getContext('2d');
-    sg.fillStyle = '#16121e'; sg.fillRect(0, 0, 256, 256);
-    var SGC = ['#3b2a8a', '#6a3fb0', '#2a5aa8', '#8a4ac0', '#24407e', '#5a2f9a', '#3d6ab8', '#7a3aa8'];
-    for (var k = 0; k < 16; k++) { sg.fillStyle = SGC[k % 8]; sg.beginPath(); sg.moveTo(128, 128); sg.arc(128, 128, 124, k / 16 * 6.283, (k + 1) / 16 * 6.283); sg.fill(); }
-    sg.fillStyle = '#1e2a6a'; sg.beginPath(); sg.arc(128, 128, 70, 0, 6.29); sg.fill();
-    sg.fillStyle = '#f3d68a'; sg.beginPath(); for (var k = 0; k < 16; k++) { var a = k / 16 * 6.283 - 1.571, rr2 = k % 2 ? 26 : 66; sg.lineTo(128 + Math.cos(a) * rr2, 128 + Math.sin(a) * rr2); } sg.fill();
-    sg.fillStyle = '#eef0ff'; sg.beginPath(); sg.arc(128, 128, 20, 0, 6.29); sg.fill();
-    for (var i = 0; i < 40; i++) blob(sg, r() * 256, r() * 256, 10 + r() * 30, '255,255,255', 0.08);
-    sg.strokeStyle = '#0c0a10'; sg.lineWidth = 4;
-    for (var k = 0; k < 16; k++) { var a = k / 16 * 6.283; sg.beginPath(); sg.moveTo(128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70); sg.lineTo(128 + Math.cos(a) * 124, 128 + Math.sin(a) * 124); sg.stroke(); }
-    [20, 70, 100, 124].forEach(function (rr2) { sg.beginPath(); sg.arc(128, 128, rr2, 0, 6.29); sg.stroke(); });
-    sg.beginPath(); for (var k = 0; k <= 16; k++) { var a = k / 16 * 6.283 - 1.571, rr2 = k % 2 ? 26 : 66; sg.lineTo(128 + Math.cos(a) * rr2, 128 + Math.sin(a) * rr2); } sg.stroke();
-
     var fgC = cv(256, 256), fq = fgC.getContext('2d');
     fq.fillStyle = '#76727e'; fq.fillRect(0, 0, 256, 256);
     for (var i = 0; i < 50; i++) blob(fq, r() * 256, r() * 256, 10 + r() * 50, r() < 0.5 ? '170,166,180' : '50,48,60', 0.15);
@@ -3189,7 +3176,7 @@
       clayM = std({ color: '#7a4c40', roughness: 0.85 }), sootM = new THREE.MeshBasicMaterial({ color: '#08070a' }),
       glassM = std({ map: T(glC), transparent: true, metalness: 0.7, roughness: 0.06, envMap: env, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide }),
       roomMs = [roomTex(11), roomTex(29), roomTex(47)].map(function (t) { return new THREE.MeshBasicMaterial({ map: t }); }),
-      stainM = new THREE.MeshBasicMaterial({ map: T(sgC) }), leafM = std({ color: '#2c4a36', roughness: 0.6, side: THREE.DoubleSide }), stemM = std({ color: '#3a3024', roughness: 0.9 });
+      clearM = std({ color: '#b4c4dc', transparent: true, opacity: 0.2, metalness: 0.85, roughness: 0.03, envMap: env, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }), leafM = std({ color: '#2c4a36', roughness: 0.6, side: THREE.DoubleSide });
     timberM.normalScale.set(0.8, 0.8); slateM.normalScale.set(0.6, 0.6);
     var timberHM = timberM.clone(); timberHM.map = timberM.map.clone(); timberHM.normalMap = timberM.normalMap.clone(); [timberHM.map, timberHM.normalMap].forEach(function (t) { t.rotation = Math.PI / 2; t.needsUpdate = true; });
     var gutM = std({ color: '#9aa0b0', metalness: 0.9, roughness: 0.38, envMap: env, side: THREE.DoubleSide });
@@ -3293,15 +3280,17 @@
     windowAt(back, -0.8, 0.9, 1, 1.2, { sh: 1 }); windowAt(back, 2.3, 1.1, 0.8, 1, {});
     windowAt(right, -1, 0.9, 1, 1.2, { sh: 1, box: 1 }); windowAt(left, -1.5, 0.95, 0.8, 1.1, {});
 
-    var stains = [];
-    function roundWin(par, x, y, z, ry, rad, dz) {
-      dz = dz || 0;
+    function roundWin(par, x, y, z, ry, rad, bend) {
       var o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; par.add(o);
-      var ring = new THREE.LatheGeometry([new THREE.Vector2(rad - 0.02, -0.25), new THREE.Vector2(rad - 0.02, 0.03), new THREE.Vector2(rad + 0.02, 0.07), new THREE.Vector2(rad + 0.12, 0.07), new THREE.Vector2(rad + 0.15, 0.03), new THREE.Vector2(rad + 0.15, -0.25)], 48).rotateX(Math.PI / 2);
-      add(o, ring, timberM, 0, 0, 0);
-      var sm = add(o, new THREE.CircleGeometry(rad, 48), stainM, 0, 0, -0.05 + dz, 0, 0, 0, true); stains.push(sm);
-      add(o, new THREE.CircleGeometry(rad, 48), glassM, 0, 0, -0.03 + dz, 0, 0, 0, true).renderOrder = 3;
-      for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2; add(o, new THREE.SphereGeometry(0.018, 8, 6), silverM, Math.cos(a) * (rad + 0.075), Math.sin(a) * (rad + 0.075), 0.075); }
+      var s0 = new THREE.Shape(), ho = new THREE.Path(); s0.absarc(0, 0, rad + 0.13, 0, Math.PI * 2, false); ho.absarc(0, 0, rad, 0, Math.PI * 2, true); s0.holes.push(ho);
+      var geo = ext(s0, bend ? 0.13 : 0.32, 0.012, 48), z0 = bend ? TR : 0; mUV(geo, 1 / 0.4, 1 / 1.6, r(), r()); geo.translate(0, 0, bend ? -0.05 : -0.25);
+      if (bend) { var p = geo.attributes.position; for (var i = 0; i < p.count; i++) { var th = p.getX(i) / TR, rr = TR + p.getZ(i); p.setXYZ(i, Math.sin(th) * rr, p.getY(i), Math.cos(th) * rr); } geo.computeVertexNormals(); }
+      add(o, geo, timberM, 0, 0, 0);
+      var gz = bend ? z0 + 0.006 : -0.12;
+      add(o, new THREE.CircleGeometry(rad, 48), roomMs[Math.floor(r() * 3)], 0, 0, gz, 0, 0, 0, true);
+      add(o, new THREE.CircleGeometry(rad, 48), clearM, 0, 0, gz + 0.012, 0, 0, 0, true).renderOrder = 3;
+      add(o, new THREE.TorusGeometry(rad - 0.012, 0.026, 8, 48), timberM, 0, 0, gz + 0.02);
+      [0, Math.PI / 2].forEach(function (rz) { var b = rbox(0.045, rad * 2 - 0.02, 0.045, 0.008); mUV(b, 1 / 0.4, 1 / 1.6, r(), r()); add(o, b, timberM, 0, 0, gz + 0.022, 0, 0, rz); });
     }
     roundWin(right, 0, WH + 1.25, 0, 0, 0.42);
 
@@ -3313,8 +3302,7 @@
     add(tw, tpl, stoneM, 0, (F + YB) / 2 + 0.01, 0);
     [0.05, WH - 0.09, 4.9, TH - 0.12].forEach(function (y) { var hb = y < 0.1 || y > TH - 0.2 ? 0.09 : 0.075; add(tw, new THREE.LatheGeometry([new THREE.Vector2(TR - 0.02, -hb), new THREE.Vector2(TR + 0.045, -hb), new THREE.Vector2(TR + 0.06, -hb + 0.02), new THREE.Vector2(TR + 0.06, hb - 0.02), new THREE.Vector2(TR + 0.045, hb), new THREE.Vector2(TR - 0.02, hb)], 96), timberM, 0, F + y, 0); });
     var TWIN = [[1.55, -0.55, 0.38], [4.05, -1.6, 0.34], [5.75, -0.2, 0.3], [2.7, -2.4, 0.3]];
-    function nearWin(a, y, pad) { return TWIN.some(function (w2) { var da = Math.atan2(Math.sin(a - w2[1]), Math.cos(a - w2[1])); return Math.hypot(da * TR, y - F - w2[0]) < w2[2] + pad; }); }
-    TWIN.forEach(function (w2) { var a = w2[1]; roundWin(tw, Math.sin(a) * TR, F + w2[0], Math.cos(a) * TR, a, w2[2], 0.065); });
+    TWIN.forEach(function (w2) { var a = w2[1]; roundWin(tw, 0, F + w2[0], 0, a, w2[2], true); });
 
     // Witch-hat roof
     var HH = 4.6, HB = new THREE.Vector2(-0.55, 0.75).normalize();
@@ -3470,24 +3458,6 @@
     g.add(bulbs); bgeo.setAttribute('color', new THREE.Float32BufferAttribute(bcs, 3));
     var bulbGlow = new THREE.Points(bgeo, new THREE.PointsMaterial({ size: 0.32, map: glowT, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 })); g.add(bulbGlow);
 
-    var lfS = new THREE.Shape(); lfS.moveTo(0, 0); lfS.bezierCurveTo(0.05, 0.02, 0.06, 0.07, 0, 0.1); lfS.bezierCurveTo(-0.06, 0.07, -0.05, 0.02, 0, 0);
-    var ivy = new THREE.InstancedMesh(new THREE.ShapeGeometry(lfS, 5), new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide }), 2600), ivf = new THREE.InstancedMesh(new THREE.ShapeGeometry(starShape(0.03, 0.012, 5)), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }), 120), iv = 0, ifl = 0, ivC = new THREE.Color();
-    [[-0.25, -0.5, 4.4], [-0.1, 0.3, 3.0], [-1.2, 0.6, 3.6], [-1.45, -0.3, 2.4], [-2.0, -0.4, 2.8], [-0.85, 0.35, 2.0], [-2.7, 0.3, 3.2], [-0.6, -0.2, 1.4]].forEach(function (st) {
-      var pts = [];
-      for (var k = 0; k <= 14; k++) { var f = k / 14, a = st[0] + st[1] * f + Math.sin(f * 9 + st[0]) * 0.08, y = F - 0.05 + f * st[2]; pts.push(new THREE.Vector3(Math.sin(a) * (TR + 0.025), y, Math.cos(a) * (TR + 0.025))); }
-      var cur = new THREE.CatmullRomCurve3(pts); add(tw, new THREE.TubeGeometry(cur, 60, 0.014, 5), stemM, 0, 0, 0, 0, 0, 0, true);
-      var N2 = Math.floor(st[2] * 85);
-      for (var k = 0; k < N2 && iv < 2600; k++) {
-        var f = k / N2, p = cur.getPointAt(f), out = new THREE.Vector3(p.x, 0, p.z).normalize(), sz = 1.6 - f * 0.7 + r() * 0.4;
-        for (var s = 0; s < 3 && iv < 2600; s++) {
-          var a = Math.atan2(p.x, p.z) + (s - 1) * (0.04 + r() * 0.07) + (r() - 0.5) * 0.05, y = p.y + (r() - 0.5) * 0.08; if (nearWin(a, y, 0.12)) continue; rd.position.set(Math.sin(a) * (TR + 0.03 + r() * 0.02), y, Math.cos(a) * (TR + 0.03 + r() * 0.02));
-          rd.rotation.set(0, 0, 0); rd.lookAt(rd.position.x + out.x, y + 0.6 + (r() - 0.5) * 0.8, rd.position.z + out.z); rd.rotateZ((s - 1) * (0.6 + r() * 0.8) + (r() - 0.5) * 0.6); rd.rotateX(-0.25); rd.scale.setScalar(sz); rd.updateMatrix(); ivy.setMatrixAt(iv, rd.matrix);
-          ivC.setHSL(0.34 + r() * 0.08, 0.45 + r() * 0.2, 0.025 + r() * 0.03); if (r() < 0.12) ivC.setHSL(0.55, 0.35, 0.035); ivy.setColorAt(iv++, ivC);
-        }
-        if (r() < 0.16 && ifl < 120) { rd.position.copy(p).addScaledVector(out, 0.07); rd.rotation.set(0, 0, 0); rd.lookAt(p.x + out.x * 2, p.y, p.z + out.z * 2); rd.scale.setScalar(0.8 + r() * 0.6); rd.updateMatrix(); ivf.setMatrixAt(ifl, rd.matrix); ivf.setColorAt(ifl++, ivC.setHSL(0.6 + r() * 0.12, 0.6, 0.82)); if (r() < 0.4) glowSprite(tw, rd.position.x, rd.position.y, rd.position.z, 0.16, '#b9c4ff', 0.28); }
-      }
-    });
-    ivy.count = iv; ivf.count = ifl; rd.scale.setScalar(1); ivy.castShadow = true; tw.add(ivy); tw.add(ivf);
 
     var flags = new THREE.InstancedMesh(mUV(rbox(1, 0.07, 1, 0.025, 0.008, 3), 1, 1), flagM, 40), fl = 0, fd = new THREE.Object3D();
     for (var k = 0; k < 16 && fl < 40; k++) { var f = k * 0.48, cx = DC + Math.sin(f * 0.5) * 0.4, cz = SZ + 0.3 + f; for (var s = -1; s <= 1; s += 2) { if (fl >= 40 || (k % 3 === 2 && s > 0)) continue; var px = cx + s * (0.28 + r() * 0.08) + (k % 3 === 2 ? 0.3 : 0), pz = cz + (r() - 0.5) * 0.1; fd.position.set(px, groundHeight(HX + px, HZ + pz, FARM) + 0.012, pz); fd.rotation.set((r() - 0.5) * 0.04, r() * 0.6, (r() - 0.5) * 0.04); fd.scale.set(0.42 + r() * 0.18, 1, 0.36 + r() * 0.12); fd.updateMatrix(); flags.setMatrixAt(fl++, fd.matrix); } }
@@ -3510,7 +3480,6 @@
       update: function (t, dt) {
         var bg = scene.background, nk = 1 - Math.min(1, (bg.r * 0.3 + bg.g * 0.5 + bg.b * 0.2) * 1.8), fl2 = 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
         roomMs.forEach(function (m) { m.color.setScalar((0.55 + nk * 0.9) * fl2); });
-        stainM.color.setScalar(0.55 + nk * 0.9);
         lamp.intensity = nk * 1.8 * fl2;
         glows.forEach(function (gw) { gw[0].material.opacity = gw[1] * (0.45 + nk * 0.9) * (0.8 + 0.2 * Math.sin(t * 1.7 + gw[2])); });
         flames.forEach(function (f) { var k = 0.85 + 0.15 * Math.sin(t * 2.3 + f[3]) * Math.sin(t * 5.1 + f[3]); f[0].scale.setScalar(k); f[0].position.y = 0.18 + Math.sin(t * 1.4 + f[3]) * 0.012; f[1].position.y = f[2].position.y = f[0].position.y; });
