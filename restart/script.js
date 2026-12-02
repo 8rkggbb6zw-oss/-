@@ -3083,30 +3083,34 @@
     for (var i = 0; i < 70; i++) { var x = r() * 256, y = r() * 512, s = 2 + r() * 9; pq.fillStyle = 'rgba(28,30,52,.9)'; pq.beginPath(); pq.ellipse(x, y, s * 0.5, s, (r() - 0.5) * 0.4, 0, 6.29); pq.fill(); }
     grain(pq, 256, 512, 12);
 
-    var stC = cv(1024, 1024), stH = cv(1024, 1024), sc = stC.getContext('2d'), sq = stH.getContext('2d'), PAL = [[118, 114, 128], [104, 100, 112], [128, 122, 130], [92, 88, 100], [134, 128, 138], [112, 104, 100], [98, 96, 108], [122, 118, 110], [84, 82, 92]];
-    sc.fillStyle = '#6a655e'; sc.fillRect(0, 0, 1024, 1024); sq.fillStyle = '#2a2a2a'; sq.fillRect(0, 0, 1024, 1024);
-    for (var i = 0; i < 9000; i++) { var x = r() * 1024, y = r() * 1024, v = r(); sc.fillStyle = v < 0.5 ? 'rgba(40,36,34,.5)' : 'rgba(150,144,134,.45)'; sc.fillRect(x, y, 1 + r() * 2, 1 + r() * 2); sq.fillStyle = v < 0.5 ? 'rgba(0,0,0,.5)' : 'rgba(90,90,90,.5)'; sq.fillRect(x, y, 2, 2); }
+    var stC = cv(1024, 1024), stH = cv(1024, 1024), sc = stC.getContext('2d'), sq = stH.getContext('2d'), PAL = [[124, 120, 114], [108, 104, 100], [138, 132, 122], [96, 92, 90], [118, 112, 104], [130, 124, 116], [88, 86, 84], [112, 108, 110], [140, 128, 112], [102, 98, 92]];
+    sc.fillStyle = '#4a453e'; sc.fillRect(0, 0, 1024, 1024); sq.fillStyle = '#1a1a1a'; sq.fillRect(0, 0, 1024, 1024);
+    for (var i = 0; i < 9000; i++) { var x = r() * 1024, y = r() * 1024, v = r(); sc.fillStyle = v < 0.5 ? 'rgba(24,22,20,.55)' : 'rgba(120,112,100,.45)'; sc.fillRect(x, y, 1 + r() * 2, 1 + r() * 2); sq.fillStyle = v < 0.5 ? 'rgba(0,0,0,.5)' : 'rgba(90,90,90,.5)'; sq.fillRect(x, y, 2, 2); }
     for (var row = 0; row < 9; row++) {
       var ws = [], tot = 0; while (tot < 1024) { var ww = 80 + r() * 200; ws.push(ww); tot += ww; } var x0 = r() * 200, rh = 1024 / 9, cy0 = row * rh + rh / 2;
       ws.forEach(function (ww) {
         var sw = ww * 1024 / tot, cx = x0 + sw / 2, cy = cy0 + (r() - 0.5) * 12, hw = sw / 2 - 3 - r() * 4, hh = rh / 2 - 3 - r() * 4, pts = [], c0 = PAL[Math.floor(r() * PAL.length)], lich = r() < 0.3, nP = 7 + Math.floor(r() * 4), ph0 = r() * 6;
-        var cu = function () { return 3 + r() * 13; }, c1 = cu(), c2 = cu(), c3 = cu(), c4 = cu();
+        var cu = function () { return 2 + r() * 6; }, c1 = cu(), c2 = cu(), c3 = cu(), c4 = cu();
         pts = [[-hw + c1, -hh], [(r() - 0.5) * hw * 0.8, -hh + r() * 4], [hw - c2, -hh], [hw, -hh + c2], [hw - r() * 4, (r() - 0.5) * hh * 0.6], [hw, hh - c3], [hw - c3, hh], [(r() - 0.5) * hw * 0.8, hh - r() * 4], [-hw + c4, hh], [-hw, hh - c4], [-hw + r() * 4, (r() - 0.5) * hh * 0.6], [-hw, -hh + c1]].map(function (q) { return [q[0] + (r() - 0.5) * 3, q[1] + (r() - 0.5) * 3]; });
         x0 += sw;
         wrap(1024, 1024, cx, cy, Math.max(hw, hh) + 4, function (px, py) {
           function path(c) { c.beginPath(); pts.forEach(function (p, k) { if (k) c.lineTo(px + p[0], py + p[1]); else c.moveTo(px + p[0], py + p[1]); }); c.closePath(); }
+          sc.save(); sc.translate(1.5, 4); path(sc); sc.fillStyle = 'rgba(8,6,4,.6)'; sc.fill(); sc.restore();
           path(sc); sc.fillStyle = 'rgb(' + c0.join(',') + ')'; sc.fill();
           sc.save(); path(sc); sc.clip();
           for (var k = 0; k < 26; k++) { var d = r() < 0.5 ? -1 : 1, t = 14 + r() * 22; blob(sc, px + (r() - 0.5) * hw * 2, py + (r() - 0.5) * hh * 2, 4 + r() * (k < 6 ? 50 : 16), (c0[0] + d * t) + ',' + (c0[1] + d * t) + ',' + (c0[2] + d * t * 0.9), 0.35); }
-          for (var k = 0; k < 260; k++) { var v = r(); sc.fillStyle = v < 0.45 ? 'rgba(30,28,34,.55)' : v < 0.9 ? 'rgba(200,196,204,.4)' : 'rgba(240,236,226,.7)'; sc.fillRect(px + (r() - 0.5) * hw * 2, py + (r() - 0.5) * hh * 2, 1 + r() * 1.5, 1 + r() * 1.5); }
+          for (var k = 0; k < 420; k++) { var v = r(); sc.fillStyle = v < 0.5 ? 'rgba(30,28,26,.35)' : v < 0.95 ? 'rgba(190,184,174,.22)' : 'rgba(230,226,216,.4)'; sc.fillRect(px + (r() - 0.5) * hw * 2, py + (r() - 0.5) * hh * 2, 1 + r(), 1 + r()); }
+          var lg2 = sc.createLinearGradient(0, py - hh, 0, py + hh); lg2.addColorStop(0, 'rgba(255,248,236,.16)'); lg2.addColorStop(0.45, 'rgba(255,248,236,0)'); lg2.addColorStop(1, 'rgba(10,8,6,.3)'); sc.fillStyle = lg2; sc.fillRect(px - hw, py - hh, hw * 2, hh * 2);
+          sc.lineWidth = 10; sc.strokeStyle = 'rgba(12,10,8,.22)'; path(sc); sc.stroke();
           if (r() < 0.5) { sc.strokeStyle = 'rgba(26,24,30,.45)'; sc.lineWidth = 0.8; sc.beginPath(); var lx = px + (r() - 0.5) * hw, ly = py - hh; sc.moveTo(lx, ly); for (var k = 0; k < 8; k++) { lx += (r() - 0.5) * 10; ly += hh * 0.28; sc.lineTo(lx, ly); } sc.stroke(); }
-          if (lich) for (var k = 0; k < 7; k++) blob(sc, px + (r() - 0.5) * hw * 1.6, py - hh * 0.5 + r() * hh * 0.6, 3 + r() * 10, r() < 0.5 ? '150,160,118' : '196,200,176', 0.55);
-          sc.lineWidth = 9; sc.strokeStyle = 'rgba(24,22,28,.32)'; path(sc); sc.stroke(); sc.lineWidth = 3; sc.strokeStyle = 'rgba(14,12,16,.4)'; path(sc); sc.stroke();
+          if (lich) for (var k = 0; k < 5; k++) blob(sc, px + (r() - 0.5) * hw * 1.4, py + hh * (0.2 + r() * 0.6), 2 + r() * 6, r() < 0.6 ? '96,104,72' : '150,150,128', 0.3);
+          sc.lineWidth = 3; sc.strokeStyle = 'rgba(10,8,6,.45)'; path(sc); sc.stroke();
           sc.restore();
-          path(sq); sq.fillStyle = '#b8b8b8'; sq.fill();
+          path(sq); sq.fillStyle = '#505050'; sq.fill();
           sq.save(); path(sq); sq.clip();
-          for (var k = 0; k < 30; k++) blob(sq, px + (r() - 0.5) * hw * 2, py + (r() - 0.5) * hh * 2, 5 + r() * 30, r() < 0.5 ? '255,255,255' : '60,60,60', 0.3);
-          sq.lineWidth = 16; sq.strokeStyle = 'rgba(20,20,20,.5)'; path(sq); sq.stroke(); sq.lineWidth = 6; sq.strokeStyle = 'rgba(20,20,20,.6)'; path(sq); sq.stroke();
+          sq.fillStyle = '#d8d8d8'; sq.fillRect(px - hw, py - hh, hw * 2, hh * 2);
+          for (var k = 0; k < 30; k++) blob(sq, px + (r() - 0.5) * hw * 2, py + (r() - 0.5) * hh * 2, 4 + r() * 22, r() < 0.5 ? '255,255,255' : '90,90,90', 0.16);
+          sq.lineWidth = 12; sq.strokeStyle = 'rgba(40,40,40,.35)'; path(sq); sq.stroke(); sq.lineWidth = 5; sq.strokeStyle = 'rgba(20,20,20,.6)'; path(sq); sq.stroke();
           sq.restore();
         });
       });
@@ -3271,7 +3275,7 @@
       return m;
     }
     var plasterM = damp(std({ map: T(plC), normalMap: nmap(plH, 2.2), roughness: 0.94, color: '#c4bacb' })), timberM = std({ map: T(tbC), normalMap: nmap(tbH, 2.5), roughness: 0.78, envMap: env, envMapIntensity: 0.25 }),
-      paintM = std({ map: T(ptC), normalMap: nmap(tbH, 1.4), roughness: 0.7 }), stoneM = damp(std({ map: T(stC), normalMap: nmap(stH, 4), roughness: 0.93 })), dressM = damp(std({ map: T(dsC), normalMap: nmap(dsH, 2.2), roughness: 0.86 })),
+      paintM = std({ map: T(ptC), normalMap: nmap(tbH, 1.4), roughness: 0.7 }), stoneM = damp(std({ map: T(stC), normalMap: nmap(stH, 6), roughness: 0.9 })), dressM = damp(std({ map: T(dsC), normalMap: nmap(dsH, 2.2), roughness: 0.86 })),
       slateM = std({ map: T(slC), normalMap: nmap(slH, 2), roughness: 0.48, metalness: 0.08, envMap: env, envMapIntensity: 0.5 }), deckM = std({ color: '#1c1a2a', roughness: 0.9, map: T(tbC) }),
       doorM = std({ map: T(drC), normalMap: nmap(drH, 2.5), roughness: 0.7, envMap: env, envMapIntensity: 0.2 }), flagM = std({ map: T(fgC), normalMap: nmap(fgC, 1.5), roughness: 0.92 }),
       silverM = std({ color: '#d4d6e4', metalness: 1, roughness: 0.26, envMap: env }), ironM = std({ color: '#26252e', metalness: 0.8, roughness: 0.62, envMap: env, envMapIntensity: 0.3 }),
