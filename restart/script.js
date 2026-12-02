@@ -3162,6 +3162,8 @@
     });
     var gd = dc.createLinearGradient(0, 760, 0, 1024); gd.addColorStop(0, 'rgba(20,14,10,0)'); gd.addColorStop(1, 'rgba(20,14,10,.3)'); dc.fillStyle = gd; dc.fillRect(0, 760, 512, 264);
     blob(dc, 412, 575, 70, '110,84,130', 0.15);
+    var agC = cv(256, 256), aq = agC.getContext('2d'); aq.fillStyle = '#b8b6b0'; aq.fillRect(0, 0, 256, 256);
+    for (var k = 0; k < 120; k++) blob(aq, r() * 256, r() * 256, 4 + r() * 26, r() < 0.55 ? '52,48,44' : '226,224,218', 0.3); grain(aq, 256, 256, 26);
     var irC = cv(256, 256), iq = irC.getContext('2d'); iq.fillStyle = '#3a3836'; iq.fillRect(0, 0, 256, 256);
     for (var k = 0; k < 160; k++) blob(iq, r() * 256, r() * 256, 3 + r() * 16, r() < 0.2 ? '120,64,34' : r() < 0.6 ? '20,18,18' : '90,88,84', 0.35); grain(iq, 256, 256, 30);
     grain(dc, 512, 1024, 12); grain(dh, 512, 1024, 26);
@@ -3305,7 +3307,7 @@
       paintM = std({ map: T(ptC), normalMap: nmap(tbH, 1.4), roughness: 0.7 }), stoneM = damp(std({ map: T(stC), normalMap: nmap(stH, 6), roughness: 0.9 })), dressM = damp(std({ map: T(dsC), normalMap: nmap(dsH, 2.2), roughness: 0.86 })), faceM = damp(std({ map: T(cfC), normalMap: nmap(cfH, 3.5), roughness: 0.92 })),
       slateM = std({ map: T(slC), normalMap: nmap(slH, 2), roughness: 0.48, metalness: 0.08, envMap: env, envMapIntensity: 0.5 }), deckM = std({ color: '#1c1a2a', roughness: 0.9, map: T(tbC) }),
       doorM = std({ map: T(drC), normalMap: nmap(drH, 3), roughness: 0.82, envMap: env, envMapIntensity: 0.12 }), flagM = std({ map: T(fgC), normalMap: nmap(fgC, 1.5), roughness: 0.92 }),
-      silverM = std({ color: '#d4d6e4', metalness: 1, roughness: 0.26, envMap: env }), oldAgM = std({ color: '#a8a49a', metalness: 1, roughness: 0.48, envMap: env }), drIronM = std({ map: T(irC), normalMap: nmap(irC, 2.5), metalness: 0.75, roughness: 0.7, envMap: env, envMapIntensity: 0.35 }), ironM = std({ color: '#26252e', metalness: 0.8, roughness: 0.62, envMap: env, envMapIntensity: 0.3 }),
+      silverM = std({ color: '#d4d6e4', metalness: 1, roughness: 0.26, envMap: env }), oldAgM = std({ color: '#a8a49a', metalness: 1, roughness: 0.48, envMap: env }), tarnM = std({ map: T(agC), normalMap: nmap(agC, 1.5), metalness: 1, roughness: 0.42, envMap: env }), knM = std({ map: T(irC), color: '#c8c4bc', metalness: 0.95, roughness: 0.36, envMap: env, envMapIntensity: 1.1 }), drIronM = std({ map: T(irC), normalMap: nmap(irC, 2.5), metalness: 0.75, roughness: 0.7, envMap: env, envMapIntensity: 0.35 }), ironM = std({ color: '#26252e', metalness: 0.8, roughness: 0.62, envMap: env, envMapIntensity: 0.3 }),
       clayM = std({ color: '#7a4c40', roughness: 0.85 }), sootM = new THREE.MeshBasicMaterial({ color: '#08070a' }),
       glassM = std({ map: T(glC), transparent: true, metalness: 0.7, roughness: 0.06, envMap: env, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide }),
       roomMs = [roomTex(11), roomTex(29), roomTex(47)].map(roomMat),
@@ -3563,11 +3565,17 @@
     add(door, new THREE.SphereGeometry(0.014, 10, 8), drIronM, 0, 1.78, -0.19);
     var strap = new THREE.Shape(); strap.moveTo(-0.58, -0.036); strap.lineTo(0.2, -0.024); strap.quadraticCurveTo(0.27, -0.06, 0.33, -0.03); strap.lineTo(0.42, 0); strap.lineTo(0.33, 0.03); strap.quadraticCurveTo(0.27, 0.06, 0.2, 0.024); strap.lineTo(-0.58, 0.036); strap.lineTo(-0.58, -0.036);
     var rivG = new THREE.SphereGeometry(0.011, 8, 6), rivets = new THREE.InstancedMesh(rivG, drIronM, 40), rd = new THREE.Object3D(), rn = 0;
-    [0.38, 1.42].forEach(function (y) { var sgeo = ext(strap, 0.01, 0.004); sgeo.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 3; }); add(door, sgeo, drIronM, 0, y, -0.165); add(door, ext(crescent(0.05), 0.008, 0.003), oldAgM, 0.27, y, -0.15, 0, 0, Math.PI); for (var k = 0; k < 7; k++) { rd.position.set(-0.52 + k * 0.12, y, -0.15); rd.updateMatrix(); rivets.setMatrixAt(rn++, rd.matrix); } });
+    [0.38, 1.42].forEach(function (y) { var sgeo = ext(strap, 0.01, 0.004); sgeo.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 3; }); add(door, sgeo, drIronM, 0, y, -0.165); add(door, sculpt(crescent(0.05), 0.003, 0.006, 0.004), tarnM, 0.27, y, -0.158, 0, 0, Math.PI); for (var k = 0; k < 7; k++) { rd.position.set(-0.52 + k * 0.12, y, -0.15); rd.updateMatrix(); rivets.setMatrixAt(rn++, rd.matrix); } });
     rivets.count = rn; door.add(rivets);
-    add(door, ext(starShape(0.07, 0.04, 8), 0.012, 0.004), oldAgM, 0.36, 1.08, -0.165);
-    var ringK = add(door, new THREE.TorusGeometry(0.065, 0.011, 10, 40), drIronM, 0.36, 1.0, -0.13, 0.25, 0, 0);
-    add(door, new THREE.BoxGeometry(0.05, 0.1, 0.01), drIronM, 0.36, 0.82, -0.165); add(door, new THREE.BoxGeometry(0.012, 0.03, 0.012), sootM, 0.36, 0.81, -0.158);
+    add(door, sculpt(starShape(0.07, 0.045, 8), 0.004, 0.008, 0.005), tarnM, 0.36, 1.08, -0.164);
+    add(door, new THREE.SphereGeometry(0.026, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), knM, 0.36, 1.08, -0.152, Math.PI / 2, 0, 0);
+    add(door, new THREE.TorusGeometry(0.014, 0.0055, 10, 24), knM, 0.36, 1.08, -0.12, 0, Math.PI / 2, 0);
+    var ringK = add(door, new THREE.TorusGeometry(0.06, 0.011, 16, 48), knM, 0.36, 1.02, -0.13, 0.32, 0, 0);
+    add(door, new THREE.SphereGeometry(0.014, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), tarnM, 0.36, 0.955, -0.157, Math.PI / 2, 0, 0);
+    var esc = new THREE.Shape(); esc.moveTo(-0.022, -0.05); esc.lineTo(0.022, -0.05); esc.quadraticCurveTo(0.03, 0, 0.022, 0.05); esc.quadraticCurveTo(0, 0.068, -0.022, 0.05); esc.quadraticCurveTo(-0.03, 0, -0.022, -0.05);
+    var kh = new THREE.Path(); kh.absarc(0, 0.014, 0.008, -1.2, Math.PI + 1.2, false); kh.lineTo(-0.005, -0.022); kh.lineTo(0.005, -0.022); esc.holes.push(kh);
+    add(door, sculpt(esc, 0.002, 0.004, 0.003), knM, 0.36, 0.83, -0.164); add(door, new THREE.CircleGeometry(0.03, 16), sootM, 0.36, 0.83, -0.1625, 0, 0, 0, true);
+    function sculpt(sh, d, bt, bs) { var g2 = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: bt, bevelSize: bs, bevelSegments: 5, curveSegments: 32 }); g2.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 4; }); return g2; }
     function tintM() { var c = PAL[Math.floor(r() * PAL.length)], l = (c[0] + c[1] + c[2]) / 3, m = faceM.clone(); m.onBeforeCompile = faceM.onBeforeCompile; m.color.setRGB((c[0] + 2 * l) / 540, (c[1] + 2 * l) / 540, (c[2] + 2 * l) / 540).convertSRGBToLinear(); return m; }
     function rough(geo, a) { var p = geo.attributes.position, ph = r() * 50; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + a * Math.sin(y * 31 + z * 17 + ph), y + a * Math.sin(x * 29 + z * 23 + ph * 1.3), z + a * 1.6 * Math.sin(x * 37 + ph) * Math.sin(y * 41 + ph * 0.7)); } geo.computeVertexNormals(); return geo; }
     var mortM = faceM.clone(); mortM.onBeforeCompile = faceM.onBeforeCompile; mortM.color.setRGB(0.07, 0.065, 0.058);
