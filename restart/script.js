@@ -3144,15 +3144,102 @@
     for (var k = -4; k <= 8; k++) { gq.beginPath(); gq.moveTo(k * 64 - 1.5, 0); gq.lineTo(k * 64 + 126.5, 256); gq.stroke(); }
 
     function roomTex(seed) {
-      var c = cv(256, 256), q = c.getContext('2d'), rr = rand(seed), gr = q.createRadialGradient(128, 170, 10, 128, 150, 190);
-      gr.addColorStop(0, '#ffe6b8'); gr.addColorStop(0.35, '#e9a86a'); gr.addColorStop(0.7, '#8a4c6e'); gr.addColorStop(1, '#3a2048'); q.fillStyle = gr; q.fillRect(0, 0, 256, 256);
-      q.fillStyle = 'rgba(40,22,30,.85)'; q.fillRect(0, 92, 256, 7); q.fillRect(0, 160, 256, 8);
-      for (var k = 0; k < 9; k++) { var bx = 12 + k * 27 + rr() * 6, bh = 20 + rr() * 26, bw = 8 + rr() * 10, by = 92 - bh, hue = ['90,220,200', '230,110,200', '250,200,90', '150,120,250', '120,200,255'][k % 5];
-        q.fillStyle = 'rgba(30,18,30,.9)'; q.fillRect(bx, by, bw, bh); q.fillStyle = 'rgba(' + hue + ',.9)'; q.fillRect(bx + 1.5, by + bh * 0.45, bw - 3, bh * 0.5); blob(q, bx + bw / 2, by + bh * 0.7, 16, hue, 0.35); q.fillStyle = 'rgba(30,18,30,.9)'; q.fillRect(bx + bw * 0.3, by - 6, bw * 0.4, 6); }
-      for (var k = 0; k < 7; k++) { var hx = 20 + rr() * 216, hl = 20 + rr() * 40; q.strokeStyle = 'rgba(30,40,20,.9)'; q.lineWidth = 1; q.beginPath(); q.moveTo(hx, 0); q.lineTo(hx, hl); q.stroke(); for (var j = 0; j < 9; j++) { q.fillStyle = 'rgba(' + (40 + rr() * 30) + ',' + (60 + rr() * 30) + ',30,.95)'; q.beginPath(); q.ellipse(hx + (rr() - 0.5) * 10, hl - 4 + rr() * 14, 2.5, 6, rr() - 0.5, 0, 6.29); q.fill(); } }
-      blob(q, 150, 200, 60, '255,240,200', 0.7); q.fillStyle = '#f4eee0'; q.fillRect(147, 200, 6, 18); blob(q, 150, 196, 10, '255,255,230', 1);
-      [[0, 1], [256, -1]].forEach(function (s) { q.fillStyle = 'rgba(70,30,96,.95)'; q.beginPath(); q.moveTo(s[0], 0); q.lineTo(s[0] + s[1] * 52, 0); q.quadraticCurveTo(s[0] + s[1] * 30, 120, s[0] + s[1] * 44, 256); q.lineTo(s[0], 256); q.fill(); for (var j = 0; j < 6; j++) { q.strokeStyle = 'rgba(160,110,200,.35)'; q.lineWidth = 2; q.beginPath(); q.moveTo(s[0] + s[1] * (6 + j * 7), 0); q.quadraticCurveTo(s[0] + s[1] * (4 + j * 5), 120, s[0] + s[1] * (5 + j * 6.5), 256); q.stroke(); } });
+      var c = cv(1024, 1024), q = c.getContext('2d'), rr = rand(seed), X = function (m) { return (m + 1.3) / 2.6 * 1024; }, Y = function (h) { return (2.5 - h) / 2.5 * 1024; };
+      function pick(a) { return a[Math.floor(rr() * a.length)]; }
+      q.fillStyle = '#b6a18a'; q.fillRect(0, 0, 1024, 1024);
+      for (var k = 0; k < 160; k++) blob(q, rr() * 1024, rr() * 1024, 20 + rr() * 110, rr() < 0.5 ? '214,200,180' : '112,96,80', 0.06 + rr() * 0.1);
+      for (var k = 0; k < 6; k++) { q.strokeStyle = 'rgba(80,64,50,.35)'; q.lineWidth = 1; q.beginPath(); var x = rr() * 1024, y = rr() * 600; q.moveTo(x, y); for (var j = 0; j < 12; j++) { x += (rr() - 0.5) * 16; y += 6 + rr() * 8; q.lineTo(x, y); } q.stroke(); }
+      var fl = q.createLinearGradient(0, Y(0.6), 0, 1024); fl.addColorStop(0, 'rgba(40,26,16,0)'); fl.addColorStop(1, 'rgba(40,26,16,.45)'); q.fillStyle = fl; q.fillRect(0, Y(0.6), 1024, 1024);
+      q.fillStyle = '#3a2416'; q.fillRect(0, Y(0.14), 1024, Y(0) - Y(0.14)); q.fillStyle = 'rgba(160,110,70,.5)'; q.fillRect(0, Y(0.14), 1024, 3);
+      q.fillStyle = '#2a1a10'; q.fillRect(0, 0, 1024, 26); q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(0, 26, 1024, 10);
+      var x0 = X(-0.82), x1 = X(0.82), top = Y(2.12);
+      q.fillStyle = '#3e2818'; q.fillRect(x0, top, x1 - x0, Y(0.02) - top);
+      for (var k = 0; k < 40; k++) { q.strokeStyle = rr() < 0.5 ? 'rgba(20,10,6,.35)' : 'rgba(110,74,46,.25)'; q.lineWidth = 1 + rr() * 2; q.beginPath(); var gx = x0 + rr() * (x1 - x0); q.moveTo(gx, top); q.bezierCurveTo(gx + 6, top + 200, gx - 6, top + 500, gx + 3, Y(0.02)); q.stroke(); }
+      [x0 - 16, x1].forEach(function (ux) { var gr = q.createLinearGradient(ux, 0, ux + 16, 0); gr.addColorStop(0, '#24160d'); gr.addColorStop(0.4, '#5a3a24'); gr.addColorStop(1, '#2a1a10'); q.fillStyle = gr; q.fillRect(ux, top - 10, 16, Y(0) - top + 10); });
+      var gl = q.createLinearGradient(0, top - 22, 0, top); gl.addColorStop(0, '#6a4630'); gl.addColorStop(1, '#3a2416'); q.fillStyle = gl; q.fillRect(x0 - 24, top - 22, x1 - x0 + 48, 22);
+      function shadowBelow(y) { var g2 = q.createLinearGradient(0, y, 0, y + 34); g2.addColorStop(0, 'rgba(10,5,2,.55)'); g2.addColorStop(1, 'rgba(10,5,2,0)'); q.fillStyle = g2; q.fillRect(x0, y, x1 - x0, 34); }
+      function bottle(cx, by, w, h, liq, shape) {
+        q.save(); q.fillStyle = 'rgba(0,0,0,.35)'; q.beginPath(); q.ellipse(cx + 4, by, w * 0.6, 4, 0, 0, 6.29); q.fill();
+        function body() { q.beginPath(); if (shape === 0) { q.moveTo(cx - w * 0.16, by - h); q.lineTo(cx - w * 0.16, by - h * 0.66); q.bezierCurveTo(cx - w * 0.6, by - h * 0.58, cx - w * 0.62, by - h * 0.05, cx - w * 0.3, by); q.lineTo(cx + w * 0.3, by); q.bezierCurveTo(cx + w * 0.62, by - h * 0.05, cx + w * 0.6, by - h * 0.58, cx + w * 0.16, by - h * 0.66); q.lineTo(cx + w * 0.16, by - h); }
+          else { var sh2 = shape === 1 ? 0.62 : 0.85; q.moveTo(cx - w * (shape === 1 ? 0.15 : 0.42), by - h); q.lineTo(cx - w * (shape === 1 ? 0.15 : 0.42), by - h * sh2 - (shape === 1 ? h * 0.12 : 0)); q.quadraticCurveTo(cx - w * 0.5, by - h * sh2, cx - w * 0.5, by - h * sh2 + h * 0.08); q.lineTo(cx - w * 0.5, by - 3); q.quadraticCurveTo(cx - w * 0.5, by, cx - w * 0.44, by); q.lineTo(cx + w * 0.44, by); q.quadraticCurveTo(cx + w * 0.5, by, cx + w * 0.5, by - 3); q.lineTo(cx + w * 0.5, by - h * sh2 + h * 0.08); q.quadraticCurveTo(cx + w * 0.5, by - h * sh2, cx + w * (shape === 1 ? 0.15 : 0.42), by - h * sh2 - (shape === 1 ? h * 0.12 : 0)); q.lineTo(cx + w * (shape === 1 ? 0.15 : 0.42), by - h); }
+          q.closePath(); }
+        body(); var gb = q.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); gb.addColorStop(0, 'rgba(12,16,18,.92)'); gb.addColorStop(0.5, 'rgba(40,46,50,.75)'); gb.addColorStop(1, 'rgba(10,12,14,.92)'); q.fillStyle = gb; q.fill();
+        q.save(); body(); q.clip(); var ly = by - h * (0.35 + rr() * 0.3); var lg = q.createLinearGradient(0, ly, 0, by); lg.addColorStop(0, 'rgba(' + liq + ',.95)'); lg.addColorStop(1, 'rgba(' + liq.split(',').map(function (v) { return Math.floor(v * 0.35); }).join(',') + ',.98)'); q.fillStyle = lg; q.fillRect(cx - w, ly, w * 2, by - ly);
+        q.fillStyle = 'rgba(255,255,255,.35)'; q.fillRect(cx - w, ly, w * 2, 2); blob(q, cx, by - (by - ly) * 0.4, w * 0.5, liq, 0.5);
+        var hg = q.createLinearGradient(cx - w * 0.42, 0, cx - w * 0.2, 0); hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(0.5, 'rgba(255,250,240,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = hg; q.fillRect(cx - w * 0.42, by - h, w * 0.22, h);
+        q.fillStyle = 'rgba(255,240,220,.18)'; q.fillRect(cx + w * 0.3, by - h * 0.6, w * 0.08, h * 0.55);
+        if (rr() < 0.7 && shape !== 0) { q.fillStyle = pick(['#d8c8a0', '#cdb98c', '#e0d4b4']); var lw2 = w * 0.7, lh = h * 0.22, lyy = by - h * 0.5; q.fillRect(cx - lw2 / 2, lyy, lw2, lh); q.strokeStyle = 'rgba(70,40,20,.7)'; q.lineWidth = 1; for (var j = 0; j < 3; j++) { q.beginPath(); q.moveTo(cx - lw2 * 0.35, lyy + lh * (0.3 + j * 0.22)); q.lineTo(cx - lw2 * 0.35 + lw2 * (0.4 + rr() * 0.3), lyy + lh * (0.3 + j * 0.22)); q.stroke(); } }
+        q.restore();
+        q.strokeStyle = 'rgba(200,210,215,.35)'; q.lineWidth = 1.2; body(); q.stroke();
+        var cw = (shape === 2 ? w * 0.84 : w * 0.32); q.fillStyle = pick(['#9a7650', '#8a6a44', '#6a2030', '#2a2a40']); q.fillRect(cx - cw / 2, by - h - h * 0.08, cw, h * 0.1); q.fillStyle = 'rgba(255,230,200,.25)'; q.fillRect(cx - cw / 2, by - h - h * 0.08, cw * 0.3, h * 0.1);
+        q.restore();
+      }
+      function books(xs, by, n) { var x = xs; for (var j = 0; j < n; j++) { var bw = 12 + rr() * 10, bh = 70 + rr() * 50, lean = j === n - 1 && rr() < 0.5 ? 0.18 : 0; q.save(); q.translate(x + bw / 2, by); q.rotate(lean); var col = pick(['#5a1e2a', '#1e3448', '#3a2a5a', '#4a3a1a', '#24402a', '#5a3a22', '#2a2030']); var gb2 = q.createLinearGradient(-bw / 2, 0, bw / 2, 0); gb2.addColorStop(0, 'rgba(0,0,0,.4)'); gb2.addColorStop(0.3, 'rgba(255,255,255,.1)'); gb2.addColorStop(1, 'rgba(0,0,0,.45)'); q.fillStyle = col; q.fillRect(-bw / 2, -bh, bw, bh); q.fillStyle = gb2; q.fillRect(-bw / 2, -bh, bw, bh); q.fillStyle = 'rgba(210,170,90,.75)'; q.fillRect(-bw / 2, -bh + 10, bw, 2); q.fillRect(-bw / 2, -14, bw, 2); q.fillRect(-bw * 0.25, -bh * 0.6, bw * 0.5, bh * 0.15); q.restore(); x += bw + 1 + (lean ? 8 : 0); } return x; }
+      function candle(cx, by) { q.fillStyle = '#eee4cc'; q.fillRect(cx - 6, by - 46, 12, 46); q.fillStyle = 'rgba(120,100,70,.35)'; q.fillRect(cx + 2, by - 46, 4, 46); q.fillStyle = '#f4ecd8'; q.beginPath(); q.ellipse(cx - 6, by - 30, 3, 9, 0, 0, 6.29); q.fill(); blob(q, cx, by - 58, 46, '255,200,120', 0.35); q.fillStyle = '#fff6d0'; q.beginPath(); q.ellipse(cx, by - 56, 3.5, 9, 0, 0, 6.29); q.fill(); q.fillStyle = '#ffd070'; q.beginPath(); q.ellipse(cx, by - 52, 2.4, 5, 0, 0, 6.29); q.fill(); }
+      var LIQ = ['60,200,170', '210,70,160', '240,180,60', '130,90,240', '90,170,255', '120,210,90', '230,90,60', '250,240,220'];
+      [0.48, 0.98, 1.44, 1.9].forEach(function (sh, si) {
+        var y = Y(sh); q.fillStyle = '#5a3a24'; q.fillRect(x0, y, x1 - x0, 14); q.fillStyle = '#7c5434'; q.fillRect(x0, y - 4, x1 - x0, 5); q.fillStyle = 'rgba(255,210,160,.25)'; q.fillRect(x0, y, x1 - x0, 2); shadowBelow(y + 14);
+        var x = x0 + 10 + rr() * 20;
+        while (x < x1 - 40) {
+          var t = rr();
+          if (si === 0 && t < 0.5) { x = books(x, y - 4, 3 + Math.floor(rr() * 4)) + 10; continue; }
+          if (t < 0.2) x = books(x, y - 4, 2 + Math.floor(rr() * 3)) + 10;
+          else if (t < 0.3) { candle(x + 8, y - 4); x += 30; }
+          else { var shp = Math.floor(rr() * 3), bw2 = shp === 2 ? 44 + rr() * 20 : 30 + rr() * 18, bh2 = shp === 2 ? 50 + rr() * 30 : 60 + rr() * 60; if (x + bw2 > x1 - 10) break; bottle(x + bw2 / 2, y - 4, bw2, bh2, pick(LIQ), shp); x += bw2 + 4 + rr() * 10; }
+        }
+      });
+      for (var k = 0; k < 4; k++) {
+        var hx = X(-1.15 + k * 0.78 + (rr() - 0.5) * 0.1), hy = 26 + 40 + rr() * 50; if (k === 1 || k === 2) hy = 30 + rr() * 20;
+        q.strokeStyle = 'rgba(170,140,100,.9)'; q.lineWidth = 1.5; q.beginPath(); q.moveTo(hx, 26); q.lineTo(hx, hy); q.stroke();
+        for (var j = 0; j < 70; j++) { var a = (rr() - 0.5) * 0.9, l = 50 + rr() * 70; q.strokeStyle = pick(['rgba(70,90,40,.9)', 'rgba(110,100,50,.9)', 'rgba(60,70,40,.9)', 'rgba(120,80,50,.85)']); q.lineWidth = 1 + rr() * 1.5; q.beginPath(); q.moveTo(hx, hy); var ex = hx + Math.sin(a) * l, ey = hy + Math.cos(a) * l; q.quadraticCurveTo(hx + Math.sin(a) * l * 0.3, hy + l * 0.5, ex, ey); q.stroke(); if (rr() < 0.7) { q.fillStyle = pick(['rgba(80,110,50,.9)', 'rgba(120,120,60,.9)', 'rgba(90,70,110,.9)']); q.beginPath(); q.ellipse(ex, ey, 3, 6, a, 0, 6.29); q.fill(); } }
+        q.fillStyle = '#a08860'; q.fillRect(hx - 6, hy - 3, 12, 6);
+      }
+      q.save(); q.translate(X(-1.02), Y(0.02)); q.rotate(0.06); q.fillStyle = '#5a3a20'; q.fillRect(-4, -620, 8, 620); for (var j = 0; j < 60; j++) { q.strokeStyle = pick(['rgba(170,140,80,.9)', 'rgba(130,100,60,.9)']); q.lineWidth = 1.5; q.beginPath(); q.moveTo((rr() - 0.5) * 12, -150); q.lineTo((rr() - 0.5) * 60, 0); q.stroke(); } q.fillStyle = '#6a4a2a'; q.fillRect(-10, -160, 20, 14); q.restore();
+      var fx = X(0.92), fy = Y(1.85); q.fillStyle = '#2a1a10'; q.fillRect(fx, fy, 130, 170); q.fillStyle = '#d4c4a0'; q.fillRect(fx + 10, fy + 10, 110, 150); blob(q, fx + 65, fy + 85, 70, '150,120,80', 0.3);
+      q.strokeStyle = 'rgba(60,40,30,.8)'; q.lineWidth = 1.2; q.beginPath(); q.arc(fx + 65, fy + 80, 42, 0, 6.29); q.stroke();
+      for (var j = 0; j < 8; j++) { var a = j / 8 * 6.283, mx = fx + 65 + Math.cos(a) * 42, my = fy + 80 + Math.sin(a) * 42; q.fillStyle = '#3a2a20'; q.beginPath(); q.arc(mx, my, 7, 0, 6.29); q.fill(); q.fillStyle = '#d4c4a0'; q.beginPath(); q.arc(mx + Math.cos(j * 0.785) * 7 * (j < 4 ? 1 : -1) * 0.8, my, 7, 0, 6.29); q.fill(); }
+      grain(q, 1024, 1024, 8);
       return T(c);
+    }
+    var cuC = cv(512, 512), cq = cuC.getContext('2d');
+    [[0, 1], [512, -1]].forEach(function (s) {
+      var s0 = s[0], s1 = s[1];
+      function wid(y) { return y < 300 ? 150 - (y / 300) * 80 : 70 + Math.pow((y - 300) / 212, 0.7) * 58; }
+      cq.beginPath(); cq.moveTo(s0, 0); for (var y = 0; y <= 512; y += 8) cq.lineTo(s0 + s1 * wid(y), y); cq.lineTo(s0, 512); cq.closePath(); cq.fillStyle = '#40184a'; cq.fill();
+      cq.save(); cq.clip();
+      for (var f = 0; f < 16; f++) { var fr = (f + 0.5) / 16; cq.strokeStyle = f % 2 ? 'rgba(160,100,180,.3)' : 'rgba(8,0,14,.5)'; cq.lineWidth = 9; cq.beginPath(); for (var y = 0; y <= 512; y += 8) { var xx = s0 + s1 * wid(y) * fr; if (y) cq.lineTo(xx, y); else cq.moveTo(xx, y); } cq.stroke(); }
+      var sg3 = cq.createLinearGradient(s0, 0, s0 + s1 * 150, 0); sg3.addColorStop(0, 'rgba(0,0,0,.35)'); sg3.addColorStop(0.7, 'rgba(255,200,150,.12)'); sg3.addColorStop(1, 'rgba(0,0,0,.3)'); cq.fillStyle = sg3; cq.fillRect(0, 0, 512, 512);
+      cq.restore();
+    });
+    cq.fillStyle = '#2a1a10'; cq.fillRect(0, 0, 512, 16); cq.fillStyle = 'rgba(160,110,70,.5)'; cq.fillRect(0, 3, 512, 3);
+    var curtT = T(cuC);
+    var ROOM = [
+      'vec3 rd = normalize(vRD); if (rd.z > -0.001) rd.z = -0.001; vec3 ro = vec3(vRP.xy, 0.0);',
+      'vec3 bmin = vec3(-1.3, -1.3, -2.6), bmax = vec3(1.3, 1.2, 0.0);',
+      'vec3 tt = (mix(bmin, bmax, step(0.0, rd)) - ro) / rd; float t = min(min(tt.x, tt.y), tt.z); vec3 hp = ro + rd * t; vec3 col;',
+      'if (t == tt.z) col = mapTexelToLinear(texture2D(map, vec2((hp.x + 1.3) / 2.6, (hp.y + 1.3) / 2.5))).rgb;',
+      'else if (t == tt.y && rd.y < 0.0) {',
+      '  float bi = floor(hp.x * 5.0), gx = fract(hp.x * 5.0);',
+      '  col = vec3(0.2, 0.12, 0.07) * (0.75 + 0.5 * rh(bi)) * (0.88 + 0.12 * sin(hp.z * 55.0 + bi * 9.0 + sin(hp.z * 7.0 + bi) * 2.0));',
+      '  col *= 0.4 + 0.6 * smoothstep(0.0, 0.05, gx) * smoothstep(1.0, 0.95, gx);',
+      '  float rl = length((hp.xz - vec2(0.0, -1.2)) / vec2(0.9, 0.6)); if (rl < 1.0) col = mix(vec3(0.2, 0.04, 0.1), vec3(0.3, 0.12, 0.06), step(0.8, rl)) * (0.85 + 0.15 * sin(rl * 40.0));',
+      '} else if (t == tt.y) { col = vec3(0.42, 0.36, 0.3); if (fract(hp.z * 1.5 + 0.3) < 0.22) col = vec3(0.12, 0.075, 0.05); }',
+      'else { col = vec3(0.5, 0.42, 0.34) * (0.92 + 0.08 * sin(hp.z * 3.0 + hp.y * 5.0)); if (hp.y < -0.4) { col = vec3(0.24, 0.14, 0.08); if (fract(hp.z * 2.0) < 0.04 || abs(hp.y + 0.43) < 0.015) col *= 0.5; } }',
+      'vec3 ad = min(hp - bmin, bmax - hp); float mid = ad.x + ad.y + ad.z - min(ad.x, min(ad.y, ad.z)) - max(ad.x, max(ad.y, ad.z));',
+      'float ld = length(hp - vec3(0.35, -0.55, -1.7)); col *= vec3(1.0, 0.8, 0.55) * (0.3 + 2.0 / (1.0 + ld * ld * 1.5)) * (0.45 + 0.55 * smoothstep(0.0, 0.6, mid));',
+      'vec4 cu = mapTexelToLinear(texture2D(uCurt, vUv)); col = mix(col * 0.8, cu.rgb * vec3(1.0, 0.82, 0.62), cu.a);',
+      'float fr = pow(1.0 - abs(normalize(vRD).z), 3.0); vec2 gu = vUv - 0.5; col = mix(col, vec3(0.62, 0.68, 0.78) * (0.8 + 0.4 * (vUv.y - gu.x * 0.5)), 0.1 + 0.45 * fr);',
+      'col += vec3(0.9, 0.95, 1.0) * 0.18 * smoothstep(0.05, 0.0, abs(gu.x + gu.y * 0.6 + 0.12)) + vec3(0.9, 0.95, 1.0) * 0.08 * smoothstep(0.03, 0.0, abs(gu.x + gu.y * 0.6 + 0.2));',
+      'diffuseColor.rgb *= col;'
+    ].join('\n');
+    function roomMat(t) {
+      var m = new THREE.MeshBasicMaterial({ map: t });
+      m.onBeforeCompile = function (sh) {
+        sh.uniforms.uCurt = { value: curtT };
+        sh.vertexShader = 'varying vec3 vRP;\nvarying vec3 vRD;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRP = position;\nvec3 rdd = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;\nvRD = vec3(dot(modelMatrix[0].xyz, rdd), dot(modelMatrix[1].xyz, rdd), dot(modelMatrix[2].xyz, rdd));');
+        sh.fragmentShader = 'uniform sampler2D uCurt;\nvarying vec3 vRP;\nvarying vec3 vRD;\nfloat rh(float n) { return fract(sin(n * 127.1) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <map_fragment>', ROOM);
+      };
+      return m;
     }
 
     var fgC = cv(256, 256), fq = fgC.getContext('2d');
@@ -3190,7 +3277,7 @@
       silverM = std({ color: '#d4d6e4', metalness: 1, roughness: 0.26, envMap: env }), ironM = std({ color: '#26252e', metalness: 0.8, roughness: 0.62, envMap: env, envMapIntensity: 0.3 }),
       clayM = std({ color: '#7a4c40', roughness: 0.85 }), sootM = new THREE.MeshBasicMaterial({ color: '#08070a' }),
       glassM = std({ map: T(glC), transparent: true, metalness: 0.7, roughness: 0.06, envMap: env, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide }),
-      roomMs = [roomTex(11), roomTex(29), roomTex(47)].map(function (t) { return new THREE.MeshBasicMaterial({ map: t }); }),
+      roomMs = [roomTex(11), roomTex(29), roomTex(47)].map(roomMat),
       clearM = std({ color: '#b4c4dc', transparent: true, opacity: 0.2, metalness: 0.85, roughness: 0.03, envMap: env, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }), leafM = std({ color: '#2c4a36', roughness: 0.6, side: THREE.DoubleSide });
     timberM.normalScale.set(0.8, 0.8); slateM.normalScale.set(0.6, 0.6);
     var timberHM = timberM.clone(); timberHM.map = timberM.map.clone(); timberHM.normalMap = timberM.normalMap.clone(); [timberHM.map, timberHM.normalMap].forEach(function (t) { t.rotation = Math.PI / 2; t.needsUpdate = true; });
