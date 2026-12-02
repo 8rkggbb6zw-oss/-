@@ -3164,6 +3164,8 @@
     blob(dc, 412, 575, 70, '110,84,130', 0.15);
     var agC = cv(256, 256), aq = agC.getContext('2d'); aq.fillStyle = '#b8b6b0'; aq.fillRect(0, 0, 256, 256);
     for (var k = 0; k < 120; k++) blob(aq, r() * 256, r() * 256, 4 + r() * 26, r() < 0.55 ? '52,48,44' : '226,224,218', 0.3); grain(aq, 256, 256, 26);
+    var brC = cv(256, 256), bq = brC.getContext('2d'); bq.fillStyle = '#c4a46a'; bq.fillRect(0, 0, 256, 256);
+    for (var k = 0; k < 140; k++) blob(bq, r() * 256, r() * 256, 4 + r() * 30, r() < 0.6 ? '70,52,28' : r() < 0.85 ? '222,196,140' : '90,110,80', 0.22); grain(bq, 256, 256, 18);
     var irC = cv(256, 256), iq = irC.getContext('2d'); iq.fillStyle = '#3a3836'; iq.fillRect(0, 0, 256, 256);
     for (var k = 0; k < 160; k++) blob(iq, r() * 256, r() * 256, 3 + r() * 16, r() < 0.2 ? '120,64,34' : r() < 0.6 ? '20,18,18' : '90,88,84', 0.35); grain(iq, 256, 256, 30);
     grain(dc, 512, 1024, 12); grain(dh, 512, 1024, 26);
@@ -3568,12 +3570,18 @@
     [0.38, 1.42].forEach(function (y) { var sgeo = ext(strap, 0.01, 0.004); sgeo.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 3; }); add(door, sgeo, drIronM, 0, y, -0.165); add(door, sculpt(crescent(0.05), 0.003, 0.006, 0.004), tarnM, 0.27, y, -0.158, 0, 0, Math.PI); for (var k = 0; k < 7; k++) { rd.position.set(-0.52 + k * 0.12, y, -0.15); rd.updateMatrix(); rivets.setMatrixAt(rn++, rd.matrix); } });
     rivets.count = rn; door.add(rivets);
     var lathe = function (pts) { return new THREE.LatheGeometry(pts.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 48); };
-    var knobM = tarnM.clone(); knobM.roughness = 0.28; knobM.color.set('#d8d2c4');
-    add(door, lathe([[0.0001, 0], [0.037, 0], [0.039, 0.0015], [0.039, 0.0035], [0.036, 0.0055], [0.031, 0.0065], [0.016, 0.0075], [0.012, 0.011], [0.0001, 0.012]]), knM, 0.36, 1.0, -0.165, Math.PI / 2, 0, 0);
-    add(door, lathe([[0.0001, 0.012], [0.009, 0.012], [0.0075, 0.022], [0.0072, 0.032], [0.0095, 0.04], [0.016, 0.046], [0.024, 0.053], [0.0285, 0.061], [0.029, 0.066], [0.027, 0.073], [0.021, 0.079], [0.012, 0.0825], [0.0001, 0.0835]]), knobM, 0.36, 1.0, -0.165, Math.PI / 2, 0, 0);
+    var knobM = std({ color: '#2e2018', metalness: 0.85, roughness: 0.38, envMap: env, envMapIntensity: 0.45 });
+    var roseM = std({ map: T(brC), normalMap: nmap(brC, 1), color: '#4a3a2c', metalness: 1, roughness: 0.5, envMap: env, envMapIntensity: 0.9 });
+    add(door, lathe([[0.0001, 0], [0.038, 0], [0.04, 0.001], [0.0405, 0.003], [0.039, 0.0045], [0.035, 0.005], [0.033, 0.0062], [0.03, 0.0068], [0.022, 0.0072], [0.019, 0.0085], [0.0175, 0.0105], [0.0001, 0.011]]), roseM, 0.36, 1.0, -0.165, Math.PI / 2, 0, 0);
+    var bead = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0016, 6, 5), roseM, 28), bdo = new THREE.Object3D(); for (var k = 0; k < 28; k++) { var a = k / 28 * Math.PI * 2; bdo.position.set(0.36 + Math.cos(a) * 0.0335, 1.0 + Math.sin(a) * 0.0335, -0.1585); bdo.updateMatrix(); bead.setMatrixAt(k, bdo.matrix); } door.add(bead);
+    var kg = lathe([[0.0001, 0.01], [0.0105, 0.01], [0.0115, 0.0115], [0.0115, 0.0145], [0.0095, 0.016], [0.0078, 0.018], [0.0074, 0.028], [0.0078, 0.033], [0.0098, 0.036], [0.0098, 0.0385], [0.0125, 0.041], [0.019, 0.045], [0.025, 0.051], [0.0285, 0.058], [0.0292, 0.063], [0.028, 0.0655], [0.0286, 0.067], [0.0283, 0.0695], [0.025, 0.0755], [0.019, 0.08], [0.011, 0.0828], [0.0001, 0.0838]]), kp = kg.attributes.position;
+    for (var k = 0; k < kp.count; k++) { var x = kp.getX(k), y = kp.getY(k), z = kp.getZ(k), a = Math.atan2(z, x), f = Math.max(0, Math.min(1, (y - 0.043) / 0.008)) * Math.max(0, Math.min(1, (0.077 - y) / 0.008)), m = 1 + 0.018 * Math.cos(a * 20) * f; kp.setXYZ(k, x * m, y, z * m); } kg.computeVertexNormals();
+    add(door, kg, knobM, 0.36, 1.0, -0.165, Math.PI / 2, 0, 0);
+    add(door, sculpt(crescent(0.011), 0.001, 0.0015, 0.001), roseM, 0.36, 1.0, -0.0835, 0, 0, Math.PI * 0.75);
+    for (var k = 0; k < 4; k++) { var a = k * Math.PI / 2 + Math.PI / 4, sx = 0.36 + Math.cos(a) * 0.026, sy = 1.0 + Math.sin(a) * 0.026; add(door, new THREE.SphereGeometry(0.0032, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), knobM, sx, sy, -0.1585, Math.PI / 2, 0, 0); add(door, new THREE.BoxGeometry(0.005, 0.0008, 0.001), sootM, sx, sy, -0.1555, 0, 0, a + 0.5); }
     var esc = new THREE.Shape(); esc.moveTo(-0.022, -0.05); esc.lineTo(0.022, -0.05); esc.quadraticCurveTo(0.03, 0, 0.022, 0.05); esc.quadraticCurveTo(0, 0.068, -0.022, 0.05); esc.quadraticCurveTo(-0.03, 0, -0.022, -0.05);
     var kh = new THREE.Path(); kh.absarc(0, 0.014, 0.008, -1.2, Math.PI + 1.2, false); kh.lineTo(-0.005, -0.022); kh.lineTo(0.005, -0.022); esc.holes.push(kh);
-    add(door, sculpt(esc, 0.002, 0.004, 0.003), knM, 0.36, 0.83, -0.164); add(door, new THREE.CircleGeometry(0.03, 16), sootM, 0.36, 0.83, -0.1625, 0, 0, 0, true);
+    add(door, sculpt(esc, 0.002, 0.004, 0.003), roseM, 0.36, 0.83, -0.164); add(door, new THREE.CircleGeometry(0.03, 16), sootM, 0.36, 0.83, -0.1625, 0, 0, 0, true);
     function sculpt(sh, d, bt, bs) { var g2 = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: bt, bevelSize: bs, bevelSegments: 5, curveSegments: 32 }); g2.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 4; }); return g2; }
     function tintM() { var c = PAL[Math.floor(r() * PAL.length)], l = (c[0] + c[1] + c[2]) / 3, m = faceM.clone(); m.onBeforeCompile = faceM.onBeforeCompile; m.color.setRGB((c[0] + 2 * l) / 540, (c[1] + 2 * l) / 540, (c[2] + 2 * l) / 540).convertSRGBToLinear(); return m; }
     function rough(geo, a) { var p = geo.attributes.position, ph = r() * 50; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + a * Math.sin(y * 31 + z * 17 + ph), y + a * Math.sin(x * 29 + z * 23 + ph * 1.3), z + a * 1.6 * Math.sin(x * 37 + ph) * Math.sin(y * 41 + ph * 0.7)); } geo.computeVertexNormals(); return geo; }
