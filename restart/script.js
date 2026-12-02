@@ -3567,11 +3567,10 @@
     var rivG = new THREE.SphereGeometry(0.011, 8, 6), rivets = new THREE.InstancedMesh(rivG, drIronM, 40), rd = new THREE.Object3D(), rn = 0;
     [0.38, 1.42].forEach(function (y) { var sgeo = ext(strap, 0.01, 0.004); sgeo.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 3; }); add(door, sgeo, drIronM, 0, y, -0.165); add(door, sculpt(crescent(0.05), 0.003, 0.006, 0.004), tarnM, 0.27, y, -0.158, 0, 0, Math.PI); for (var k = 0; k < 7; k++) { rd.position.set(-0.52 + k * 0.12, y, -0.15); rd.updateMatrix(); rivets.setMatrixAt(rn++, rd.matrix); } });
     rivets.count = rn; door.add(rivets);
-    add(door, sculpt(starShape(0.07, 0.045, 8), 0.004, 0.008, 0.005), tarnM, 0.36, 1.08, -0.164);
-    add(door, new THREE.SphereGeometry(0.026, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), knM, 0.36, 1.08, -0.152, Math.PI / 2, 0, 0);
-    add(door, new THREE.TorusGeometry(0.014, 0.0055, 10, 24), knM, 0.36, 1.08, -0.12, 0, Math.PI / 2, 0);
-    var ringK = add(door, new THREE.TorusGeometry(0.06, 0.011, 16, 48), knM, 0.36, 1.02, -0.13, 0.32, 0, 0);
-    add(door, new THREE.SphereGeometry(0.014, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), tarnM, 0.36, 0.955, -0.157, Math.PI / 2, 0, 0);
+    var lathe = function (pts) { return new THREE.LatheGeometry(pts.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 48); };
+    var knobM = tarnM.clone(); knobM.roughness = 0.28; knobM.color.set('#d8d2c4');
+    add(door, lathe([[0.0001, 0], [0.037, 0], [0.039, 0.0015], [0.039, 0.0035], [0.036, 0.0055], [0.031, 0.0065], [0.016, 0.0075], [0.012, 0.011], [0.0001, 0.012]]), knM, 0.36, 1.0, -0.165, Math.PI / 2, 0, 0);
+    add(door, lathe([[0.0001, 0.012], [0.009, 0.012], [0.0075, 0.022], [0.0072, 0.032], [0.0095, 0.04], [0.016, 0.046], [0.024, 0.053], [0.0285, 0.061], [0.029, 0.066], [0.027, 0.073], [0.021, 0.079], [0.012, 0.0825], [0.0001, 0.0835]]), knobM, 0.36, 1.0, -0.165, Math.PI / 2, 0, 0);
     var esc = new THREE.Shape(); esc.moveTo(-0.022, -0.05); esc.lineTo(0.022, -0.05); esc.quadraticCurveTo(0.03, 0, 0.022, 0.05); esc.quadraticCurveTo(0, 0.068, -0.022, 0.05); esc.quadraticCurveTo(-0.03, 0, -0.022, -0.05);
     var kh = new THREE.Path(); kh.absarc(0, 0.014, 0.008, -1.2, Math.PI + 1.2, false); kh.lineTo(-0.005, -0.022); kh.lineTo(0.005, -0.022); esc.holes.push(kh);
     add(door, sculpt(esc, 0.002, 0.004, 0.003), knM, 0.36, 0.83, -0.164); add(door, new THREE.CircleGeometry(0.03, 16), sootM, 0.36, 0.83, -0.1625, 0, 0, 0, true);
