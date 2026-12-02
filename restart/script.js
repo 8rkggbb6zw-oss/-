@@ -3144,10 +3144,29 @@
 
     var drC = cv(512, 1024), drH = cv(512, 1024), dc = drC.getContext('2d'), dh = drH.getContext('2d');
     dh.fillStyle = '#909090'; dh.fillRect(0, 0, 512, 1024);
-    for (var p = 0; p < 5; p++) { var px = p * 102.4; dc.fillStyle = ['#3c2654', '#432b5c', '#38234f', '#46305f', '#3e2858'][p]; dc.fillRect(px, 0, 102.4, 1024); dc.globalAlpha = 0.3; dc.drawImage(tbC, (p * 50) % 150, p * 40, 103, 1024, px, 0, 102.4, 1024); dc.globalAlpha = 1; }
-    for (var i = 0; i < 40; i++) blob(dc, r() * 512, r() * 1024, 20 + r() * 70, r() < 0.5 ? '130,100,170' : '15,8,25', 0.12);
-    blob(dc, 440, 560, 90, '170,140,200', 0.18);
-    for (var p = 1; p < 5; p++) { dc.fillStyle = 'rgba(8,4,14,.95)'; dc.fillRect(p * 102.4 - 3, 0, 6, 1024); dh.fillStyle = '#101010'; dh.fillRect(p * 102.4 - 4, 0, 8, 1024); dh.fillStyle = '#b0b0b0'; dh.fillRect(p * 102.4 - 7, 0, 3, 1024); }
+    var pw = [], pt = 0; for (var p = 0; p < 5; p++) { pw.push(0.85 + r() * 0.3); pt += pw[p]; } var px = 0;
+    pw.forEach(function (w0, p) {
+      var w = w0 / pt * 512, x0 = px, base = [[58, 36, 82], [64, 40, 90], [54, 33, 76], [68, 44, 94], [60, 38, 86]][p];
+      dc.save(); dc.beginPath(); dc.rect(x0, 0, w, 1024); dc.clip(); dh.save(); dh.beginPath(); dh.rect(x0, 0, w, 1024); dh.clip();
+      dc.fillStyle = 'rgb(' + base.join(',') + ')'; dc.fillRect(x0, 0, w, 1024);
+      var kn = []; for (var k = 0; k < 1 + Math.floor(r() * 2); k++) kn.push([x0 + w * (0.2 + r() * 0.6), 80 + r() * 860, 3 + r() * 5]);
+      for (var l = 0; l < 70; l++) {
+        var lx = x0 + r() * w, ph = r() * 6, dk = r() < 0.6; dc.strokeStyle = dk ? 'rgba(18,8,26,' + (0.15 + r() * 0.25) + ')' : 'rgba(140,110,170,' + (0.06 + r() * 0.1) + ')'; dc.lineWidth = dh.lineWidth = 0.6 + r() * 1.6; dh.strokeStyle = dk ? 'rgba(40,40,40,.35)' : 'rgba(220,220,220,.25)';
+        dc.beginPath(); dh.beginPath();
+        for (var y = 0; y <= 1024; y += 8) { var x = lx + Math.sin(y * 0.004 + ph) * 3 + Math.sin(y * 0.02 + ph * 2) * 0.8; kn.forEach(function (q) { var off = lx - q[0], dy = y - q[1]; x += Math.sign(off || 1) * q[2] * 1.6 * Math.exp(-dy * dy / (q[2] * q[2] * 14)) * Math.exp(-off * off / (q[2] * q[2] * 9)); }); if (y) { dc.lineTo(x, y); dh.lineTo(x, y); } else { dc.moveTo(x, y); dh.moveTo(x, y); } }
+        dc.stroke(); dh.stroke();
+      }
+      kn.forEach(function (q) { blob(dc, q[0], q[1], q[2] * 2.5, '20,10,24', 0.35); for (var k = 3; k > 0; k--) { dc.fillStyle = k % 2 ? 'rgba(22,12,28,.3)' : 'rgba(46,28,60,.3)'; dc.beginPath(); dc.ellipse(q[0], q[1], q[2] * k / 3, q[2] * k / 1.6, 0, 0, 6.29); dc.fill(); } dh.fillStyle = '#c0c0c0'; dh.beginPath(); dh.ellipse(q[0], q[1], q[2], q[2] * 2, 0, 0, 6.29); dh.fill(); });
+      for (var k = 0; k < 120; k++) { var e = r() < 0.5 ? x0 + r() * 7 : x0 + w - r() * 7, y = r() * 1024; if (y < 860 && r() < 0.6) continue; var ww = 2 + r() * 8, hh = 4 + r() * 30; dc.fillStyle = r() < 0.5 ? 'rgba(112,96,80,.7)' : 'rgba(84,70,62,.6)'; dc.fillRect(e - ww / 2, y, ww, hh); dh.fillStyle = 'rgba(60,60,60,.5)'; dh.fillRect(e - ww / 2, y, ww, hh); }
+      for (var k = 0; k < 14; k++) { var x = x0 + r() * w, y = 900 + r() * 124; blob(dc, x, y, 6 + r() * 16, '100,86,70', 0.5); }
+      for (var k = 0; k < 10; k++) { dc.strokeStyle = 'rgba(150,130,120,.35)'; dc.lineWidth = 0.8; dc.beginPath(); var x = x0 + r() * w, y = 300 + r() * 600; dc.moveTo(x, y); dc.lineTo(x + (r() - 0.5) * 30, y + (r() - 0.5) * 12); dc.stroke(); }
+      dc.restore(); dh.restore(); px += w;
+      if (p < 4) { dc.fillStyle = 'rgba(6,2,10,.95)'; dc.fillRect(px - 2.5, 0, 5, 1024); dc.fillStyle = 'rgba(120,96,140,.25)'; dc.fillRect(px + 2.5, 0, 2, 1024); dh.fillStyle = '#101010'; dh.fillRect(px - 3.5, 0, 7, 1024); dh.fillStyle = '#707070'; dh.fillRect(px - 6, 0, 2.5, 1024); dh.fillRect(px + 3.5, 0, 2.5, 1024); }
+    });
+    var gd = dc.createLinearGradient(0, 760, 0, 1024); gd.addColorStop(0, 'rgba(20,14,10,0)'); gd.addColorStop(1, 'rgba(20,14,10,.55)'); dc.fillStyle = gd; dc.fillRect(0, 760, 512, 264);
+    blob(dc, 412, 575, 70, '130,104,150', 0.22); blob(dc, 412, 575, 30, '150,124,110', 0.2);
+    var irC = cv(256, 256), iq = irC.getContext('2d'); iq.fillStyle = '#3a3836'; iq.fillRect(0, 0, 256, 256);
+    for (var k = 0; k < 160; k++) blob(iq, r() * 256, r() * 256, 3 + r() * 16, r() < 0.2 ? '120,64,34' : r() < 0.6 ? '20,18,18' : '90,88,84', 0.35); grain(iq, 256, 256, 30);
     grain(dc, 512, 1024, 12); grain(dh, 512, 1024, 26);
 
     var glC = cv(256, 256), gq = glC.getContext('2d');
@@ -3288,8 +3307,8 @@
     var plasterM = damp(std({ map: T(plC), normalMap: nmap(plH, 2.2), roughness: 0.94, color: '#c4bacb' })), timberM = std({ map: T(tbC), normalMap: nmap(tbH, 2.5), roughness: 0.78, envMap: env, envMapIntensity: 0.25 }),
       paintM = std({ map: T(ptC), normalMap: nmap(tbH, 1.4), roughness: 0.7 }), stoneM = damp(std({ map: T(stC), normalMap: nmap(stH, 6), roughness: 0.9 })), dressM = damp(std({ map: T(dsC), normalMap: nmap(dsH, 2.2), roughness: 0.86 })), faceM = damp(std({ map: T(cfC), normalMap: nmap(cfH, 3.5), roughness: 0.92 })),
       slateM = std({ map: T(slC), normalMap: nmap(slH, 2), roughness: 0.48, metalness: 0.08, envMap: env, envMapIntensity: 0.5 }), deckM = std({ color: '#1c1a2a', roughness: 0.9, map: T(tbC) }),
-      doorM = std({ map: T(drC), normalMap: nmap(drH, 2.5), roughness: 0.7, envMap: env, envMapIntensity: 0.2 }), flagM = std({ map: T(fgC), normalMap: nmap(fgC, 1.5), roughness: 0.92 }),
-      silverM = std({ color: '#d4d6e4', metalness: 1, roughness: 0.26, envMap: env }), ironM = std({ color: '#26252e', metalness: 0.8, roughness: 0.62, envMap: env, envMapIntensity: 0.3 }),
+      doorM = std({ map: T(drC), normalMap: nmap(drH, 3), roughness: 0.82, envMap: env, envMapIntensity: 0.12 }), flagM = std({ map: T(fgC), normalMap: nmap(fgC, 1.5), roughness: 0.92 }),
+      silverM = std({ color: '#d4d6e4', metalness: 1, roughness: 0.26, envMap: env }), oldAgM = std({ color: '#a8a49a', metalness: 1, roughness: 0.48, envMap: env }), drIronM = std({ map: T(irC), normalMap: nmap(irC, 2.5), metalness: 0.75, roughness: 0.7, envMap: env, envMapIntensity: 0.35 }), ironM = std({ color: '#26252e', metalness: 0.8, roughness: 0.62, envMap: env, envMapIntensity: 0.3 }),
       clayM = std({ color: '#7a4c40', roughness: 0.85 }), sootM = new THREE.MeshBasicMaterial({ color: '#08070a' }),
       glassM = std({ map: T(glC), transparent: true, metalness: 0.7, roughness: 0.06, envMap: env, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide }),
       roomMs = [roomTex(11), roomTex(29), roomTex(47)].map(roomMat),
@@ -3339,7 +3358,7 @@
     var ls = gable(); rectHole(ls, -1.5, 0.95, 0.8, 1.1); wallMesh(left, ls);
 
     [front, back].forEach(function (o, n) {
-      beam(o, -W, 0.09, W, 0.09, 0.18); beam(o, -W, WH - 0.09, W, WH - 0.09, 0.18); beam(o, W - 0.09, 0.18, W - 0.09, WH - 0.18, 0.18);
+      if (n) beam(o, -W, 0.09, W, 0.09, 0.18); else { beam(o, -W, 0.09, -0.415, 0.09, 0.18); beam(o, 1.415, 0.09, W, 0.09, 0.18); } beam(o, -W, WH - 0.09, W, WH - 0.09, 0.18); beam(o, W - 0.09, 0.18, W - 0.09, WH - 0.18, 0.18);
       if (n) { beam(o, -W + 0.09, 0.18, -W + 0.09, WH - 0.18, 0.18); beam(o, -W, 0.8, W, 0.8, 0.14); beam(o, -W, 2.2, W, 2.2, 0.14); [-2.1, 0.55, 3.3].forEach(function (u) { beam(o, u, 0.18, u, WH - 0.18, 0.15); }); beam(o, 0.55, 0.8, 1.5, 0.18, 0.12); beam(o, -2.1, 2.2, -3.1, WH - 0.18, 0.12); beam(o, 3.3, 2.2, 2.6, WH - 0.18, 0.12); }
       else {
         [-0.5, 1.5].forEach(function (u) { beam(o, u, 0.18, u, WH - 0.18, 0.17); });
@@ -3533,15 +3552,15 @@
     add(door, dgeo, doorM, 0, 0, -0.24);
     add(door, new THREE.CircleGeometry(0.12, 24), roomMs[0], 0, 1.78, -0.22, 0, 0, 0, true);
     add(door, new THREE.CircleGeometry(0.12, 24), glassM, 0, 1.78, -0.19, 0, 0, 0, true).renderOrder = 3;
-    add(door, new THREE.TorusGeometry(0.125, 0.018, 8, 32), silverM, 0, 1.78, -0.16);
-    add(door, new THREE.BoxGeometry(0.012, 0.24, 0.012), ironM, 0, 1.78, -0.18); add(door, new THREE.BoxGeometry(0.24, 0.012, 0.012), ironM, 0, 1.78, -0.18);
+    add(door, new THREE.TorusGeometry(0.125, 0.018, 10, 40), oldAgM, 0, 1.78, -0.16);
+    add(door, new THREE.BoxGeometry(0.012, 0.24, 0.012), drIronM, 0, 1.78, -0.18); add(door, new THREE.BoxGeometry(0.24, 0.012, 0.012), drIronM, 0, 1.78, -0.18);
     var strap = new THREE.Shape(); strap.moveTo(-0.58, -0.036); strap.lineTo(0.2, -0.024); strap.quadraticCurveTo(0.27, -0.06, 0.33, -0.03); strap.lineTo(0.42, 0); strap.lineTo(0.33, 0.03); strap.quadraticCurveTo(0.27, 0.06, 0.2, 0.024); strap.lineTo(-0.58, 0.036); strap.lineTo(-0.58, -0.036);
-    var rivG = new THREE.SphereGeometry(0.011, 8, 6), rivets = new THREE.InstancedMesh(rivG, silverM, 40), rd = new THREE.Object3D(), rn = 0;
-    [0.38, 1.42].forEach(function (y) { var sgeo = ext(strap, 0.01, 0.004); add(door, sgeo, ironM, 0, y, -0.165); add(door, ext(crescent(0.05), 0.008, 0.003), silverM, 0.27, y, -0.15, 0, 0, Math.PI); for (var k = 0; k < 7; k++) { rd.position.set(-0.52 + k * 0.12, y, -0.15); rd.updateMatrix(); rivets.setMatrixAt(rn++, rd.matrix); } });
+    var rivG = new THREE.SphereGeometry(0.011, 8, 6), rivets = new THREE.InstancedMesh(rivG, drIronM, 40), rd = new THREE.Object3D(), rn = 0;
+    [0.38, 1.42].forEach(function (y) { var sgeo = ext(strap, 0.01, 0.004); sgeo.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 3; }); add(door, sgeo, drIronM, 0, y, -0.165); add(door, ext(crescent(0.05), 0.008, 0.003), oldAgM, 0.27, y, -0.15, 0, 0, Math.PI); for (var k = 0; k < 7; k++) { rd.position.set(-0.52 + k * 0.12, y, -0.15); rd.updateMatrix(); rivets.setMatrixAt(rn++, rd.matrix); } });
     rivets.count = rn; door.add(rivets);
-    add(door, ext(starShape(0.07, 0.04, 8), 0.012, 0.004), silverM, 0.36, 1.08, -0.165);
-    var ringK = add(door, new THREE.TorusGeometry(0.065, 0.011, 8, 32), silverM, 0.36, 1.0, -0.13, 0.25, 0, 0);
-    add(door, new THREE.BoxGeometry(0.05, 0.1, 0.01), ironM, 0.36, 0.82, -0.165); add(door, new THREE.BoxGeometry(0.012, 0.03, 0.012), sootM, 0.36, 0.81, -0.158);
+    add(door, ext(starShape(0.07, 0.04, 8), 0.012, 0.004), oldAgM, 0.36, 1.08, -0.165);
+    var ringK = add(door, new THREE.TorusGeometry(0.065, 0.011, 10, 40), drIronM, 0.36, 1.0, -0.13, 0.25, 0, 0);
+    add(door, new THREE.BoxGeometry(0.05, 0.1, 0.01), drIronM, 0.36, 0.82, -0.165); add(door, new THREE.BoxGeometry(0.012, 0.03, 0.012), sootM, 0.36, 0.81, -0.158);
     function tintM() { var c = PAL[Math.floor(r() * PAL.length)], l = (c[0] + c[1] + c[2]) / 3, m = faceM.clone(); m.onBeforeCompile = faceM.onBeforeCompile; m.color.setRGB((c[0] + 2 * l) / 540, (c[1] + 2 * l) / 540, (c[2] + 2 * l) / 540).convertSRGBToLinear(); return m; }
     function rough(geo, a) { var p = geo.attributes.position, ph = r() * 50; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + a * Math.sin(y * 31 + z * 17 + ph), y + a * Math.sin(x * 29 + z * 23 + ph * 1.3), z + a * 1.6 * Math.sin(x * 37 + ph) * Math.sin(y * 41 + ph * 0.7)); } geo.computeVertexNormals(); return geo; }
     var mortM = faceM.clone(); mortM.onBeforeCompile = faceM.onBeforeCompile; mortM.color.setRGB(0.07, 0.065, 0.058);
