@@ -3543,11 +3543,15 @@
     var ringK = add(door, new THREE.TorusGeometry(0.065, 0.011, 8, 32), silverM, 0.36, 1.0, -0.13, 0.25, 0, 0);
     add(door, new THREE.BoxGeometry(0.05, 0.1, 0.01), ironM, 0.36, 0.82, -0.165); add(door, new THREE.BoxGeometry(0.012, 0.03, 0.012), sootM, 0.36, 0.81, -0.158);
     function tintM() { var c = PAL[Math.floor(r() * PAL.length)], l = (c[0] + c[1] + c[2]) / 3, m = faceM.clone(); m.onBeforeCompile = faceM.onBeforeCompile; m.color.setRGB((c[0] + 2 * l) / 540, (c[1] + 2 * l) / 540, (c[2] + 2 * l) / 540).convertSRGBToLinear(); return m; }
-    for (var k = 0; k < 6; k++) { var hgt = 1.7 / 6, y0 = k * hgt, wd2 = k % 2 ? 0.23 : 0.31; [-1, 1].forEach(function (sd) { var jg = rbox(wd2, hgt - 0.004, 0.12, 0.01, 0.002); mUV(jg, 1, 1, r(), r()); add(door, jg, tintM(), sd * (0.6 + wd2 / 2), y0 + hgt / 2, 0.03); }); }
+    function rough(geo, a) { var p = geo.attributes.position, ph = r() * 50; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + a * Math.sin(y * 31 + z * 17 + ph), y + a * Math.sin(x * 29 + z * 23 + ph * 1.3), z + a * 1.6 * Math.sin(x * 37 + ph) * Math.sin(y * 41 + ph * 0.7)); } geo.computeVertexNormals(); return geo; }
+    var mortM = faceM.clone(); mortM.onBeforeCompile = faceM.onBeforeCompile; mortM.color.setRGB(0.07, 0.065, 0.058);
+    [-1, 1].forEach(function (sd) { add(door, new THREE.BoxGeometry(0.21, 1.7, 0.1), mortM, sd * 0.705, 0.85, 0.0, 0, 0, 0, true); });
+    var mb = new THREE.Shape(); mb.absarc(0, 0, 0.84, 0, Math.PI, false); mb.absarc(0, 0, 0.6, Math.PI, 0, true); var mbg = ext(mb, 0.1, 0, 24); mbg.translate(0, 0, -0.05); add(door, mbg, mortM, 0, 1.7, 0, 0, 0, 0, true);
+    for (var k = 0; k < 6; k++) { var hgt = 1.7 / 6, y0 = k * hgt, wd2 = (k % 2 ? 0.23 : 0.31) - 0.01 + r() * 0.02; [-1, 1].forEach(function (sd) { var jg = rough(rbox(wd2, hgt - 0.022, 0.12 + r() * 0.02, 0.018, 0.004, 6), 0.004); mUV(jg, 1, 1, r(), r()); add(door, jg, tintM(), sd * (0.6 + wd2 / 2), y0 + hgt / 2, 0.03 + (r() - 0.5) * 0.016, (r() - 0.5) * 0.016, (r() - 0.5) * 0.02, (r() - 0.5) * 0.012); }); }
     for (var k = 0; k < 11; k++) {
       var a0 = Math.PI - k / 11 * Math.PI, a1 = Math.PI - (k + 1) / 11 * Math.PI, key = k === 5, rO = key ? 0.98 : (k % 2 ? 0.86 : 0.9), vs = new THREE.Shape();
-      vs.absarc(0, 0, rO, a1 + 0.0025 / rO, a0 - 0.0025 / rO, false); vs.absarc(0, 0, 0.6, a0 - 0.0025 / 0.6, a1 + 0.0025 / 0.6, true);
-      var vg = ext(vs, key ? 0.15 : 0.12, 0.005, 12); mUV(vg, 1, 1, r(), r()); vg.translate(0, 0, -0.03); add(door, vg, tintM(), 0, 1.7, 0);
+      vs.absarc(0, 0, rO, a1 + 0.011 / rO, a0 - 0.011 / rO, false); vs.absarc(0, 0, 0.6, a0 - 0.011 / 0.6, a1 + 0.011 / 0.6, true);
+      var vg = rough(ext(vs, (key ? 0.15 : 0.12) + r() * 0.02, 0.014, 12), 0.004); mUV(vg, 1, 1, r(), r()); vg.translate(0, 0, -0.03); add(door, vg, tintM(), 0, 1.7, (r() - 0.5) * 0.016, (r() - 0.5) * 0.016, (r() - 0.5) * 0.016, 0);
     }
     add(door, ext(crescent(0.06), 0.01, 0.003), new THREE.MeshBasicMaterial({ color: '#e8ecff' }), 0, 2.5, 0.13, 0, 0, Math.PI / 2);
     glowSprite(door, 0, 2.5, 0.17, 0.35, '#c8d2ff', 0.35);
