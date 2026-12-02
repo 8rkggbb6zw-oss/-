@@ -3609,14 +3609,23 @@
     var hooks = [], eY = RY - RL * Math.sin(RA) - 0.26, eZ = RL * Math.cos(RA) + 0.06;
     for (var x = -3.9; x <= W + 0.3; x += 1.3) hooks.push(x);
     var lpts = [], wpts = [];
-    for (var k = 0; k < hooks.length - 1; k++) for (var j = 0; j < 12; j++) { var f = j / 12, x = hooks[k] + f * (hooks[k + 1] - hooks[k]), y = eY - Math.sin(f * Math.PI) * 0.14; wpts.push(new THREE.Vector3(x, y, eZ)); if (j % 3 === 1) lpts.push(new THREE.Vector3(x, y - 0.035, eZ)); }
+    for (var k = 0; k < hooks.length - 1; k++) for (var j = 0; j < 12; j++) { var f = j / 12, x = hooks[k] + f * (hooks[k + 1] - hooks[k]), y = eY - (Math.cosh((f - 0.5) * 2.4) - Math.cosh(1.2)) / (Math.cosh(1.2) - 1) * 0.14; wpts.push(new THREE.Vector3(x, y, eZ)); if (j % 3 === 1) lpts.push(new THREE.Vector3(x, y, eZ)); }
     wpts.push(new THREE.Vector3(hooks[hooks.length - 1], eY, eZ));
-    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wpts), 200, 0.005, 5), std({ color: '#1a1a22', roughness: 0.6 }), 0, 0, 0, 0, 0, 0, true);
-    var bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), lpts.length), bcol = ['#ffe0a8', '#d8c6ff', '#b8d4ff', '#ffc8ec'], bulbC = [];
-    var bgeo = new THREE.BufferGeometry().setFromPoints(lpts), bcs = [];
-    lpts.forEach(function (p, k) { rd.position.copy(p); rd.scale.set(1, 1.25, 1); rd.updateMatrix(); bulbs.setMatrixAt(k, rd.matrix); var c = new THREE.Color(bcol[k % 4]); bulbC.push(c); bulbs.setColorAt(k, c); bcs.push(c.r, c.g, c.b); });
-    g.add(bulbs); bgeo.setAttribute('color', new THREE.Float32BufferAttribute(bcs, 3));
-    var bulbGlow = new THREE.Points(bgeo, new THREE.PointsMaterial({ size: 0.32, map: glowT, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 })); g.add(bulbGlow);
+    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wpts), 400, 0.0045, 6), std({ color: '#141416', roughness: 0.45, envMap: env, envMapIntensity: 0.4 }), 0, 0, 0, 0, 0, 0, true);
+    var sockG = new THREE.CylinderGeometry(0.0085, 0.011, 0.034, 12); sockG.translate(0, -0.021, 0);
+    var neckG = new THREE.CylinderGeometry(0.008, 0.008, 0.008, 12); neckG.translate(0, -0.042, 0);
+    var glassG = new THREE.SphereGeometry(0.025, 20, 14); glassG.translate(0, -0.07, 0);
+    var filG = new THREE.SphereGeometry(0.004, 6, 6); filG.scale(1, 2.6, 1); filG.translate(0, -0.066, 0);
+    var hazeG = new THREE.SphereGeometry(0.017, 12, 10); hazeG.translate(0, -0.07, 0);
+    var bulbIM = function (geo, m) { var im = new THREE.InstancedMesh(geo, m, lpts.length); lpts.forEach(function (p, k) { rd.position.copy(p); rd.rotation.set(0, 0, (r() - 0.5) * 0.12); rd.scale.setScalar(1); rd.updateMatrix(); im.setMatrixAt(k, rd.matrix); }); g.add(im); return im; };
+    bulbIM(sockG, std({ color: '#151517', roughness: 0.5 })); bulbIM(neckG, std({ color: '#8a7a5a', metalness: 1, roughness: 0.35, envMap: env }));
+    var filM = new THREE.MeshBasicMaterial({ color: '#ffb050' }), hazeM = new THREE.MeshBasicMaterial({ color: '#ff9a40', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending });
+    bulbIM(filG, filM); bulbIM(hazeG, hazeM).renderOrder = 4;
+    bulbIM(glassG, std({ color: '#fff4e4', transparent: true, opacity: 0.28, metalness: 0.2, roughness: 0.04, envMap: env, envMapIntensity: 1.4, depthWrite: false })).renderOrder = 5;
+    var bulbC = [], bgeo = new THREE.BufferGeometry().setFromPoints(lpts.map(function (p) { return new THREE.Vector3(p.x, p.y - 0.07, p.z); })), bcs = [];
+    lpts.forEach(function () { var c = new THREE.Color('#ffb868'); bulbC.push(c); bcs.push(c.r, c.g, c.b); });
+    bgeo.setAttribute('color', new THREE.Float32BufferAttribute(bcs, 3));
+    var bulbGlow = new THREE.Points(bgeo, new THREE.PointsMaterial({ size: 0.3, map: glowT, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.1 })); bulbGlow.renderOrder = 6; g.add(bulbGlow);
 
 
     var flags = new THREE.InstancedMesh(mUV(rbox(1, 0.07, 1, 0.025, 0.008, 3), 1, 1), flagM, 40), fl = 0, fd = new THREE.Object3D();
@@ -3645,8 +3654,8 @@
         flames.forEach(function (f) { var k = 0.85 + 0.15 * Math.sin(t * 2.3 + f[3]) * Math.sin(t * 5.1 + f[3]); f[0].scale.setScalar(k); f[0].position.y = 0.18 + Math.sin(t * 1.4 + f[3]) * 0.012; f[1].position.y = f[2].position.y = f[0].position.y; });
         mush.forEach(function (m, k) { m.color.setHSL(0.63, 0.9, 0.55 + 0.12 * Math.sin(t * 1.1 + k) + nk * 0.1); });
         var cc = bgeo.attributes.color;
-        bulbC.forEach(function (c, k) { var tw2 = 0.6 + 0.4 * Math.max(0, Math.sin(t * (1.3 + (k % 5) * 0.27) + k * 1.7)); cc.setXYZ(k, c.r * tw2, c.g * tw2, c.b * tw2); });
-        cc.needsUpdate = true; bulbGlow.material.opacity = 0.35 + nk * 0.6;
+        bulbC.forEach(function (c, k) { var tw2 = 0.94 + 0.06 * Math.sin(t * 9 + k * 2.1) * Math.sin(t * 3.3 + k); cc.setXYZ(k, c.r * tw2, c.g * tw2, c.b * tw2); });
+        cc.needsUpdate = true; bulbGlow.material.opacity = 0.08 + nk * 0.6; filM.color.setRGB(1, 0.69, 0.31).multiplyScalar(0.7 + nk * 1.6); hazeM.opacity = 0.12 + nk * 0.5;
         smoke.forEach(function (p) {
           p.life += dt; if (p.life > 6) p.life -= 6; var f = p.life / 6, o = pots[p.pot];
           p.s.position.set(o.x + p.dx * f + wind.x * p.life * (0.4 + f), o.y + p.life * 0.42 - f * f * 0.5, o.z + wind.z * p.life + Math.sin(p.life * 0.9 + p.rot) * 0.06);
