@@ -3413,11 +3413,11 @@
       if (L[1]) {
         var VN = [[64, 16], [16, 116], [112, 116], [10, 200], [118, 200]];
         VN.forEach(function (e) { var gx = (e[0] + 64) / 2, gy = (e[1] + 228) / 2; lq.save(); lq.lineCap = 'round'; lq.strokeStyle = 'rgba(70,110,60,.35)'; lq.lineWidth = 14; lq.beginPath(); lq.moveTo(ox + 64, 228); lq.quadraticCurveTo(ox + gx + (e[0] - 64) * 0.05, gy, ox + e[0], e[1]); lq.stroke(); lq.restore(); });
-        [[lq, 'rgba(200,214,180,.8)', 2.6], [lh, '#404040', 3.4]].forEach(function (V) {
+        [[lq, 'rgba(160,180,140,.5)', 2.2], [lh, '#404040', 3.4]].forEach(function (V) {
           var c = V[0]; c.lineCap = 'round';
           VN.forEach(function (e, n) {
-            c.strokeStyle = V[1]; c.lineWidth = V[2]; c.beginPath(); c.moveTo(ox + 64, 228); c.quadraticCurveTo(ox + (e[0] + 64) / 2, (e[1] + 228) / 2 + 6, ox + e[0], e[1]); c.stroke(); c.lineWidth = V[2] * 0.45;
-            for (var j = 1; j < 4; j++) { var t3 = j / 4, px = 64 + (e[0] - 64) * t3, py = 228 + (e[1] - 228) * t3, nx = -(e[1] - 228), ny = e[0] - 64, nl = Math.hypot(nx, ny) || 1; [-1, 1].forEach(function (sg) { c.beginPath(); c.moveTo(ox + px, py); c.lineTo(ox + px + (nx / nl * sg * 18 + (e[0] - 64) * 0.12), py + ny / nl * sg * 18 + (e[1] - 228) * 0.12); c.stroke(); }); }
+            c.strokeStyle = V[1]; c.lineWidth = V[2]; c.beginPath(); c.moveTo(ox + 64, 228); c.quadraticCurveTo(ox + (e[0] + 64) / 2, (e[1] + 228) / 2 + 6, ox + e[0], e[1]); c.stroke(); c.lineWidth = V[2] * 0.35;
+            for (var j = 1; j < 4; j++) { var t3 = j / 4, px = 64 + (e[0] - 64) * t3, py = 228 + (e[1] - 228) * t3, nx = -(e[1] - 228), ny = e[0] - 64, nl = Math.hypot(nx, ny) || 1; [-1, 1].forEach(function (sg) { c.beginPath(); c.moveTo(ox + px, py); c.lineTo(ox + px + (nx / nl * sg * 11 + (e[0] - 64) * 0.1), py + ny / nl * sg * 11 + (e[1] - 228) * 0.1); c.stroke(); }); }
           });
         });
       } else [[lq, 'rgba(150,180,120,.5)', 2.2], [lh, '#4a4a4a', 3]].forEach(function (V) {
@@ -3435,7 +3435,7 @@
     var bpC = cv(256, 64), bq = bpC.getContext('2d'), bpg = bq.createLinearGradient(0, 0, 0, 64); bpg.addColorStop(0, '#8a7aa8'); bpg.addColorStop(0.35, '#e4dcf4'); bpg.addColorStop(1, '#fbf8ff'); bq.fillStyle = bpg; bq.fillRect(0, 0, 256, 64);
     for (var k = 0; k < 5; k++) { var vx = (k + 0.5) * 256 / 5; bq.strokeStyle = 'rgba(70,40,120,.5)'; bq.lineWidth = 2; bq.beginPath(); bq.moveTo(vx, 0); bq.lineTo(vx, 60); bq.stroke(); for (var j = 0; j < 6; j++) { var dx = (j - 2.5) * 7; bq.strokeStyle = 'rgba(80,50,130,.22)'; bq.lineWidth = 1; bq.beginPath(); bq.moveTo(vx + dx * 0.3, 0); bq.lineTo(vx + dx, 56); bq.stroke(); } bq.strokeStyle = 'rgba(60,30,100,.35)'; bq.lineWidth = 3; bq.beginPath(); bq.moveTo(k * 256 / 5, 0); bq.lineTo(k * 256 / 5, 64); bq.stroke(); }
     grain(bq, 256, 64, 14);
-    var bellM = std({ map: T(bpC), side: THREE.DoubleSide, roughness: 0.55, emissive: '#3c2a78', emissiveIntensity: 0.1 }), stemM = std({ color: '#2c3a22', roughness: 0.8 }), vineM = std({ color: '#3a3326', roughness: 0.85 });
+    var bellM = std({ map: T(bpC), side: THREE.DoubleSide, roughness: 0.55, emissive: '#3c2a78', emissiveIntensity: 0.1 }), stemM = std({ color: '#141c0e', roughness: 0.8 }), vineM = std({ color: '#0e0b07', roughness: 0.85 });
     var bellG = (function () {
       var pts = [[0.0025, 0], [0.006, -0.003], [0.0095, -0.01], [0.012, -0.019], [0.0145, -0.026], [0.019, -0.031], [0.0225, -0.0325]].map(function (q) { return new THREE.Vector2(q[0], q[1]); });
       var gg = new THREE.LatheGeometry(pts, 40), p = gg.attributes.position;
