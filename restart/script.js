@@ -3811,26 +3811,27 @@
       function lathe(pts, seg) { return new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 24); }
       function scaleUV(geo, su, sv) { var uv = geo.attributes.uv; for (var i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * (sv || su)); return geo; }
 
-      function woodC(w2, h2, n, base, seed, seams) {
+      function woodC(w2, h2, n, base, seed, seams, dkc, ltc) {
+        dkc = dkc || '25,12,4'; ltc = ltc || '255,225,180';
         var c = cv(w2, h2), q = c.getContext('2d'), hc = cv(w2, h2), hq = hc.getContext('2d'), rr = rand(seed), ph = h2 / n;
         hq.fillStyle = '#808080'; hq.fillRect(0, 0, w2, h2);
         for (var k = 0; k < n; k++) {
           var y0 = k * ph, tone = 0.8 + rr() * 0.32;
           q.fillStyle = 'rgb(' + base.map(function (v) { return Math.min(255, Math.round(v * tone)); }).join(',') + ')'; q.fillRect(0, y0, w2, ph);
-          for (var i = 0; i < 22; i++) blob(q, rr() * w2, y0 + rr() * ph, 20 + rr() * 60, rr() < 0.5 ? '255,220,170' : '20,10,4', 0.05);
+          for (var i = 0; i < 22; i++) blob(q, rr() * w2, y0 + rr() * ph, 20 + rr() * 60, rr() < 0.5 ? ltc : dkc, 0.05);
           for (var i = 0; i < ph * 0.9; i++) {
             var yy = y0 + rr() * ph, a = 0.04 + rr() * 0.12, dk = rr() < 0.65, f = 0.003 + rr() * 0.008, am = 1 + rr() * 3.5, p0 = rr() * 6;
-            q.strokeStyle = dk ? 'rgba(25,12,4,' + a + ')' : 'rgba(255,225,180,' + (a * 0.5) + ')'; q.lineWidth = 0.5 + rr() * 1.6; q.beginPath();
+            q.strokeStyle = dk ? 'rgba(' + dkc + ',' + a + ')' : 'rgba(' + ltc + ',' + (a * 0.5) + ')'; q.lineWidth = 0.5 + rr() * 1.6; q.beginPath();
             for (var x = 0; x <= w2; x += 8) { var y = yy + Math.sin(x * f + p0) * am + Math.sin(x * f * 3.3 + p0) * am * 0.3; if (x) q.lineTo(x, y); else q.moveTo(x, y); }
             q.stroke();
           }
-          if (rr() < 0.45) { var kx = rr() * w2, ky = y0 + ph * (0.3 + rr() * 0.4), kr = 2 + rr() * 4; for (var j = 6; j > 0; j--) { q.strokeStyle = 'rgba(40,20,8,' + (0.06 + 0.04 * j) + ')'; q.lineWidth = 1; q.beginPath(); q.ellipse(kx, ky, kr * j * 1.4 + 3, Math.min(ph * 0.4, kr * j * 0.45 + 1), 0, 0, 6.29); q.stroke(); } q.fillStyle = 'rgba(35,16,6,.75)'; q.beginPath(); q.ellipse(kx, ky, kr, kr * 0.6, 0, 0, 6.29); q.fill(); }
+          if (rr() < 0.45) { var kx = rr() * w2, ky = y0 + ph * (0.3 + rr() * 0.4), kr = 2 + rr() * 4; for (var j = 6; j > 0; j--) { q.strokeStyle = 'rgba(' + dkc + ',' + (0.06 + 0.04 * j) + ')'; q.lineWidth = 1; q.beginPath(); q.ellipse(kx, ky, kr * j * 1.4 + 3, Math.min(ph * 0.4, kr * j * 0.45 + 1), 0, 0, 6.29); q.stroke(); } q.fillStyle = 'rgba(' + dkc + ',.75)'; q.beginPath(); q.ellipse(kx, ky, kr, kr * 0.6, 0, 0, 6.29); q.fill(); }
           if (seams) { q.fillStyle = 'rgba(12,6,2,.8)'; q.fillRect(0, y0, w2, 2); hq.fillStyle = '#1a1a1a'; hq.fillRect(0, y0, w2, 3); var bj = rr() * w2; q.fillRect(bj, y0, 2, ph); hq.fillRect(bj, y0, 3, ph); }
         }
         grain(q, w2, h2, 9); grain(hq, w2, h2, 16);
         return [c, hc];
       }
-      var flW = woodC(1024, 1024, 7, [150, 112, 78], 5, true), floorM = std({ map: T(flW[0]), normalMap: nmap(flW[1], 2.5), roughness: 0.5, envMap: env, envMapIntensity: 0.25 });
+      var flW = woodC(1024, 1024, 7, [132, 128, 124], 5, true, '34,30,28', '236,232,226'), floorM = std({ map: T(flW[0]), normalMap: nmap(flW[1], 2.5), roughness: 0.62, envMap: env, envMapIntensity: 0.2 });
       var wnW = woodC(512, 512, 2, [72, 46, 32], 9, false), walnutM = std({ map: T(wnW[0]), normalMap: nmap(wnW[1], 1.5), roughness: 0.42, envMap: env, envMapIntensity: 0.3 });
       var okW = woodC(512, 512, 2, [112, 80, 52], 13, false), oakM = std({ map: T(okW[0]), normalMap: nmap(okW[1], 2.5), roughness: 0.7 });
       var gyW = woodC(512, 512, 2, [92, 88, 98], 21, false), greyM = std({ map: T(gyW[0]), normalMap: nmap(gyW[1], 1.2), roughness: 0.6 });
@@ -4007,7 +4008,7 @@
       }
       var qg = drape(0.62, BL - 0.03, BH + 0.088, 0.3, true); scaleUV(qg, 2.2, 2.4); add(bd, qg, quiltM, 0, 0, 0);
       var thr = drape(BL - 0.62, BL - 0.2, BH + 0.112, 0.34, false); scaleUV(thr, 1.5, 0.5); add(bd, thr, pinkM, 0, 0, 0);
-      var mtr = rbox(BW - 0.08, 0.24, BL - 0.1, 0.06, 0, 5); mUV(mtr, 1, 1); add(bd, mtr, linenM, 0, BH - 0.075, BL / 2 + 0.03);
+      var mtr = rbox(BW - 0.12, 0.24, BL - 0.18, 0.06, 0, 5); mUV(mtr, 1, 1); add(bd, mtr, linenM, 0, BH - 0.1, BL / 2 + 0.03);
       var qg = new THREE.PlaneGeometry(BW + 0.24, BL * 0.78 + 0.5, 40, 30), qp = qg.attributes.position; qg.rotateX(-Math.PI / 2);
       for (var i = 0; i < qp.count; i++) { var x = qp.getX(i), z = qp.getZ(i), ax = Math.abs(x), hang = Math.max(0, ax - (BW - 0.08) / 2), zz = z + (BL * 0.78 + 0.5) / 2, hz2 = Math.max(0, zz - (BL * 0.78)); var y = 0.012 * Math.sin(x * 9 + z * 3) * Math.sin(z * 7) + 0.03 * Math.exp(-zz * 3); if (hang > 0) { y -= hang * 1.0; x = Math.sign(x) * ((BW - 0.08) / 2 + 0.06 + Math.sin(hang * 30 + z * 4) * 0.006 * hang * 20); } if (hz2 > 0) { y -= hz2; z = z - hz2 + 0.05; } qp.setXYZ(i, x, y, z); }
       qg.computeVertexNormals(); scaleUV(qg, 2.2, 2.4); add(bd, qg, quiltM, 0, BH + 0.075, BL * 0.22 + (BL * 0.78 + 0.5) / 2 - 0.02 - 0.25);
