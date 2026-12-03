@@ -3391,6 +3391,13 @@
     var cap = rbox(2 * W + 0.24, 0.08, 2 * D + 0.24, 0.025); mUV(cap, 1); add(g, cap, dressM, 0, F - 0.02, 0);
 
     // Windows
+    var rsC = cv(64, 256), rq = rsC.getContext('2d');
+    for (var k = 0; k < 7; k++) { var x = 20 + r() * 24, g3 = rq.createLinearGradient(0, 0, 0, 160 + r() * 90); g3.addColorStop(0, 'rgba(120,62,30,.75)'); g3.addColorStop(0.3, 'rgba(110,60,34,.35)'); g3.addColorStop(1, 'rgba(100,60,40,0)'); rq.fillStyle = g3; rq.fillRect(x, 0, 2 + r() * 6, 256); }
+    blob(rq, 32, 6, 16, '110,58,28', 0.6);
+    var rustM = new THREE.MeshBasicMaterial({ map: T(rsC), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    var gmC = cv(16, 128), gmq = gmC.getContext('2d'), gmg = gmq.createLinearGradient(0, 0, 0, 128); gmg.addColorStop(0, 'rgba(30,34,26,0)'); gmg.addColorStop(1, 'rgba(30,34,26,.55)'); gmq.fillStyle = gmg; gmq.fillRect(0, 0, 16, 128);
+    var grimeM = new THREE.MeshBasicMaterial({ map: T(gmC), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    var bdMs = [0.84, 0.92, 1, 1.08].map(function (l) { var m = paintM.clone(); m.color.setScalar(l); return m; });
     function windowAt(o, u, v, w, h, opt) {
       var fw = 0.075, geo;
       [[u - w / 2 + fw / 2, v + h / 2, fw, h], [u + w / 2 - fw / 2, v + h / 2, fw, h], [u, v + h - fw / 2, w, fw], [u, v + fw / 2, w, fw], [u, v + h / 2, 0.05, h], [u, v + h * 0.64, w, 0.05]].forEach(function (b) { geo = rbox(b[2], b[3], 0.13, 0.008); mUV(geo, 1 / 0.4, 1 / 1.6, r(), r()); add(o, geo, timberM, b[0], b[1], -0.1); });
@@ -3401,12 +3408,14 @@
       geo = rbox(w + 0.5, 0.17, 0.09, 0.016, 0.004); mUV(geo, 1 / 1.6, 1 / 0.4, r(), r()); add(o, geo, timberHM, u, v + h + 0.085, 0.03);
       if (opt.sh) [-1, 1].forEach(function (sd) {
         var lw = w / 2 + 0.03, sh = new THREE.Group(); sh.position.set(u + sd * (w / 2 + 0.012), v + 0.01, 0.035); sh.rotation.y = -sd * 0.05; o.add(sh);
-        for (var k = 0; k < 4; k++) { geo = rbox(lw / 4 - 0.006, h - 0.02 - (k % 2) * 0.006, 0.028, 0.004, 0.0015); mUV(geo, 1 / 0.6, 1 / 1.2, r(), r()); add(sh, geo, paintM, sd * (lw / 8 + k * lw / 4), h / 2 - 0.01, 0); }
+        for (var k = 0; k < 4; k++) { var bh = h - 0.02 - r() * 0.008; geo = rbox(lw / 4 - 0.007, bh, 0.028, 0.0065, 0.002); mUV(geo, 1 / 0.6, 1 / 1.2, r(), r()); add(sh, geo, bdMs[Math.floor(r() * 4)], sd * (lw / 8 + k * lw / 4), bh / 2, 0, 0, 0, (r() - 0.5) * 0.006); }
+        add(sh, new THREE.PlaneGeometry(lw - 0.006, 0.28), grimeM, sd * lw / 2, 0.14, 0.0145, 0, 0, 0, true);
         [0.16, h - 0.16].forEach(function (y) {
           geo = rbox(lw - 0.03, 0.1, 0.026, 0.005, 0.0015); mUV(geo, 1 / 1.2, 1 / 0.6, r(), r()); add(sh, geo, paintM, sd * lw / 2, y, -0.027);
           var st = new THREE.Shape(); st.moveTo(0, -0.02); st.lineTo(lw * 0.7, -0.014); st.quadraticCurveTo(lw * 0.78, -0.03, lw * 0.82, 0); st.quadraticCurveTo(lw * 0.78, 0.03, lw * 0.7, 0.014); st.lineTo(0, 0.02); st.lineTo(0, -0.02);
           var sg = ext(st, 0.004, 0.0015); sg.attributes.uv.array.forEach(function (q, n, a) { a[n] = q * 3; }); add(sh, sg, drIronM, 0, y, 0.016, 0, sd < 0 ? Math.PI : 0, 0);
           for (var n = 0; n < 4; n++) add(sh, new THREE.SphereGeometry(0.0055, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), drIronM, sd * (0.05 + n * lw * 0.17), y, 0.021, Math.PI / 2, 0, 0);
+          [0.3, 0.62, 0.8].forEach(function (f) { var rl = 0.06 + r() * 0.1; add(sh, new THREE.PlaneGeometry(0.028, rl), rustM, sd * lw * f, y - 0.018 - rl / 2, 0.0146, 0, 0, 0, true); });
           add(sh, new THREE.CylinderGeometry(0.011, 0.011, 0.05, 10), drIronM, 0, y, 0.008);
           add(o, new THREE.BoxGeometry(0.03, 0.012, 0.05), drIronM, u + sd * (w / 2 + 0.004), v + 0.01 + y - 0.031, 0.02);
         });
