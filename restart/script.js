@@ -3172,14 +3172,22 @@
     for (var k = 0; k < 160; k++) blob(iq, r() * 256, r() * 256, 3 + r() * 16, r() < 0.2 ? '120,64,34' : r() < 0.6 ? '20,18,18' : '90,88,84', 0.35); grain(iq, 256, 256, 30);
     grain(dc, 512, 1024, 12); grain(dh, 512, 1024, 26);
 
-    var glC = cv(256, 256), gq = glC.getContext('2d');
-    gq.fillStyle = 'rgba(150,170,215,0.16)'; gq.fillRect(0, 0, 256, 256);
-    for (var i = 0; i < 14; i++) blob(gq, r() * 256, r() * 256, 20 + r() * 50, '255,255,255', 0.06);
-    for (var i = 0; i < 30; i++) blob(gq, r() * 256, r() * 256, 10 + r() * 40, r() < 0.5 ? '200,210,190' : '120,140,170', 0.05);
-    gq.strokeStyle = 'rgba(58,58,64,1)'; gq.lineWidth = 2.6;
-    for (var k = -4; k <= 8; k++) { gq.beginPath(); gq.moveTo(k * 64, 0); gq.lineTo(k * 64 + 128, 256); gq.stroke(); gq.beginPath(); gq.moveTo(k * 64, 256); gq.lineTo(k * 64 + 128, 0); gq.stroke(); }
-    gq.strokeStyle = 'rgba(170,170,180,.45)'; gq.lineWidth = 0.7;
-    for (var k = -4; k <= 8; k++) { gq.beginPath(); gq.moveTo(k * 64 - 0.9, 0); gq.lineTo(k * 64 + 127.1, 256); gq.stroke(); gq.beginPath(); gq.moveTo(k * 64 - 0.9, 256); gq.lineTo(k * 64 + 127.1, 0); gq.stroke(); }
+    var glC = cv(512, 512), gq = glC.getContext('2d'), glH = cv(512, 512), gh = glH.getContext('2d'); gq.scale(2, 2); gh.scale(2, 2);
+    gh.fillStyle = '#606060'; gh.fillRect(0, 0, 256, 256);
+    function dia(c, a, b) { var P = function (p, q) { return [(p + q) * 32, (q - p) * 64]; }, v = [P(a, b), P(a + 1, b), P(a + 1, b + 1), P(a, b + 1)]; c.beginPath(); v.forEach(function (q, k) { if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); return v; }
+    for (var a = -6; a <= 6; a++) for (var b = -2; b <= 10; b++) {
+      var v = dia(gq, a, b), cx = (v[0][0] + v[2][0]) / 2, cy = (v[0][1] + v[2][1]) / 2, t = r(), l = 0.75 + r() * 0.3;
+      gq.fillStyle = 'rgba(' + Math.floor((150 + t * 30) * l) + ',' + Math.floor((172 + t * 20) * l) + ',' + Math.floor((190 - t * 25) * l) + ',' + (0.14 + r() * 0.12) + ')'; gq.fill();
+      gq.save(); dia(gq, a, b); gq.clip(); var hg = gq.createLinearGradient(cx - 30, cy - 40 + r() * 20, cx + 30, cy + 40); var hp = 0.2 + r() * 0.6; hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(hp, 'rgba(255,255,255,' + (0.05 + r() * 0.12) + ')'); hg.addColorStop(Math.min(1, hp + 0.15), 'rgba(255,255,255,0)'); gq.fillStyle = hg; gq.fillRect(cx - 40, cy - 70, 80, 140);
+      for (var k = 0; k < 3; k++) { gq.strokeStyle = 'rgba(255,255,255,.022)'; gq.lineWidth = 1.5; gq.beginPath(); gq.ellipse(cx + (r() - 0.5) * 10, cy + (r() - 0.5) * 20, 6 + k * 7, 12 + k * 12, 0, 0, 6.29); gq.stroke(); }
+      gq.restore();
+      gh.save(); dia(gh, a, b); gh.clip(); blob(gh, cx + (r() - 0.5) * 12, cy + (r() - 0.5) * 20, 30, r() < 0.5 ? '120,120,120' : '80,80,80', 0.5); gh.restore();
+    }
+    var gr2 = gq.createRadialGradient(128, 128, 90, 128, 128, 190); gr2.addColorStop(0, 'rgba(70,64,50,0)'); gr2.addColorStop(1, 'rgba(70,64,50,.35)'); gq.fillStyle = gr2; gq.fillRect(0, 0, 256, 256);
+    [[gq, 'rgba(62,62,68,1)', 2.8], [gh, '#ffffff', 3.4], [gh, '#c8c8c8', 4.6]].forEach(function (L, n) { L[0].strokeStyle = L[1]; L[0].lineWidth = L[2]; if (n === 2) L[0].globalCompositeOperation = 'destination-over'; for (var k = -4; k <= 8; k++) { L[0].beginPath(); L[0].moveTo(k * 64, 0); L[0].lineTo(k * 64 + 128, 256); L[0].stroke(); L[0].beginPath(); L[0].moveTo(k * 64, 256); L[0].lineTo(k * 64 + 128, 0); L[0].stroke(); } L[0].globalCompositeOperation = 'source-over'; });
+    gq.strokeStyle = 'rgba(190,190,198,.4)'; gq.lineWidth = 0.6;
+    for (var k = -4; k <= 8; k++) { gq.beginPath(); gq.moveTo(k * 64 - 0.8, 0); gq.lineTo(k * 64 + 127.2, 256); gq.stroke(); gq.beginPath(); gq.moveTo(k * 64 - 0.8, 256); gq.lineTo(k * 64 + 127.2, 0); gq.stroke(); }
+    for (var k = -4; k <= 8; k++) for (var m = -4; m <= 8; m++) { var x = (k + m) * 32 + 64, y = (m - k) * 64; if (x > -5 && x < 261 && y > -5 && y < 261) { gq.fillStyle = 'rgba(80,80,86,1)'; gq.beginPath(); gq.arc(x, y, 2.4, 0, 6.29); gq.fill(); gh.fillStyle = '#ffffff'; gh.beginPath(); gh.arc(x, y, 2.6, 0, 6.29); gh.fill(); } }
 
     function roomTex(seed) {
       var c = cv(1024, 1024), q = c.getContext('2d'), rr = rand(seed), X = function (m) { return (m + 1.3) / 2.6 * 1024; }, Y = function (h) { return (2.5 - h) / 2.5 * 1024; };
@@ -3314,7 +3322,7 @@
       doorM = std({ map: T(drC), normalMap: nmap(drH, 3), roughness: 0.82, envMap: env, envMapIntensity: 0.12 }), flagM = std({ map: T(fgC), normalMap: nmap(fgC, 1.5), roughness: 0.92 }),
       silverM = std({ color: '#d4d6e4', metalness: 1, roughness: 0.26, envMap: env }), oldAgM = std({ color: '#a8a49a', metalness: 1, roughness: 0.48, envMap: env }), tarnM = std({ map: T(agC), normalMap: nmap(agC, 1.5), metalness: 1, roughness: 0.42, envMap: env }), knM = std({ map: T(irC), color: '#c8c4bc', metalness: 0.95, roughness: 0.36, envMap: env, envMapIntensity: 1.1 }), drIronM = std({ map: T(irC), normalMap: nmap(irC, 2.5), metalness: 0.75, roughness: 0.7, envMap: env, envMapIntensity: 0.35 }), ironM = std({ color: '#26252e', metalness: 0.8, roughness: 0.62, envMap: env, envMapIntensity: 0.3 }),
       clayM = std({ color: '#7a4c40', roughness: 0.85 }), sootM = new THREE.MeshBasicMaterial({ color: '#08070a' }),
-      glassM = std({ map: T(glC), transparent: true, metalness: 0.7, roughness: 0.06, envMap: env, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide }),
+      glassM = std({ map: T(glC), normalMap: nmap(glH, 2.5), transparent: true, metalness: 0.6, roughness: 0.07, envMap: env, envMapIntensity: 1.3, depthWrite: false, side: THREE.DoubleSide }),
       roomMs = [roomTex(11), roomTex(29), roomTex(47)].map(roomMat),
       clearM = std({ color: '#b4c4dc', transparent: true, opacity: 0.2, metalness: 0.85, roughness: 0.03, envMap: env, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }), leafM = std({ color: '#2c4a36', roughness: 0.6, side: THREE.DoubleSide });
     timberM.normalScale.set(0.8, 0.8); slateM.normalScale.set(0.6, 0.6);
@@ -3665,7 +3673,7 @@
       step: function (x, z) { var lx = x - HX - DC, lz = z - HZ - D; if (Math.abs(lx) > 0.9 || lz < 0 || lz > SZ - D) return -1e9; return F - Math.max(0, Math.ceil((lz - 0.55) / 0.36)) * RISE; },
       update: function (t, dt) {
         var bg = scene.background, nk = 1 - Math.min(1, (bg.r * 0.3 + bg.g * 0.5 + bg.b * 0.2) * 1.8), fl2 = 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
-        roomMs.forEach(function (m) { m.color.setScalar((0.55 + nk * 0.9) * fl2); });
+        roomMs.forEach(function (m) { m.color.setScalar((0.32 + nk * 1.13) * fl2); });
         lamp.intensity = nk * 1.8 * fl2;
         glows.forEach(function (gw) { gw[0].material.opacity = gw[1] * (0.45 + nk * 0.9) * (0.8 + 0.2 * Math.sin(t * 1.7 + gw[2])); });
         flames.forEach(function (f) { var k = 0.85 + 0.15 * Math.sin(t * 2.3 + f[3]) * Math.sin(t * 5.1 + f[3]); f[0].scale.setScalar(k); f[0].position.y = 0.18 + Math.sin(t * 1.4 + f[3]) * 0.012; f[1].position.y = f[2].position.y = f[0].position.y; });
