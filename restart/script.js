@@ -3401,31 +3401,41 @@
     var lfC = cv(256, 256), lq = lfC.getContext('2d'), lfH = cv(256, 256), lh = lfH.getContext('2d'); lh.fillStyle = '#808080'; lh.fillRect(0, 0, 256, 256);
     function leafPath(c, ox, ivy) {
       c.beginPath();
-      if (ivy) { c.moveTo(ox + 64, 250); c.quadraticCurveTo(ox + 20, 236, ox + 6, 190); c.quadraticCurveTo(ox + 14, 168, ox + 30, 160); c.quadraticCurveTo(ox + 26, 120, ox + 44, 92); c.quadraticCurveTo(ox + 56, 40, ox + 64, 6); c.quadraticCurveTo(ox + 72, 40, ox + 84, 92); c.quadraticCurveTo(ox + 102, 120, ox + 98, 160); c.quadraticCurveTo(ox + 114, 168, ox + 122, 190); c.quadraticCurveTo(ox + 108, 236, ox + 64, 250); }
+      if (ivy) { c.moveTo(ox + 64, 232); [[36, 250, 4, 206], [24, 184, 34, 170], [2, 150, 12, 112], [36, 114, 46, 98], [50, 40, 64, 6], [78, 40, 82, 98], [92, 114, 116, 112], [126, 150, 94, 170], [104, 184, 124, 206], [92, 250, 64, 232]].forEach(function (q) { c.quadraticCurveTo(ox + q[0], q[1], ox + q[2], q[3]); }); }
       else { c.moveTo(ox + 64, 252); c.bezierCurveTo(ox + 8, 220, ox + 4, 110, ox + 64, 4); c.bezierCurveTo(ox + 124, 110, ox + 120, 220, ox + 64, 252); }
     }
-    [[0, 0, '42,74,40', '28,50,28'], [128, 1, '36,62,38', '22,40,26']].forEach(function (L) {
+    [[0, 0, '42,74,40', '28,50,28'], [128, 1, '30,56,32', '18,36,22']].forEach(function (L) {
       var ox = L[0];
       lq.save(); leafPath(lq, ox, L[1]); lq.clip();
       var gr = lq.createLinearGradient(ox, 0, ox + 128, 0); gr.addColorStop(0, 'rgb(' + L[3] + ')'); gr.addColorStop(0.5, 'rgb(' + L[2] + ')'); gr.addColorStop(1, 'rgb(' + L[3] + ')'); lq.fillStyle = gr; lq.fillRect(ox, 0, 128, 256);
       for (var i = 0; i < 40; i++) blob(lq, ox + r() * 128, r() * 256, 8 + r() * 24, r() < 0.5 ? '90,110,50' : '10,24,14', 0.12);
       lh.save(); leafPath(lh, ox, L[1]); lh.clip(); lh.fillStyle = '#9a9a9a'; lh.fillRect(ox, 0, 128, 256);
-      [[lq, L[1] ? 'rgba(170,190,150,.55)' : 'rgba(150,180,120,.5)', 2.2], [lh, '#4a4a4a', 3]].forEach(function (V) {
+      if (L[1]) {
+        var VN = [[64, 16], [16, 116], [112, 116], [10, 200], [118, 200]];
+        VN.forEach(function (e) { var gx = (e[0] + 64) / 2, gy = (e[1] + 228) / 2; lq.save(); lq.lineCap = 'round'; lq.strokeStyle = 'rgba(70,110,60,.35)'; lq.lineWidth = 14; lq.beginPath(); lq.moveTo(ox + 64, 228); lq.quadraticCurveTo(ox + gx + (e[0] - 64) * 0.05, gy, ox + e[0], e[1]); lq.stroke(); lq.restore(); });
+        [[lq, 'rgba(200,214,180,.8)', 2.6], [lh, '#404040', 3.4]].forEach(function (V) {
+          var c = V[0]; c.lineCap = 'round';
+          VN.forEach(function (e, n) {
+            c.strokeStyle = V[1]; c.lineWidth = V[2]; c.beginPath(); c.moveTo(ox + 64, 228); c.quadraticCurveTo(ox + (e[0] + 64) / 2, (e[1] + 228) / 2 + 6, ox + e[0], e[1]); c.stroke(); c.lineWidth = V[2] * 0.45;
+            for (var j = 1; j < 4; j++) { var t3 = j / 4, px = 64 + (e[0] - 64) * t3, py = 228 + (e[1] - 228) * t3, nx = -(e[1] - 228), ny = e[0] - 64, nl = Math.hypot(nx, ny) || 1; [-1, 1].forEach(function (sg) { c.beginPath(); c.moveTo(ox + px, py); c.lineTo(ox + px + (nx / nl * sg * 18 + (e[0] - 64) * 0.12), py + ny / nl * sg * 18 + (e[1] - 228) * 0.12); c.stroke(); }); }
+          });
+        });
+      } else [[lq, 'rgba(150,180,120,.5)', 2.2], [lh, '#4a4a4a', 3]].forEach(function (V) {
         var c = V[0]; c.strokeStyle = V[1]; c.lineWidth = V[2]; c.beginPath(); c.moveTo(ox + 64, 252); c.lineTo(ox + 64, 14); c.stroke(); c.lineWidth = V[2] * 0.55;
-        (L[1] ? [[200, 10, 180], [200, 118, 180], [210, 34, 130], [210, 94, 130], [180, 52, 70], [180, 76, 70]] : [[220, 14, 170], [220, 114, 170], [180, 12, 120], [180, 116, 120], [140, 18, 80], [140, 110, 80], [100, 26, 46], [100, 102, 46]]).forEach(function (s) { c.beginPath(); c.moveTo(ox + 64, s[0]); c.quadraticCurveTo(ox + (s[1] + 64) / 2, s[2] + (s[0] - s[2]) * 0.3, ox + s[1], s[2]); c.stroke(); });
+        [[220, 14, 170], [220, 114, 170], [180, 12, 120], [180, 116, 120], [140, 18, 80], [140, 110, 80], [100, 26, 46], [100, 102, 46]].forEach(function (s) { c.beginPath(); c.moveTo(ox + 64, s[0]); c.quadraticCurveTo(ox + (s[1] + 64) / 2, s[2] + (s[0] - s[2]) * 0.3, ox + s[1], s[2]); c.stroke(); });
       });
       lq.strokeStyle = 'rgba(10,20,10,.5)'; lq.lineWidth = 5; leafPath(lq, ox, L[1]); lq.stroke(); lq.restore(); lh.restore();
     });
     var lfT = T(lfC), leafM2 = std({ map: lfT, normalMap: nmap(lfH, 3), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.45, envMap: env, envMapIntensity: 0.35 }), leafD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: lfT, alphaTest: 0.5 });
     function leafGeo(ivy, len) {
-      var gq2 = new THREE.PlaneGeometry(len * 0.62, len, 4, 6), p = gq2.attributes.position, uv = gq2.attributes.uv; gq2.translate(0, len / 2, 0);
-      for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i) / len; p.setZ(i, Math.abs(x) * 0.35 - y * y * len * 0.35); uv.setX(i, uv.getX(i) * 0.5 + (ivy ? 0.5 : 0)); }
+      var gq2 = new THREE.PlaneGeometry(len * (ivy ? 0.95 : 0.62), len, 6, 6), p = gq2.attributes.position, uv = gq2.attributes.uv; gq2.translate(0, len * (ivy ? 0.4 : 0.5), 0);
+      for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i) / len; p.setZ(i, ivy ? x * x * 2.5 + Math.abs(x) * 0.12 - y * y * len * 0.25 : Math.abs(x) * 0.35 - y * y * len * 0.35); uv.setX(i, uv.getX(i) * 0.5 + (ivy ? 0.5 : 0)); }
       gq2.computeVertexNormals(); return gq2;
     }
     var bpC = cv(256, 64), bq = bpC.getContext('2d'), bpg = bq.createLinearGradient(0, 0, 0, 64); bpg.addColorStop(0, '#8a7aa8'); bpg.addColorStop(0.35, '#e4dcf4'); bpg.addColorStop(1, '#fbf8ff'); bq.fillStyle = bpg; bq.fillRect(0, 0, 256, 64);
     for (var k = 0; k < 5; k++) { var vx = (k + 0.5) * 256 / 5; bq.strokeStyle = 'rgba(70,40,120,.5)'; bq.lineWidth = 2; bq.beginPath(); bq.moveTo(vx, 0); bq.lineTo(vx, 60); bq.stroke(); for (var j = 0; j < 6; j++) { var dx = (j - 2.5) * 7; bq.strokeStyle = 'rgba(80,50,130,.22)'; bq.lineWidth = 1; bq.beginPath(); bq.moveTo(vx + dx * 0.3, 0); bq.lineTo(vx + dx, 56); bq.stroke(); } bq.strokeStyle = 'rgba(60,30,100,.35)'; bq.lineWidth = 3; bq.beginPath(); bq.moveTo(k * 256 / 5, 0); bq.lineTo(k * 256 / 5, 64); bq.stroke(); }
     grain(bq, 256, 64, 14);
-    var bellM = std({ map: T(bpC), side: THREE.DoubleSide, roughness: 0.55, emissive: '#3c2a78', emissiveIntensity: 0.1 }), stemM = std({ color: '#2c3a22', roughness: 0.8 });
+    var bellM = std({ map: T(bpC), side: THREE.DoubleSide, roughness: 0.55, emissive: '#3c2a78', emissiveIntensity: 0.1 }), stemM = std({ color: '#2c3a22', roughness: 0.8 }), vineM = std({ color: '#3a3326', roughness: 0.85 });
     var bellG = (function () {
       var pts = [[0.0025, 0], [0.006, -0.003], [0.0095, -0.01], [0.012, -0.019], [0.0145, -0.026], [0.019, -0.031], [0.0225, -0.0325]].map(function (q) { return new THREE.Vector2(q[0], q[1]); });
       var gg = new THREE.LatheGeometry(pts, 40), p = gg.attributes.position;
@@ -3478,18 +3488,27 @@
           dm.position.set((r() - 0.5) * (w + 0.08), 0.11 + r() * 0.06 * (1 - rr * 0.5), (r() - 0.5) * 0.15); dm.rotation.set(0.35 + rr * 0.9 + r() * 0.3, hd, (r() - 0.5) * 0.6, 'YXZ'); dm.scale.setScalar(0.75 + r() * 0.6); dm.updateMatrix(); leaves.setMatrixAt(k, dm.matrix);
           leaves.setColorAt(k, lc2.setHSL(0.22 + r() * 0.1, 0.35, 0.7 + r() * 0.3));
         }
-        var ii = 0;
+        var ii = 0, upV = new THREE.Vector3(0, 1, 0), dv = new THREE.Vector3(), pet = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0008, 0.001, 1, 4).translate(0, 0.5, 0), stemM, NI);
+        function vine(pts, rad, q0) {
+          var cvv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cvv, 48, rad, 5), tp = tg.attributes.position;
+          for (var i = 0; i <= 48; i++) { var cp = cvv.getPointAt(i / 48), s = 1 - 0.65 * i / 48; for (var j = 0; j <= 5; j++) { var n = i * 6 + j; tp.setXYZ(n, cp.x + (tp.getX(n) - cp.x) * s, cp.y + (tp.getY(n) - cp.y) * s, cp.z + (tp.getZ(n) - cp.z) * s); } }
+          tg.computeVertexNormals(); add(bx, tg, vineM, 0, 0, 0, 0, 0, 0, true);
+          for (var q = q0; q < 0.99 && ii < NI; q += 0.045 + r() * 0.04, ii++) {
+            var pp = cvv.getPointAt(q), sg2 = ii % 2 ? 1 : -1, yg = q, pl = 0.012 + r() * 0.012 * (1 - q * 0.5);
+            dv.set(sg2 * (0.5 + r() * 0.5), 0.15 + r() * 0.3, 0.5 + r() * 0.4).normalize();
+            dm.position.copy(pp); dm.quaternion.setFromUnitVectors(upV, dv); dm.scale.set(1, pl, 1); dm.updateMatrix(); pet.setMatrixAt(ii, dm.matrix);
+            dm.position.copy(pp).addScaledVector(dv, pl); dm.rotation.set(-0.25 + (r() - 0.5) * 0.5, sg2 * (0.15 + r() * 0.45), Math.PI + sg2 * (0.35 + r() * 0.8)); dm.scale.setScalar((0.75 + r() * 0.4) * (1.15 - yg * 0.55)); dm.updateMatrix(); ivy.setMatrixAt(ii, dm.matrix);
+            ivy.setColorAt(ii, lc2.setHSL(0.24 + yg * 0.04 + r() * 0.04, 0.3 + yg * 0.2, 0.68 + r() * 0.22 + yg * 0.15));
+          }
+          return cvv;
+        }
         for (var vn = 0; vn < 9; vn++) {
           var x0 = -w / 2 + 0.03 + vn * (w - 0.06) / 8 + (r() - 0.5) * 0.05, dr = (r() - 0.5) * 0.14, ln = 0.1 + r() * 0.32, ph2 = r() * 6, pts2 = [new THREE.Vector3(x0, 0.11, 0.06), new THREE.Vector3(x0 + dr * 0.1, 0.135, 0.125), new THREE.Vector3(x0 + dr * 0.2, 0.08, 0.15)];
           for (var j = 1; j <= 5; j++) pts2.push(new THREE.Vector3(x0 + dr * (0.2 + j * 0.16) + Math.sin(ph2 + j * 1.9) * 0.018, 0.08 - ln * j / 5, 0.15 + Math.sin(ph2 + j * 1.3) * 0.012 - j * 0.003));
-          var cvv = new THREE.CatmullRomCurve3(pts2);
-          add(bx, new THREE.TubeGeometry(cvv, 40, 0.0016, 4), stemM, 0, 0, 0, 0, 0, 0, true);
-          for (var q = 0.08; q < 1 && ii < NI; q += 0.035 + r() * 0.03, ii++) {
-            var pp = cvv.getPoint(q), sg2 = ii % 2 ? 1 : -1;
-            dm.position.set(pp.x + sg2 * 0.004, pp.y, pp.z + 0.004); dm.rotation.set((r() - 0.3) * 0.6, sg2 * (0.2 + r() * 0.5), Math.PI + sg2 * (0.5 + r() * 0.7)); dm.scale.setScalar((0.7 + r() * 0.5) * (1.1 - q * 0.4)); dm.updateMatrix(); ivy.setMatrixAt(ii, dm.matrix);
-            ivy.setColorAt(ii, lc2.setHSL(0.25 + r() * 0.08, 0.3, 0.72 + r() * 0.28));
-          }
+          var mv = vine(pts2, 0.0026, 0.1);
+          if (ln > 0.24) { var bp = mv.getPointAt(0.45), bs = r() < 0.5 ? -1 : 1, bl2 = 0.06 + r() * 0.08; vine([bp, new THREE.Vector3(bp.x + bs * 0.02, bp.y - 0.02, bp.z + 0.006), new THREE.Vector3(bp.x + bs * 0.035, bp.y - bl2 * 0.6, bp.z + 0.004), new THREE.Vector3(bp.x + bs * 0.04, bp.y - bl2, bp.z)], 0.0016, 0.2); }
         }
+        pet.count = ii; bx.add(pet);
         ivy.count = ii;
         for (var k = 0; k < NB; k++) {
           var bud = k % 5 === 4, bxp = (r() - 0.5) * (w + 0.02), bz = (r() - 0.5) * 0.14 + 0.02;
