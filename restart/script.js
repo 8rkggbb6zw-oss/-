@@ -3594,7 +3594,7 @@
     [1, -1].forEach(function (sd) {
       var o = new THREE.Group(); o.position.set(0, RY, 0); o.rotation.y = sd > 0 ? 0 : Math.PI; g.add(o); var s2 = new THREE.Group(); s2.rotation.x = RA; o.add(s2);
       var deck = rbox(2 * (W + OX), 0.1, RL + 0.06, 0.01); mUV(deck, 1 / 0.4, 1 / 1.6); add(s2, deck, deckM, 0, 0.05, RL / 2 + 0.03);
-      var rows = [], z = RL + 0.03; while (z - 0.44 > -0.05) { rows.push(z); z -= 0.19; }
+      var rows = [], z = RL + 0.03; while (z - 0.44 > -0.05) { rows.push(z); z -= 0.19; } if (rows[rows.length - 1] > 0.44) rows.push(0.42);
       var span = 2 * (W + OX) + 0.04, perRow = Math.ceil(span / 0.3) + 1, tiles = new THREE.InstancedMesh(tileG, slateM, rows.length * perRow), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), c4 = new THREE.Color(), n = 0;
       rows.forEach(function (ze, i) {
         var x = -span / 2 - (i % 2 ? 0.15 : 0) + (r() - 0.5) * 0.04;
@@ -3626,10 +3626,33 @@
         [0.25, 0.65].forEach(function (f) { add(o, new THREE.TorusGeometry(0.052, 0.01, 6, 16), ironM, px2, t2 - 0.35 + (b2 - t2 + 0.49) * f, zw, Math.PI / 2, 0, 0); });
       }
     });
-    for (var x = -W - OX; x < W + OX; x += 0.36) { var rg = new THREE.CylinderGeometry(0.115, 0.12, 0.4, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2); var rm = add(g, rg, slateM, x + 0.2, RY + 0.1 / Math.cos(RA) + 0.02, 0); rm.material = std({ color: '#3a3150', roughness: 0.55, envMap: env, envMapIntensity: 0.4, side: THREE.DoubleSide }); }
-    add(g, new THREE.CylinderGeometry(0.012, 0.012, 2 * (W + OX) - 0.4, 8).rotateZ(Math.PI / 2), silverM, 0.2, RY + 0.34, 0);
-    var crest = ext(starShape(0.085, 0.022, 4), 0.012, 0.005); crest.translate(0, 0, -0.006);
-    for (var k = 0; k < 7; k++) { var cx = -W + 0.9 + k * (2 * W - 1.0) / 6; add(g, new THREE.CylinderGeometry(0.01, 0.016, 0.22, 8), silverM, cx, RY + 0.29, 0); add(g, new THREE.SphereGeometry(0.022, 10, 8), silverM, cx, RY + 0.41, 0); add(g, crest, silverM, cx, RY + 0.51, 0); }
+    var rgC = cv(256, 128), rgq = rgC.getContext('2d'), rgH = cv(256, 128), rgh = rgH.getContext('2d'); rgq.fillStyle = '#3e3552'; rgq.fillRect(0, 0, 256, 128); rgh.fillStyle = '#808080'; rgh.fillRect(0, 0, 256, 128);
+    for (var i = 0; i < 160; i++) { var x = r() * 256, y = r() * 128, t2 = r(); wrap(256, 128, x, y, 30, function (px, py) { blob(rgq, px, py, 6 + t2 * 24, t2 < 0.4 ? '20,16,28' : t2 < 0.8 ? '96,88,110' : '120,128,96', 0.12); blob(rgh, px, py, 4 + t2 * 14, t2 < 0.5 ? '40,40,40' : '200,200,200', 0.25); }); }
+    for (var i = 0; i < 40; i++) { rgq.fillStyle = 'rgba(14,12,20,' + (0.05 + r() * 0.1) + ')'; rgq.fillRect(r() * 256, 0, 1 + r() * 3, 128); }
+    for (var i = 0; i < 14; i++) blob(rgq, r() * 256, 100 + r() * 28, 6 + r() * 10, '150,160,110', 0.3);
+    grain(rgq, 256, 128, 18); grain(rgh, 256, 128, 30);
+    var rgT = T(rgC), rgN = nmap(rgH, 2.5), rgMs = [0.82, 0.92, 1, 1.1].map(function (l) { var m = std({ map: rgT, normalMap: rgN, roughness: 0.62, metalness: 0.05, envMap: env, envMapIntensity: 0.35, side: THREE.DoubleSide }); m.color.setScalar(l); return m; });
+    var RC = RY + 0.1 / Math.cos(RA) + 0.02, RX0 = -W - OX, RX1 = W + OX, rmM = std({ color: '#12100e', roughness: 1 });
+    [-1, 1].forEach(function (sd) { add(g, rough(new THREE.CylinderGeometry(0.012, 0.012, RX1 - RX0, 6, 30).rotateZ(Math.PI / 2), 0.002), rmM, 0, RC - 0.078, sd * 0.088, 0, 0, 0, true); });
+    for (var x = RX0; x < RX1 - 0.01; x += 0.33) {
+      var ln2 = Math.min(0.36, RX1 - x), rg = new THREE.CylinderGeometry(0.112, 0.122, ln2, 28, 2, true, Math.PI / 2 - 2.3, 4.6); rg.attributes.uv.array.forEach(function (q, n, a) { if (n % 2 === 0) a[n] = q * 2 + r() * 0.01; });
+      rg.rotateZ(Math.PI / 2); add(g, rg, rgMs[Math.floor(r() * 4)], x + ln2 / 2, RC + (r() - 0.5) * 0.004, 0, (r() - 0.5) * 0.02, 0, 0);
+      if (x + 0.33 < RX1 - 0.01) add(g, rough(new THREE.CylinderGeometry(0.1235, 0.1235, 0.014, 28, 1, true, Math.PI / 2 - 2.3, 4.6).rotateZ(Math.PI / 2), 0.001), rmM, x + 0.33, RC, 0, 0, 0, 0, true);
+    }
+    var CY = RC + 0.13, CL = RX1 - RX0 - 0.5, cg2 = new THREE.Group(); cg2.position.set((RX0 + RX1) / 2, 0, 0); g.add(cg2);
+    add(cg2, rbox(CL, 0.016, 0.032, 0.004), drIronM, 0, CY, 0); add(cg2, rbox(CL, 0.012, 0.02, 0.004), drIronM, 0, CY + 0.125, 0);
+    var fl = new THREE.Shape(); fl.moveTo(-0.003, 0); fl.lineTo(-0.003, 0.01); fl.quadraticCurveTo(-0.017, 0.005, -0.022, 0.03); fl.quadraticCurveTo(-0.02, 0.017, -0.006, 0.017); fl.lineTo(-0.009, 0.03); fl.lineTo(0, 0.058); fl.lineTo(0.009, 0.03); fl.lineTo(0.006, 0.017); fl.quadraticCurveTo(0.02, 0.017, 0.022, 0.03); fl.quadraticCurveTo(0.017, 0.005, 0.003, 0.01); fl.lineTo(0.003, 0); fl.lineTo(-0.003, 0);
+    var fleur = ext(fl, 0.005, 0.0015); fleur.translate(0, 0, -0.0025); fleur.attributes.uv.array.forEach(function (q, n, a) { a[n] = q * 4; });
+    var NBY = Math.round(CL / 0.13), bw = CL / NBY, rnI = new THREE.InstancedMesh(new THREE.TorusGeometry(0.046, 0.0055, 6, 28), drIronM, NBY), pkI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0055, 0.0055, 1, 6).translate(0, 0.5, 0), drIronM, NBY + 1), spI = new THREE.InstancedMesh(fleur, drIronM, NBY + 1), dq = new THREE.Object3D();
+    for (var k = 0; k <= NBY; k++) { var ph3 = k % 2 ? 0.2 : 0.16; dq.position.set(-CL / 2 + k * bw, CY, 0); dq.rotation.set(0, 0, 0); dq.scale.set(1, ph3, 1); dq.updateMatrix(); pkI.setMatrixAt(k, dq.matrix); dq.position.y = CY + ph3; dq.scale.set(k % 2 ? 1 : 0.8, k % 2 ? 1 : 0.8, k % 2 ? 1 : 0.8); dq.updateMatrix(); spI.setMatrixAt(k, dq.matrix); dq.scale.setScalar(1); }
+    for (var k = 0; k < NBY; k++) { dq.position.set(-CL / 2 + (k + 0.5) * bw, CY + 0.064, 0); dq.rotation.set(0, 0, 0); dq.updateMatrix(); rnI.setMatrixAt(k, dq.matrix); }
+    [rnI, pkI, spI].forEach(function (m) { m.castShadow = true; cg2.add(m); });
+    var sdl = new THREE.TorusGeometry(0.126, 0.004, 4, 24, Math.PI * 0.8).rotateZ(Math.PI * 0.1).rotateY(Math.PI / 2).scale(4, 1, 1);
+    for (var k = 0; k < 9; k++) { var sx = -CL / 2 + 0.05 + k * (CL - 0.1) / 8; add(cg2, sdl, drIronM, sx, RC, 0); add(cg2, new THREE.SphereGeometry(0.007, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), drIronM, sx, RC + 0.13, 0); [-1, 1].forEach(function (sd) { add(cg2, new THREE.CylinderGeometry(0.006, 0.006, 0.006, 8), drIronM, sx, RC + 0.126 * Math.cos(Math.PI * 0.4), sd * 0.126 * Math.sin(Math.PI * 0.4), sd * Math.PI * 0.4); }); }
+    var sp4 = new THREE.Shape(); [[0, 0.1], [0.014, 0.022], [0.07, 0], [0.014, -0.022], [0, -0.07], [-0.014, -0.022], [-0.07, 0], [-0.014, 0.022], [0, 0.1]].forEach(function (p, n) { if (n) sp4.lineTo(p[0], p[1]); else sp4.moveTo(p[0], p[1]); });
+    var crest = new THREE.ExtrudeGeometry(sp4, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 }); crest.translate(0, 0, -0.002);
+    var fnG = new THREE.LatheGeometry([[0.001, 0], [0.02, 0], [0.022, 0.012], [0.012, 0.02], [0.01, 0.07], [0.018, 0.08], [0.02, 0.095], [0.012, 0.105], [0.008, 0.15], [0.001, 0.155]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 14);
+    for (var k = 0; k < 7; k++) { var cx = -W + 0.9 + k * (2 * W - 1.0) / 6 - (RX0 + RX1) / 2; add(cg2, new THREE.CylinderGeometry(0.009, 0.009, 0.125, 8), drIronM, cx, CY + 0.0625, 0); add(cg2, fnG, drIronM, cx, CY + 0.13, 0); add(cg2, new THREE.SphereGeometry(0.019, 12, 10), tarnM, cx, CY + 0.29, 0); add(cg2, crest, tarnM, cx, CY + 0.375, 0, 0, 0.5, 0); }
     var gf = new THREE.Group(); gf.position.set(W + OX + 0.04, RY + 0.05, 0); g.add(gf);
     add(gf, new THREE.LatheGeometry([[0.001, 0], [0.06, 0], [0.065, 0.05], [0.04, 0.09], [0.06, 0.16], [0.03, 0.24], [0.04, 0.3], [0.015, 0.36], [0, 0.42]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 16), timberM, 0, 0, 0);
     var gcg = ext(crescent(0.1), 0.014, 0.005); add(gf, gcg, silverM, 0, 0.5, 0, 0, Math.PI / 2, 0.3);
