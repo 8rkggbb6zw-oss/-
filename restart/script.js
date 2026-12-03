@@ -3400,11 +3400,21 @@
       geo = rbox(w + 0.34, 0.075, 0.24, 0.018, 0.004); mUV(geo, 1, 1, r(), r()); add(o, geo, dressM, u, v - 0.035, 0.06, 0.06);
       geo = rbox(w + 0.5, 0.17, 0.09, 0.016, 0.004); mUV(geo, 1 / 1.6, 1 / 0.4, r(), r()); add(o, geo, timberHM, u, v + h + 0.085, 0.03);
       if (opt.sh) [-1, 1].forEach(function (sd) {
-        var lw = w / 2 + 0.02, sh = new THREE.Group(); sh.position.set(u + sd * (w / 2 + 0.1), v, 0.06); sh.rotation.y = -sd * 0.22; o.add(sh);
-        for (var k = 0; k < 3; k++) { geo = rbox(lw / 3 - 0.008, h - 0.01, 0.035, 0.006); mUV(geo, 1 / 0.6, 1 / 1.2, r(), r()); add(sh, geo, paintM, sd * (lw / 6 + k * lw / 3), h / 2, 0); }
-        [0.22, h - 0.22].forEach(function (y) { geo = rbox(lw - 0.05, 0.09, 0.03, 0.006); mUV(geo, 1 / 1.2, 1 / 0.6); add(sh, geo, paintM, sd * lw / 2, y, 0.03); geo = rbox(lw * 0.75, 0.035, 0.012, 0.004); add(sh, geo, ironM, sd * lw * 0.375, y, 0.05); });
-        var br = Math.atan2(h - 0.44, lw - 0.12), bl = Math.hypot(h - 0.44, lw - 0.12); geo = rbox(0.08, bl, 0.025, 0.006); mUV(geo, 1 / 0.6, 1 / 1.2); geo.rotateZ(-sd * (Math.PI / 2 - br)); add(sh, geo, paintM, sd * lw / 2, h / 2, 0.03);
-        add(o, new THREE.CylinderGeometry(0.018, 0.018, 0.08, 8), ironM, u + sd * (w / 2 + lw + 0.2), v + 0.3, 0.04, Math.PI / 2);
+        var lw = w / 2 + 0.03, sh = new THREE.Group(); sh.position.set(u + sd * (w / 2 + 0.012), v + 0.01, 0.035); sh.rotation.y = -sd * 0.05; o.add(sh);
+        for (var k = 0; k < 4; k++) { geo = rbox(lw / 4 - 0.006, h - 0.02 - (k % 2) * 0.006, 0.028, 0.004, 0.0015); mUV(geo, 1 / 0.6, 1 / 1.2, r(), r()); add(sh, geo, paintM, sd * (lw / 8 + k * lw / 4), h / 2 - 0.01, 0); }
+        [0.16, h - 0.16].forEach(function (y) {
+          geo = rbox(lw - 0.03, 0.1, 0.026, 0.005, 0.0015); mUV(geo, 1 / 1.2, 1 / 0.6, r(), r()); add(sh, geo, paintM, sd * lw / 2, y, -0.027);
+          var st = new THREE.Shape(); st.moveTo(0, -0.02); st.lineTo(lw * 0.7, -0.014); st.quadraticCurveTo(lw * 0.78, -0.03, lw * 0.82, 0); st.quadraticCurveTo(lw * 0.78, 0.03, lw * 0.7, 0.014); st.lineTo(0, 0.02); st.lineTo(0, -0.02);
+          var sg = ext(st, 0.004, 0.0015); sg.attributes.uv.array.forEach(function (q, n, a) { a[n] = q * 3; }); add(sh, sg, drIronM, 0, y, 0.016, 0, sd < 0 ? Math.PI : 0, 0);
+          for (var n = 0; n < 4; n++) add(sh, new THREE.SphereGeometry(0.0055, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), drIronM, sd * (0.05 + n * lw * 0.17), y, 0.021, Math.PI / 2, 0, 0);
+          add(sh, new THREE.CylinderGeometry(0.011, 0.011, 0.05, 10), drIronM, 0, y, 0.008);
+          add(o, new THREE.BoxGeometry(0.03, 0.012, 0.05), drIronM, u + sd * (w / 2 + 0.004), v + 0.01 + y - 0.031, 0.02);
+        });
+        var br = Math.atan2(h - 0.42, lw - 0.1), bl = Math.hypot(h - 0.42, lw - 0.1); geo = rbox(0.075, bl, 0.024, 0.005, 0.0015); mUV(geo, 1 / 0.6, 1 / 1.2); geo.rotateZ(sd * (Math.PI / 2 - br)); add(sh, geo, paintM, sd * lw / 2, h / 2 - 0.01, -0.026);
+        var dg = new THREE.Group(); dg.position.set(u + sd * (w / 2 + lw + 0.05), v + 0.16, 0.06); o.add(dg);
+        add(dg, new THREE.CylinderGeometry(0.009, 0.012, 0.03, 8), drIronM, 0, 0, -0.015, Math.PI / 2);
+        var dog = new THREE.Shape(); dog.moveTo(-0.008, 0); dog.lineTo(0.008, 0); dog.lineTo(0.008, 0.09); dog.quadraticCurveTo(0.008, 0.12, -0.02, 0.125); dog.lineTo(-0.02, 0.11); dog.quadraticCurveTo(-0.006, 0.108, -0.008, 0.09); dog.lineTo(-0.008, 0);
+        var dgg = ext(dog, 0.006, 0.002); dgg.attributes.uv.array.forEach(function (q, n, a) { a[n] = q * 3; }); add(dg, dgg, drIronM, 0, 0, 0.002, 0, 0, sd * 0.35);
       });
       if (opt.box) {
         var bx = new THREE.Group(); bx.position.set(u, v - 0.17, 0.2); o.add(bx);
