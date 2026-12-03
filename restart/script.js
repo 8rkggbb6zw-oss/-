@@ -3078,10 +3078,12 @@
     grain(tc, 256, 1024, 10); grain(tq, 256, 1024, 30);
 
     var ptC = cv(256, 512), pq = ptC.getContext('2d');
-    pq.fillStyle = '#3d5d80'; pq.fillRect(0, 0, 256, 512); pq.globalAlpha = 0.35; pq.drawImage(tbC, 0, 0, 256, 512); pq.globalAlpha = 1;
-    for (var i = 0; i < 60; i++) blob(pq, r() * 256, r() * 512, 10 + r() * 50, r() < 0.5 ? '160,185,215' : '20,30,50', 0.08 + r() * 0.1);
-    for (var i = 0; i < 70; i++) { var x = r() * 256, y = r() * 512, s = 2 + r() * 9; pq.fillStyle = 'rgba(28,30,52,.9)'; pq.beginPath(); pq.ellipse(x, y, s * 0.5, s, (r() - 0.5) * 0.4, 0, 6.29); pq.fill(); }
-    grain(pq, 256, 512, 12);
+    pq.fillStyle = '#3b566e'; pq.fillRect(0, 0, 256, 512); pq.globalAlpha = 0.22; pq.drawImage(tbC, 0, 0, 256, 512); pq.globalAlpha = 1;
+    for (var i = 0; i < 260; i++) { var x = r() * 256, y = r() * 512, l = 30 + r() * 140; pq.strokeStyle = r() < 0.5 ? 'rgba(120,150,175,.12)' : 'rgba(18,28,40,.14)'; pq.lineWidth = 1 + r() * 3; pq.beginPath(); pq.moveTo(x, y); pq.lineTo(x + (r() - 0.5) * 3, y + l); pq.stroke(); }
+    for (var i = 0; i < 26; i++) blob(pq, r() * 256, r() * 512, 20 + r() * 60, r() < 0.5 ? '150,170,185' : '24,32,44', 0.06 + r() * 0.06);
+    for (var i = 0; i < 40; i++) { var x = r() * 256, y = r() * 512; pq.strokeStyle = 'rgba(16,22,30,.3)'; pq.lineWidth = 0.7; pq.beginPath(); pq.moveTo(x, y); pq.lineTo(x + (r() - 0.5) * 2, y + 6 + r() * 20); pq.stroke(); }
+    var pg = pq.createLinearGradient(0, 400, 0, 512); pg.addColorStop(0, 'rgba(20,24,20,0)'); pg.addColorStop(1, 'rgba(20,24,20,.18)'); pq.fillStyle = pg; pq.fillRect(0, 400, 256, 112);
+    grain(pq, 256, 512, 10);
 
     var stC = cv(1024, 1024), stH = cv(1024, 1024), sc = stC.getContext('2d'), sq = stH.getContext('2d'), PAL = [[124, 120, 114], [108, 104, 100], [138, 132, 122], [96, 92, 90], [118, 112, 104], [130, 124, 116], [88, 86, 84], [112, 108, 110], [140, 128, 112], [102, 98, 92]];
     sc.fillStyle = '#4a453e'; sc.fillRect(0, 0, 1024, 1024); sq.fillStyle = '#1a1a1a'; sq.fillRect(0, 0, 1024, 1024);
@@ -3173,10 +3175,11 @@
     var glC = cv(256, 256), gq = glC.getContext('2d');
     gq.fillStyle = 'rgba(150,170,215,0.16)'; gq.fillRect(0, 0, 256, 256);
     for (var i = 0; i < 14; i++) blob(gq, r() * 256, r() * 256, 20 + r() * 50, '255,255,255', 0.06);
-    gq.strokeStyle = 'rgba(38,36,46,1)'; gq.lineWidth = 5;
+    for (var i = 0; i < 30; i++) blob(gq, r() * 256, r() * 256, 10 + r() * 40, r() < 0.5 ? '200,210,190' : '120,140,170', 0.05);
+    gq.strokeStyle = 'rgba(58,58,64,1)'; gq.lineWidth = 2.6;
     for (var k = -4; k <= 8; k++) { gq.beginPath(); gq.moveTo(k * 64, 0); gq.lineTo(k * 64 + 128, 256); gq.stroke(); gq.beginPath(); gq.moveTo(k * 64, 256); gq.lineTo(k * 64 + 128, 0); gq.stroke(); }
-    gq.strokeStyle = 'rgba(150,150,165,.5)'; gq.lineWidth = 1.2;
-    for (var k = -4; k <= 8; k++) { gq.beginPath(); gq.moveTo(k * 64 - 1.5, 0); gq.lineTo(k * 64 + 126.5, 256); gq.stroke(); }
+    gq.strokeStyle = 'rgba(170,170,180,.45)'; gq.lineWidth = 0.7;
+    for (var k = -4; k <= 8; k++) { gq.beginPath(); gq.moveTo(k * 64 - 0.9, 0); gq.lineTo(k * 64 + 127.1, 256); gq.stroke(); gq.beginPath(); gq.moveTo(k * 64 - 0.9, 256); gq.lineTo(k * 64 + 127.1, 0); gq.stroke(); }
 
     function roomTex(seed) {
       var c = cv(1024, 1024), q = c.getContext('2d'), rr = rand(seed), X = function (m) { return (m + 1.3) / 2.6 * 1024; }, Y = function (h) { return (2.5 - h) / 2.5 * 1024; };
@@ -3383,7 +3386,8 @@
     function windowAt(o, u, v, w, h, opt) {
       var fw = 0.075, geo;
       [[u - w / 2 + fw / 2, v + h / 2, fw, h], [u + w / 2 - fw / 2, v + h / 2, fw, h], [u, v + h - fw / 2, w, fw], [u, v + fw / 2, w, fw], [u, v + h / 2, 0.05, h], [u, v + h * 0.64, w, 0.05]].forEach(function (b) { geo = rbox(b[2], b[3], 0.13, 0.008); mUV(geo, 1 / 0.4, 1 / 1.6, r(), r()); add(o, geo, timberM, b[0], b[1], -0.1); });
-      add(o, new THREE.PlaneGeometry(w - 0.1, h - 0.1), glassM, u, v + h / 2, -0.12, 0, 0, 0, true).renderOrder = 3;
+      [-1, 1].forEach(function (sd) { var cx = u + sd * (w / 4 - 0.0125), sw = w / 2 - 0.075 - 0.025, sy0 = v + fw, sh2 = h - 2 * fw; [[cx - sw / 2 + 0.02, sy0 + sh2 / 2, 0.04, sh2], [cx + sw / 2 - 0.02, sy0 + sh2 / 2, 0.04, sh2], [cx, sy0 + sh2 - 0.02, sw, 0.04], [cx, sy0 + 0.025, sw, 0.05]].forEach(function (b) { geo = rbox(b[2], b[3], 0.05, 0.008); mUV(geo, 1 / 0.4, 1 / 1.6, r(), r()); add(o, geo, timberM, b[0], b[1], -0.13); }); });
+      add(o, new THREE.PlaneGeometry(w - 0.1, h - 0.1), glassM, u, v + h / 2, -0.135, 0, 0, 0, true).renderOrder = 3;
       add(o, new THREE.PlaneGeometry(w, h), roomMs[Math.floor(r() * 3)], u, v + h / 2, -0.26, 0, 0, 0, true);
       geo = rbox(w + 0.34, 0.075, 0.24, 0.018, 0.004); mUV(geo, 1, 1, r(), r()); add(o, geo, dressM, u, v - 0.035, 0.06, 0.06);
       geo = rbox(w + 0.5, 0.17, 0.09, 0.016, 0.004); mUV(geo, 1 / 1.6, 1 / 0.4, r(), r()); add(o, geo, timberHM, u, v + h + 0.085, 0.03);
@@ -3396,7 +3400,9 @@
       });
       if (opt.box) {
         var bx = new THREE.Group(); bx.position.set(u, v - 0.17, 0.2); o.add(bx);
-        geo = rbox(w + 0.22, 0.22, 0.24, 0.012); mUV(geo, 1 / 0.6, 1 / 1.2); add(bx, geo, paintM, 0, 0, 0);
+        for (var k = 0; k < 3; k++) { geo = rbox(w + 0.16, 0.071, 0.24, 0.004, 0.002); mUV(geo, 1 / 1.2, 1 / 0.6, r(), r()); add(bx, geo, paintM, 0, -0.074 + k * 0.074, 0); }
+        [-1, 1].forEach(function (sd) { geo = rbox(0.045, 0.235, 0.255, 0.008, 0.002); mUV(geo, 1 / 0.6, 1 / 1.2, r(), r()); add(bx, geo, paintM, sd * (w / 2 + 0.09), 0, 0.004); });
+        [-1, 1].forEach(function (sd) { geo = rbox(w + 0.28, 0.025, 0.045, 0.005, 0.002); mUV(geo, 1 / 1.2, 1 / 0.6, r(), r()); add(bx, geo, paintM, 0, 0.12, 0.005 + sd * 0.115); });
         add(bx, new THREE.BoxGeometry(w + 0.16, 0.02, 0.18), std({ color: '#2a1f18', roughness: 1 }), 0, 0.1, 0, 0, 0, 0, true);
         [-1, 1].forEach(function (sd) { add(bx, new THREE.BoxGeometry(0.05, 0.12, 0.2), ironM, sd * (w / 2 - 0.05), -0.13, -0.08); });
         var lg = new THREE.Shape(); lg.moveTo(0, 0); lg.quadraticCurveTo(0.03, 0.02, 0.022, 0.06); lg.quadraticCurveTo(0, 0.08, -0.022, 0.06); lg.quadraticCurveTo(-0.03, 0.02, 0, 0);
