@@ -3521,7 +3521,7 @@
       }
     }
     windowAt(front, -1.9, 0.9, 1, 1.2, { sh: 1, box: 1 }); windowAt(front, 2.85, 0.9, 1, 1.2, { sh: 1, box: 1 });
-    windowAt(back, -0.8, 0.9, 1, 1.2, { sh: 1 }); windowAt(back, 2.3, 1.1, 0.8, 1, {});
+    windowAt(back, -0.8, 0.9, 1, 1.2, { sh: 1, box: 1 }); windowAt(back, 2.3, 1.1, 0.8, 1, {});
     windowAt(right, -1, 0.9, 1, 1.2, { sh: 1, box: 1 }); windowAt(left, -1.5, 0.95, 0.8, 1.1, {});
 
     function roundWin(par, x, y, z, ry, rad, bend) {
