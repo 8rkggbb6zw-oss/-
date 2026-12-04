@@ -4083,7 +4083,16 @@
         [[0.016, BT - 0.14, 0.05, BD / 2 - 0.035], [0.016, BT - 0.14, 0.05, -BD / 2 + 0.025]].forEach(function (q) { var g = rbox(0.012, q[1], q[2], 0.004); add(bc, g, walV, sd * (BW2 / 2 + 0.003), 0.14 + q[1] / 2, q[3]); });
         [0.2, 1.05, BT - 0.06].forEach(function (y) { add(bc, rbox(0.012, 0.06, BD - 0.1, 0.004), ebM, sd * (BW2 / 2 + 0.003), y, -0.005); });
         cb(bc, 0.055, BT - 0.14, 0.026, 0.006, sd * (BW2 / 2 - 0.0275), 0.14 + (BT - 0.14) / 2, BD / 2 - 0.013);
-        add(bc, new THREE.CylinderGeometry(0.006, 0.006, BT - 0.32, 8), walV, sd * (BW2 / 2 - 0.058), 0.14 + (BT - 0.14) / 2, BD / 2 - 0.004);
+        var px = sd * (BW2 / 2 - 0.0275);
+        cb(bc, 0.07, 0.1, 0.014, 0.004, px, 0.2, BD / 2 + 0.006); cb(bc, 0.078, 0.016, 0.02, 0.005, px, 0.15, BD / 2 + 0.008);
+        cb(bc, 0.07, 0.05, 0.014, 0.004, px, BT - 0.17, BD / 2 + 0.006); cb(bc, 0.078, 0.014, 0.02, 0.005, px, BT - 0.14, BD / 2 + 0.008);
+        [-0.016, 0, 0.016].forEach(function (dx) { add(bc, new THREE.CylinderGeometry(0.0048, 0.0048, BT - 0.46, 8), walV, px + dx, 0.25 + (BT - 0.46) / 2, BD / 2 + 0.001); });
+        var cs = new THREE.Shape(); cs.moveTo(0, 0); cs.lineTo(0, 0.13); cs.lineTo(0.05, 0.13); cs.quadraticCurveTo(0.05, 0.09, 0.03, 0.08); cs.quadraticCurveTo(0.012, 0.07, 0.016, 0.045); cs.quadraticCurveTo(0.02, 0.02, 0.006, 0); cs.lineTo(0, 0);
+        add(bc, ext(cs, 0.05, 0.003, 12), ebM, px + 0.025, BT - 0.13, BD / 2, 0, -Math.PI / 2, 0);
+        var fs = new THREE.Shape(), fx = BW2 / 2 + 0.01; fs.moveTo(sd * fx, 0); fs.lineTo(sd * fx, 0.1); fs.lineTo(sd * (fx - 0.15), 0.1); fs.lineTo(sd * (fx - 0.15), 0.085); fs.quadraticCurveTo(sd * (fx - 0.09), 0.085, sd * (fx - 0.07), 0.05); fs.quadraticCurveTo(sd * (fx - 0.05), 0.012, sd * (fx - 0.035), 0); fs.lineTo(sd * fx, 0);
+        add(bc, ext(fs, 0.03, 0.003, 12), ebM, 0, 0, BD / 2 - 0.035);
+        var fs2 = new THREE.Shape(); fs2.moveTo(0, 0); fs2.lineTo(0, 0.1); fs2.lineTo(0.15, 0.1); fs2.lineTo(0.15, 0.085); fs2.quadraticCurveTo(0.09, 0.085, 0.07, 0.05); fs2.quadraticCurveTo(0.05, 0.012, 0.035, 0); fs2.lineTo(0, 0);
+        add(bc, ext(fs2, 0.03, 0.003, 12), ebM, sd * (BW2 / 2 - 0.02), 0, BD / 2 - 0.01, 0, Math.PI / 2, 0).position.x = sd * (BW2 / 2 + 0.01) - (sd > 0 ? 0.03 : 0);
       });
       add(bc, new THREE.PlaneGeometry(BW2 - 0.06, BT - 0.14), std({ color: '#0e0a08', roughness: 1 }), 0, 0.14 + (BT - 0.14) / 2, -BD / 2 + 0.004, 0, 0, 0, true);
       for (var k = 0; k < 6; k++) { var pw = (BW2 - 0.06) / 6; cb(bc, pw - 0.004, BT - 0.14, 0.012, 0.002, -(BW2 - 0.06) / 2 + pw * (k + 0.5), 0.14 + (BT - 0.14) / 2, -BD / 2 + 0.012, inM); }
@@ -4094,7 +4103,15 @@
       });
       var ap = new THREE.Shape(), aw = (BW2 - 0.11) / 2, ah = 0.13; ap.moveTo(-aw, 0); ap.lineTo(-aw, ah); ap.lineTo(aw, ah); ap.lineTo(aw, 0); ap.quadraticCurveTo(aw - 0.02, 0.07, aw - 0.12, 0.06); ap.quadraticCurveTo(0, 0.05, -aw + 0.12, 0.06); ap.quadraticCurveTo(-aw + 0.02, 0.07, -aw, 0);
       var apg = ext(ap, 0.022, 0.004, 24); scaleUV(apg, 1.1); add(bc, apg, ebM, 0, BT - ah, BD / 2 - 0.026);
-      add(bc, new THREE.SphereGeometry(0.016, 14, 10).scale(1, 1, 0.5), brassM, 0, BT - 0.04, BD / 2 + 0.002);
+      var giltM = std({ color: '#a8844a', metalness: 1, roughness: 0.38, envMap: env });
+      add(bc, new THREE.SphereGeometry(0.012, 14, 10).scale(1, 1, 0.6), ebM, 0, BT - 0.045, BD / 2 + 0.004);
+      for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4; add(bc, new THREE.SphereGeometry(0.011, 10, 8).scale(1.5, 0.7, 0.45), ebM, Math.cos(a) * 0.02, BT - 0.045 + Math.sin(a) * 0.02, BD / 2 + 0.001, 0, 0, a); }
+      add(bc, new THREE.TorusGeometry(0.036, 0.0022, 6, 32), giltM, 0, BT - 0.045, BD / 2 + 0.001);
+      var dn = new THREE.InstancedMesh(new THREE.BoxGeometry(0.016, 0.02, 0.018), ebM, 40), dm = new THREE.Object3D(), nd = 0;
+      for (var x = -BW2 / 2 + 0.02; x <= BW2 / 2 - 0.02 && nd < 40; x += 0.03) { dm.position.set(x, BT - 0.003, BD / 2 + 0.01); dm.updateMatrix(); dn.setMatrixAt(nd++, dm.matrix); }
+      dn.count = nd; dn.castShadow = true; bc.add(dn);
+      add(bc, rbox(BW2 + 0.06, 0.004, 0.003, 0.001), giltM, 0, BT + 0.04, BD / 2 + 0.02 + 0.0015, 0, 0, 0, true);
+      add(bc, rbox(BW2 - 0.06, 0.004, 0.003, 0.001), giltM, 0, 0.062, (BD - 0.04) / 2 - 0.01 + 0.0015, 0, 0, 0, true);
       cb(bc, BW2 - 0.06, 0.02, BD - 0.04, 0.004, 0, BT - 0.01, -0.01, inM);
       [[BW2 + 0.02, 0.03, BD + 0.02, 0.008, BT + 0.015, 0.0], [BW2 + 0.06, 0.022, BD + 0.04, 0.009, BT + 0.04, 0.01], [BW2 + 0.1, 0.03, BD + 0.06, 0.012, BT + 0.066, 0.02], [BW2 + 0.12, 0.016, BD + 0.07, 0.006, BT + 0.089, 0.025]].forEach(function (c) { cb(bc, c[0], c[1], c[2], c[3], 0, c[4], c[5] - 0.01); });
       add(bc, new THREE.CylinderGeometry(0.016, 0.016, BW2 + 0.08, 12, 1, false).rotateZ(Math.PI / 2), ebM, 0, BT + 0.053, BD / 2 + 0.01);
