@@ -3869,12 +3869,30 @@
         if (pat) pat(q, hq, rr);
         grain(q, 512, 512, 10); return [c, hc];
       }
-      var qlt = fabricC('#5e4a86', 31, function (q, hq, rr) {
-        for (var y = 0; y < 512; y += 64) for (var x = 0; x < 512; x += 64) { var ox = x + ((y / 64) % 2 ? 32 : 0); q.fillStyle = 'rgba(214,182,110,.85)'; q.beginPath(); for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4, rr2 = k % 2 ? 2.2 : 7; q.lineTo(ox + 32 + Math.cos(a) * rr2, y + 32 + Math.sin(a) * rr2); } q.fill(); }
-        hq.strokeStyle = 'rgba(30,30,30,.8)'; hq.lineWidth = 3; for (var k = 0; k <= 512; k += 128) { hq.beginPath(); hq.moveTo(k, 0); hq.lineTo(k, 512); hq.stroke(); hq.beginPath(); hq.moveTo(0, k); hq.lineTo(512, k); hq.stroke(); }
-        q.strokeStyle = 'rgba(40,28,60,.5)'; q.lineWidth = 2; for (var k = 0; k <= 512; k += 128) { q.beginPath(); q.moveTo(k, 0); q.lineTo(k, 512); q.stroke(); q.beginPath(); q.moveTo(0, k); q.lineTo(512, k); q.stroke(); }
+      var qC = cv(1024, 1024), qq = qC.getContext('2d'), qH = cv(1024, 1024), qh = qH.getContext('2d'), qr = rand(77), QS = ['#5a4682', '#4e3b74', '#63508c', '#54417a', '#5e4a86'];
+      function qstar(c, x, y, ro, ri, n, col) { c.fillStyle = col; c.beginPath(); for (var k = 0; k < n * 2; k++) { var a = k * Math.PI / n - Math.PI / 2, rr2 = k % 2 ? ri : ro; c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } c.closePath(); c.fill(); }
+      qh.fillStyle = '#808080'; qh.fillRect(0, 0, 1024, 1024);
+      for (var cy = 0; cy < 4; cy++) for (var cx = 0; cx < 4; cx++) {
+        var x0 = cx * 256, y0 = cy * 256, mx = x0 + 128, my = y0 + 128;
+        qq.fillStyle = QS[(cx * 3 + cy * 2) % 5]; qq.fillRect(x0, y0, 256, 256);
+        qq.save(); qq.beginPath(); qq.rect(x0, y0, 256, 256); qq.clip();
+        if ((cx + cy) % 2) { qq.fillStyle = 'rgba(214,182,110,.22)'; for (var y = y0 + 16; y < y0 + 256; y += 32) for (var x = x0 + 16; x < x0 + 256; x += 32) { qq.beginPath(); qq.arc(x + (y / 32 % 2) * 16, y, 2.2, 0, Math.PI * 2); qq.fill(); } }
+        else { qq.strokeStyle = 'rgba(255,255,255,.06)'; qq.lineWidth = 1.5; for (var k = -256; k < 256; k += 18) { qq.beginPath(); qq.moveTo(x0 + k, y0); qq.lineTo(x0 + k + 256, y0 + 256); qq.stroke(); qq.beginPath(); qq.moveTo(x0 + k + 256, y0); qq.lineTo(x0 + k, y0 + 256); qq.stroke(); } }
+        var gr = qq.createRadialGradient(mx, my, 20, mx, my, 180); gr.addColorStop(0, 'rgba(255,255,255,.05)'); gr.addColorStop(1, 'rgba(0,0,0,.12)'); qq.fillStyle = gr; qq.fillRect(x0, y0, 256, 256); qq.restore();
+        [[44, qq, 'rgba(210,190,235,.45)', 2], [44, qh, '#404040', 5]].forEach(function (e) { e[1].setLineDash([7, 5]); e[1].strokeStyle = e[2]; e[1].lineWidth = e[3]; e[1].strokeRect(x0 + e[0], y0 + e[0], 256 - e[0] * 2, 256 - e[0] * 2); e[1].setLineDash([]); });
+        qstar(qh, mx, my, 40, 16, 8, '#b0b0b0'); qstar(qq, mx, my, 36, 13, 8, '#c9a660'); qstar(qq, mx, my, 20, 7, 8, '#e2c47e');
+        qq.strokeStyle = 'rgba(120,90,40,.5)'; qq.lineWidth = 0.8; for (var k = 0; k < 64; k++) { var a = k / 64 * Math.PI * 2; qq.beginPath(); qq.moveTo(mx + Math.cos(a) * 6, my + Math.sin(a) * 6); qq.lineTo(mx + Math.cos(a) * 30, my + Math.sin(a) * 30); qq.stroke(); }
+        qq.fillStyle = '#5a3a6a'; qq.beginPath(); qq.arc(mx, my, 4, 0, Math.PI * 2); qq.fill();
+        [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (d) { qstar(qh, mx + d[0] * 84, my + d[1] * 84, 12, 4, 4, '#a0a0a0'); qstar(qq, mx + d[0] * 84, my + d[1] * 84, 10, 3, 4, '#c9a660'); });
+      }
+      for (var k = 0; k <= 1024; k += 256) [qq, qh].forEach(function (c, n) {
+        c.strokeStyle = n ? '#202020' : 'rgba(30,18,46,.65)'; c.lineWidth = n ? 10 : 3; c.beginPath(); c.moveTo(k, 0); c.lineTo(k, 1024); c.moveTo(0, k); c.lineTo(1024, k); c.stroke();
+        if (!n) { c.setLineDash([6, 4]); c.strokeStyle = 'rgba(214,190,140,.5)'; c.lineWidth = 1.6; [-8, 8].forEach(function (o) { c.beginPath(); c.moveTo(k + o, 0); c.lineTo(k + o, 1024); c.moveTo(0, k + o); c.lineTo(1024, k + o); c.stroke(); }); c.setLineDash([]); }
       });
-      var quiltM = std({ map: T(qlt[0]), normalMap: nmap(qlt[1], 3), roughness: 0.9, side: THREE.DoubleSide });
+      for (var y = 0; y < 1024; y += 2) { qq.fillStyle = 'rgba(0,0,0,' + (0.03 + qr() * 0.04) + ')'; qq.fillRect(0, y, 1024, 1); qh.fillStyle = 'rgba(40,40,40,.25)'; qh.fillRect(0, y, 1024, 1); }
+      for (var x = 0; x < 1024; x += 2) { qq.fillStyle = 'rgba(255,255,255,' + (0.015 + qr() * 0.03) + ')'; qq.fillRect(x, 0, 1, 1024); }
+      grain(qq, 1024, 1024, 8);
+      var quiltM = std({ map: T(qC), normalMap: nmap(qH, 3), roughness: 0.82, side: THREE.DoubleSide }), bindM = new THREE.MeshPhysicalMaterial({ color: '#2a1838', roughness: 0.55, sheen: new THREE.Color('#44304e') });
       var lin = fabricC('#ece6dc', 37), linenM = std({ map: T(lin[0]), normalMap: nmap(lin[1], 1), roughness: 0.92 });
       var pnk = fabricC('#c9a0aa', 41), pinkM = std({ map: T(pnk[0]), normalMap: nmap(pnk[1], 1), roughness: 0.9, side: THREE.DoubleSide });
       var vlv = fabricC('#7b5a9e', 43, function (q, hq) { for (var y = 32; y < 512; y += 64) for (var x = 32; x < 512; x += 64) { var ox = x + ((y / 64 | 0) % 2 ? 32 : 0); var gr = hq.createRadialGradient(ox, y, 0, ox, y, 30); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.25, 'rgba(60,60,60,1)'); gr.addColorStop(1, 'rgba(200,200,200,0)'); hq.fillStyle = gr; hq.fillRect(ox - 32, y - 32, 64, 64); q.fillStyle = 'rgba(30,18,44,.35)'; q.beginPath(); q.arc(ox, y, 7, 0, 6.29); q.fill(); } });
@@ -4114,7 +4132,7 @@
         return { g: g, ed: ed, hd: hd, P: P };
       }
       function hem(pts, r, m, dy) { add(bd, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(function (q) { return q.clone().setY(q.y + (dy || 0)); })), pts.length * 2, r, 6, false), m, 0, 0, 0); }
-      var cq = cover(0.6, 2.075, TQ, 0.33, true, 0.012, 2.25, 1.75, 0); add(bd, cq.g, quiltM, 0, 0, 0); hem(cq.ed, 0.01, quiltM); hem(cq.hd, 0.016, quiltM);
+      var cq = cover(0.6, 2.075, TQ, 0.33, true, 0.012, 2.25, 1.75, 0); add(bd, cq.g, quiltM, 0, 0, 0); hem(cq.ed, 0.01, bindM); hem(cq.hd, 0.016, bindM);
       var cs = cover(0.58, 0.86, TQ + 0.014, 0.3, false, 0, 2, 0.5, 0.014); add(bd, cs.g, sheetM, 0, 0, 0); hem(cs.ed, 0.005, sheetM); hem(cs.hd, 0.017, sheetM, -0.004);
       var ct = cover(1.5, 1.92, TQ + 0.03, 0.38, false, 0, 1.5, 0.5, 0.032); add(bd, ct.g, pinkM, 0, 0, 0); hem(ct.ed, 0.008, pinkM);
       hem(cq.ed, 0.0042, ropeM, -0.011);
