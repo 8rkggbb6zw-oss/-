@@ -3889,7 +3889,7 @@
       function flame(par, x, y, z, s, fire) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(x, y, z); sp.scale.set(s * 0.5, s, 1); par.add(sp); hFlames.push([sp, x, y, s, hr() * 6, fire]); return sp; }
 
       // Walls
-      var opens = { front: [[-1.9, 0.9, 1, 1.2], [2.85, 0.9, 1, 1.2]], back: [[0.8, 0.9, 1, 1.2], [-2.3, 1.1, 0.8, 1]], right: [[1, 0.9, 1, 1.2]], left: [[-1.5, 0.95, 0.8, 1.1]] };
+      var opens = { front: [[-1.9, 0.9, 1.2, 1.2], [2.85, 0.9, 1.2, 1.2]], back: [[0.8, 0.9, 1.15, 1.2], [-2.3, 1.1, 0.9, 1]], right: [[1, 0.9, 1.2, 1.2]], left: [[-1.5, 0.95, 0.95, 1.1]] };
       var WALLS = { front: [0, ID, Math.PI, IW, -1], back: [0, -ID, 0, IW, 1], right: [IW, 0, -Math.PI / 2, ID, 1], left: [-IW, 0, Math.PI / 2, ID, -1] };
       var bgC = cv(1024, 512), bq2 = bgC.getContext('2d'), skg = bq2.createLinearGradient(0, 0, 0, 280); skg.addColorStop(0, '#6f97c8'); skg.addColorStop(0.7, '#b8cadb'); skg.addColorStop(1, '#dfe4e6'); bq2.fillStyle = skg; bq2.fillRect(0, 0, 1024, 512);
       bq2.save(); bq2.scale(1, 0.35); for (var i = 0; i < 40; i++) blob(bq2, hr() * 1024, 80 + hr() * 420, 40 + hr() * 110, '255,255,255', 0.18 + hr() * 0.2); bq2.restore();
@@ -3948,7 +3948,7 @@
           add(o, new THREE.PlaneGeometry(ww - 0.04, wh - 0.04), glassM, u, v + wh / 2, fz - 0.005, 0, 0, 0, true).renderOrder = 3;
           var bgp = add(o, new THREE.PlaneGeometry(ww + 0.7, wh + 0.5), outM, u, v + wh / 2, -0.5, 0, 0, 0, true); var bu = bgp.geometry.attributes.uv, uo = hr() * 0.7; for (var i = 0; i < bu.count; i++) bu.setXY(i, uo + bu.getX(i) * 0.26, 0.25 + bu.getY(i) * 0.45);
           var dl = new THREE.SpotLight('#fff2e0', 0, 7, 0.9, 0.8, 1.5); dl.position.set(u, v + wh + 0.6, -0.9); dl.target.position.set(u, 0, 1.6); o.add(dl); o.add(dl.target); lights.push([dl, 'day']);
-          var top = v + wh + 0.08, H = top - v + 0.12, rx = ww / 2 + (ww < 1 ? 0.12 : 0.15), cw = rx - ww / 2 + ww * 0.2, ry = top + 0.03;
+          var top = v + wh + 0.02, H = top - v + 0.12, rx = ww / 2 + (ww < 1 ? 0.12 : 0.15), cw = rx - ww / 2 + ww * 0.2, ry = top + 0.03;
           add(o, new THREE.CylinderGeometry(0.011, 0.011, rx * 2, 12).rotateZ(Math.PI / 2), drIronM, u, ry, 0.115);
           [-1, 1].forEach(function (sd) {
             add(o, finG.clone().rotateZ(-sd * Math.PI / 2), drIronM, u + sd * rx, ry, 0.115);
