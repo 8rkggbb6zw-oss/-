@@ -4049,18 +4049,28 @@
       solid(-0.85 - BW / 2 - 0.08, -0.85 + BW / 2 + 0.08, -ID, -ID + BL + 0.1);
 
       // Nightstands
+      var ebW = woodC(512, 512, 2, [30, 28, 28], 71, false, '0,0,0', '150,140,130'), ebM = std({ map: T(ebW[0]), normalMap: nmap(ebW[1], 1.2), roughness: 0.38, envMap: env, envMapIntensity: 0.45 });
       var giltM = std({ color: '#a8844a', metalness: 1, roughness: 0.38, envMap: env });
-      var nsV = upright(walnutM), nsGl = std({ color: '#e4ecf2', transparent: true, opacity: 0.28, roughness: 0.04, metalness: 0.1, envMap: env, envMapIntensity: 1.8, depthWrite: false, flatShading: true });
-      var lthC = cv(128, 128), lq = lthC.getContext('2d'); lq.fillStyle = '#3a1418'; lq.fillRect(0, 0, 128, 128); grain(lq, 128, 128, 26);
-      var lthM = std({ map: T(lthC), normalMap: nmap(lthC, 2), roughness: 0.6 }), pgC = cv(64, 64), pq = pgC.getContext('2d'); pq.fillStyle = '#d8ccb0'; pq.fillRect(0, 0, 64, 64);
-      for (var i = 0; i < 64; i += 2) { pq.fillStyle = 'rgba(90,70,40,' + (0.1 + hr() * 0.15) + ')'; pq.fillRect(0, i, 64, 1); }
-      var pageM = std({ map: T(pgC), roughness: 0.9 }), lcC = cv(256, 256), lc = lcC.getContext('2d'); lc.strokeStyle = '#cfc6b4'; lc.fillStyle = '#cfc6b4';
-      for (var rr = 20; rr < 124; rr += 14) { lc.lineWidth = 3; lc.beginPath(); lc.arc(128, 128, rr, 0, Math.PI * 2); lc.stroke(); for (var k = 0; k < rr / 3; k++) { var a = k / (rr / 3) * Math.PI * 2; lc.beginPath(); lc.arc(128 + Math.cos(a) * (rr + 7), 128 + Math.sin(a) * (rr + 7), 3.5, 0, Math.PI * 2); lc.fill(); } }
-      for (var k = 0; k < 24; k++) { var a = k / 24 * Math.PI * 2; lc.beginPath(); lc.arc(128 + Math.cos(a) * 120, 128 + Math.sin(a) * 120, 8, 0, Math.PI * 2); lc.lineWidth = 3; lc.stroke(); }
-      var laceM = std({ map: T(lcC), transparent: true, alphaTest: 0.3, roughness: 1, side: THREE.DoubleSide });
+      var nsV = upright(ebM), nsGl = std({ color: '#dfe6ea', transparent: true, opacity: 0.2, roughness: 0.03, metalness: 0.1, envMap: env, envMapIntensity: 2.2, depthWrite: false });
+      var nsGi = nsGl.clone(); nsGi.side = THREE.BackSide; nsGi.opacity = 0.14; var cutGl = nsGl.clone(); cutGl.flatShading = true; cutGl.opacity = 0.32;
+      var lthC = cv(256, 256), lq = lthC.getContext('2d'); lq.fillStyle = '#2c0d10'; lq.fillRect(0, 0, 256, 256);
+      for (var k = 0; k < 40; k++) blob(lq, hr() * 256, hr() * 256, 10 + hr() * 30, hr() < 0.5 ? '0,0,0' : '90,40,40', 0.25);
+      var eg = lq.createLinearGradient(0, 0, 18, 0); eg.addColorStop(0, 'rgba(120,70,60,.45)'); eg.addColorStop(1, 'rgba(120,70,60,0)'); lq.fillStyle = eg; lq.fillRect(0, 0, 18, 256);
+      grain(lq, 256, 256, 22); var lthM = std({ map: T(lthC), normalMap: nmap(lthC, 3), roughness: 0.55, envMap: env, envMapIntensity: 0.25 });
+      var pgC = cv(64, 128), pq = pgC.getContext('2d'); pq.fillStyle = '#d2c3a2'; pq.fillRect(0, 0, 64, 128);
+      for (var i = 0; i < 128; i++) { pq.fillStyle = 'rgba(80,60,30,' + (hr() * 0.18) + ')'; pq.fillRect(0, i, 64, 1); }
+      blob(pq, 32, 0, 50, '120,90,50', 0.2); blob(pq, 32, 128, 50, '120,90,50', 0.2);
+      var pageM = std({ map: T(pgC), roughness: 0.9 }), lcC = cv(512, 512), lc = lcC.getContext('2d'); lc.strokeStyle = lc.fillStyle = '#ddd3bf';
+      lc.lineWidth = 2; lc.beginPath(); lc.arc(256, 256, 34, 0, Math.PI * 2); lc.stroke();
+      for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2; lc.beginPath(); lc.ellipse(256 + Math.cos(a) * 18, 256 + Math.sin(a) * 18, 14, 6, a, 0, Math.PI * 2); lc.fill(); }
+      [[60, 28, 5], [100, 44, 4], [150, 60, 5], [200, 80, 4]].forEach(function (rg) { lc.lineWidth = 2.5; lc.beginPath(); lc.arc(256, 256, rg[0], 0, Math.PI * 2); lc.stroke(); for (var k = 0; k < rg[1]; k++) { var a = k / rg[1] * Math.PI * 2, r2 = rg[0] + 14; lc.beginPath(); lc.moveTo(256 + Math.cos(a) * rg[0], 256 + Math.sin(a) * rg[0]); lc.lineTo(256 + Math.cos(a + Math.PI / rg[1]) * (r2 + 8), 256 + Math.sin(a + Math.PI / rg[1]) * (r2 + 8)); lc.lineTo(256 + Math.cos(a + 2 * Math.PI / rg[1]) * rg[0], 256 + Math.sin(a + 2 * Math.PI / rg[1]) * rg[0]); lc.lineWidth = 1.6; lc.stroke(); lc.beginPath(); lc.arc(256 + Math.cos(a) * r2, 256 + Math.sin(a) * r2, rg[2], 0, Math.PI * 2); lc.fill(); } });
+      for (var k = 0; k < 48; k++) { var a = k / 48 * Math.PI * 2; lc.beginPath(); lc.arc(256 + Math.cos(a) * 236, 256 + Math.sin(a) * 236, 15, a + Math.PI / 2, a - Math.PI / 2 + Math.PI * 2); lc.lineWidth = 2.5; lc.stroke(); lc.beginPath(); lc.arc(256 + Math.cos(a) * 252, 256 + Math.sin(a) * 252, 3, 0, Math.PI * 2); lc.fill(); }
+      var laceM = std({ map: T(lcC), transparent: true, alphaTest: 0.35, roughness: 1, side: THREE.DoubleSide });
+      var wxC = cv(8, 128), wx = wxC.getContext('2d'), wg = wx.createLinearGradient(0, 128, 0, 0); wg.addColorStop(0, '#000'); wg.addColorStop(0.6, '#2a1404'); wg.addColorStop(1, '#ffb050'); wx.fillStyle = wg; wx.fillRect(0, 0, 8, 128);
+      var nWax = std({ color: '#efe5cf', roughness: 0.45, emissive: '#ffffff', emissiveMap: T(wxC), emissiveIntensity: 0.55 }), poolM = std({ color: '#f2e6c8', roughness: 0.08, emissive: '#ff9a40', emissiveIntensity: 0.35 });
       function stand(x, z, ry, m) {
         var s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry; h.add(s);
-        function nb(w, ht, d, r, px, py, pz, mt) { var g = rbox(w, ht, d, r, 0.0005); mUV(g, w > ht ? 1 / 0.6 : 1 / 0.3, w > ht ? 1 / 0.3 : 1 / 0.6, hr(), hr()); return add(s, g, mt || (ht > w ? nsV : walnutM), px, py, pz); }
+        function nb(w, ht, d, r, px, py, pz, mt) { var g = rbox(w, ht, d, r, 0.0005); mUV(g, w > ht ? 1 / 0.6 : 1 / 0.3, w > ht ? 1 / 0.3 : 1 / 0.6, hr(), hr()); return add(s, g, mt || (ht > w ? nsV : ebM), px, py, pz); }
         var S = 0.679;
         nb(0.54, 0.028, 0.44, 0.01, 0, 0.665, 0.01); nb(0.5, 0.014, 0.41, 0.005, 0, 0.645, 0.005);
         nb(0.42, 0.45, 0.33, 0.004, 0, 0.415, -0.01);
@@ -4078,42 +4088,51 @@
         [-0.024, 0.024].forEach(function (dx) { add(s, new THREE.SphereGeometry(0.005, 8, 6), brassM, dx, 0.574, 0.196); });
         nb(0.355, 0.27, 0.02, 0.005, 0, 0.35, 0.18);
         nb(0.27, 0.19, 0.014, 0.012, 0, 0.35, 0.192);
-        [[0, 0.448, 0.29, 1], [0, 0.252, 0.29, 1], [-0.145, 0.35, 0.2, 0], [0.145, 0.35, 0.2, 0]].forEach(function (b) { var g = new THREE.CylinderGeometry(0.005, 0.005, b[2], 8); if (b[3]) g.rotateZ(Math.PI / 2); add(s, g, b[3] ? walnutM : nsV, b[0], b[1], 0.191); });
+        [[0, 0.448, 0.29, 1], [0, 0.252, 0.29, 1], [-0.145, 0.35, 0.2, 0], [0.145, 0.35, 0.2, 0]].forEach(function (b) { var g = new THREE.CylinderGeometry(0.005, 0.005, b[2], 8); if (b[3]) g.rotateZ(Math.PI / 2); add(s, g, b[3] ? ebM : nsV, b[0], b[1], 0.191); });
         add(s, lathe([[0.001, 0], [0.008, 0], [0.006, 0.01], [0.012, 0.022], [0.01, 0.03], [0.001, 0.03]], 14), brassM, 0.15 * m, 0.39, 0.19, Math.PI / 2, 0, 0);
         add(s, new THREE.CylinderGeometry(0.009, 0.009, 0.004, 14).rotateX(Math.PI / 2), brassM, -0.15 * m, 0.39, 0.191); add(s, new THREE.BoxGeometry(0.003, 0.008, 0.002), std({ color: '#050403' }), -0.15 * m, 0.388, 0.194);
         [0.26, 0.44].forEach(function (y) { add(s, new THREE.CylinderGeometry(0.005, 0.005, 0.04, 8), brassM, -0.18 * m, y, 0.191); });
         var ap = new THREE.Shape(); ap.moveTo(-0.19, 0.05); ap.lineTo(0.19, 0.05); ap.lineTo(0.19, 0.01); ap.quadraticCurveTo(0.13, 0.012, 0.1, 0.03); ap.quadraticCurveTo(0, 0.002, -0.1, 0.03); ap.quadraticCurveTo(-0.13, 0.012, -0.19, 0.01); ap.lineTo(-0.19, 0.05);
-        add(s, ext(ap, 0.018, 0.002, 16), walnutM, 0, 0.135, 0.158);
+        add(s, ext(ap, 0.018, 0.002, 16), ebM, 0, 0.135, 0.158);
         var cx = -0.13 * m, cz = 0.04;
-        add(s, lathe([[0.001, 0], [0.062, 0], [0.067, 0.005], [0.066, 0.013], [0.058, 0.011], [0.02, 0.012], [0.017, 0.022], [0.024, 0.03], [0.02, 0.05], [0.03, 0.054], [0.031, 0.06], [0.022, 0.058], [0.001, 0.058]], 24), brassM, cx, S, cz);
+        add(s, lathe([[0.001, 0], [0.062, 0], [0.067, 0.005], [0.066, 0.013], [0.058, 0.011], [0.02, 0.012], [0.017, 0.022], [0.024, 0.03], [0.02, 0.05], [0.03, 0.054], [0.031, 0.06], [0.022, 0.058], [0.001, 0.058]], 32), brassM, cx, S, cz);
         add(s, new THREE.TorusGeometry(0.018, 0.0038, 8, 20), brassM, cx, S + 0.02, cz - 0.074, 0, Math.PI / 2, 0);
         add(s, new THREE.BoxGeometry(0.016, 0.003, 0.028), brassM, cx, S + 0.039, cz - 0.074);
         var ch = 0.11 + hr() * 0.04, cb = S + 0.055;
-        add(s, lathe([[0.001, 0], [0.021, 0], [0.021, ch - 0.01], [0.019, ch], [0.012, ch - 0.004], [0.001, ch - 0.006]], 20), waxM, cx, cb, cz);
-        for (var k = 0; k < 4; k++) { var a = hr() * Math.PI * 2, dl = 0.015 + hr() * 0.035; add(s, new THREE.SphereGeometry(1, 8, 6).scale(0.0028, dl, 0.0028), waxM, cx + Math.cos(a) * 0.0205, cb + ch - dl * 0.8, cz + Math.sin(a) * 0.0205); }
-        add(s, new THREE.CylinderGeometry(0.0012, 0.0012, 0.012, 4), std({ color: '#111' }), cx, cb + ch, cz);
-        flame(s, cx, cb + ch + 0.028, cz, 0.06); hGlow(s, cx, cb + ch + 0.028, cz, 0.32, '#ffb060', 0.35);
+        add(s, lathe([[0.001, 0], [0.021, 0], [0.021, ch - 0.012], [0.0205, ch - 0.002], [0.019, ch], [0.016, ch - 0.004], [0.008, ch - 0.007], [0.001, ch - 0.008]], 32), nWax, cx, cb, cz);
+        add(s, new THREE.CircleGeometry(0.0165, 24).rotateX(-Math.PI / 2), poolM, cx, cb + ch - 0.0055, cz, 0, 0, 0, true);
+        for (var k = 0; k < 5; k++) {
+          var a = hr() * Math.PI * 2, dl = 0.02 + hr() * 0.05, pts = [];
+          for (var j = 0; j <= 6; j++) { var t = j / 6, aa = a + Math.sin(t * 3 + k) * 0.08, rr2 = 0.0212 + 0.0008 * t; pts.push(new THREE.Vector3(Math.cos(aa) * rr2, ch - 0.001 - t * dl, Math.sin(aa) * rr2)); }
+          var dg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0022, 6, false);
+          add(s, dg, nWax, cx, cb, cz, 0, 0, 0, true); var e = pts[6]; add(s, new THREE.SphereGeometry(0.0032, 8, 6).scale(1, 1.3, 1), nWax, cx + e.x, cb + e.y, cz + e.z, 0, 0, 0, true);
+        }
+        add(s, new THREE.SphereGeometry(0.012, 12, 8).scale(1.3, 0.25, 1), nWax, cx + 0.018, cb + 0.001, cz + 0.006, 0, 0, 0, true);
+        var wk = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.004, 0), new THREE.Vector3(0, 0.004, 0), new THREE.Vector3(0.002, 0.009, 0), new THREE.Vector3(0.004, 0.012, 0)]), 6, 0.0009, 4, false);
+        add(s, wk, std({ color: '#0c0a08', roughness: 1 }), cx, cb + ch, cz, 0, 0, 0, true); add(s, new THREE.SphereGeometry(0.0013, 6, 4), std({ color: '#200', emissive: '#ff5a10', emissiveIntensity: 2 }), cx + 0.004, cb + ch + 0.012, cz, 0, 0, 0, true);
+        flame(s, cx, cb + ch + 0.03, cz, 0.06); hGlow(s, cx, cb + ch + 0.03, cz, 0.32, '#ffb060', 0.35);
         var dx = 0.13 * m, dz = -0.07;
-        add(s, new THREE.CircleGeometry(0.095, 48).rotateX(-Math.PI / 2), laceM, dx, S + 0.001, dz, 0, 0, 0, true);
-        add(s, lathe([[0.001, 0], [0.04, 0], [0.045, 0.006], [0.046, 0.07], [0.03, 0.1], [0.013, 0.115], [0.013, 0.145], [0.018, 0.15], [0.016, 0.155], [0.001, 0.155]], 10), nsGl, dx, S + 0.002, dz, 0, 0, 0, true).renderOrder = 4;
-        add(s, lathe([[0.001, 0.004], [0.038, 0.004], [0.042, 0.01], [0.042, 0.055], [0.001, 0.055]], 10), std({ color: '#4a1030', emissive: '#4a1030', emissiveIntensity: 0.2, roughness: 0.1, transparent: true, opacity: 0.85, flatShading: true }), dx, S + 0.002, dz, 0, 0, 0, true);
-        add(s, new THREE.CylinderGeometry(0.01, 0.009, 0.02, 10), nsGl, dx, S + 0.152, dz, 0, 0, 0, true).renderOrder = 4;
-        add(s, new THREE.IcosahedronGeometry(0.022, 0).scale(1, 1.2, 1), nsGl, dx, S + 0.185, dz, 0, 0, 0, true).renderOrder = 4;
+        add(s, new THREE.CircleGeometry(0.1, 64).rotateX(-Math.PI / 2), laceM, dx, S + 0.0008, dz, 0, 0, 0, true);
+        var dcp = [[0.001, 0], [0.036, 0], [0.042, 0.003], [0.047, 0.02], [0.048, 0.06], [0.044, 0.08], [0.03, 0.1], [0.015, 0.114], [0.0125, 0.125], [0.0125, 0.142], [0.017, 0.146], [0.0175, 0.152], [0.011, 0.153], [0.001, 0.153]];
+        add(s, lathe(dcp, 48), nsGl, dx, S + 0.001, dz, 0, 0, 0, true).renderOrder = 5;
+        add(s, lathe(dcp.map(function (p) { return [Math.max(0.001, p[0] - 0.0025), p[1] + 0.006]; }).slice(0, 12), 48), nsGi, dx, S + 0.001, dz, 0, 0, 0, true).renderOrder = 4;
+        add(s, lathe([[0.001, 0.009], [0.04, 0.009], [0.0445, 0.02], [0.0455, 0.058], [0.043, 0.0585], [0.02, 0.0578], [0.001, 0.0576]], 48), std({ color: '#22030c', roughness: 0.12, envMap: env, envMapIntensity: 0.4, transparent: true, opacity: 0.92, depthWrite: false }), dx, S + 0.001, dz, 0, 0, 0, true).renderOrder = 3;
+        add(s, lathe([[0.001, 0], [0.0095, 0], [0.0098, 0.022], [0.016, 0.026], [0.021, 0.04], [0.019, 0.054], [0.01, 0.064], [0.001, 0.066]], 8), cutGl, dx, S + 0.132, dz, 0, 0.2, 0, true).renderOrder = 5;
         var bk = new THREE.Group(); bk.position.set(0.02 * m, S, 0.11); bk.rotation.y = 0.25 * m; s.add(bk);
-        add(bk, new THREE.BoxGeometry(0.15, 0.024, 0.205), pageM, 0.004, 0.014, 0);
-        [0.002, 0.027].forEach(function (y) { add(bk, rbox(0.165, 0.004, 0.222, 0.0015), lthM, 0, y, 0); });
-        add(bk, rbox(0.01, 0.03, 0.222, 0.004), lthM, -0.08, 0.0145, 0);
-        [-0.08, 0.08].forEach(function (z) { add(bk, new THREE.BoxGeometry(0.0104, 0.0305, 0.002), giltM, -0.08, 0.0145, z); });
-        add(bk, new THREE.BoxGeometry(0.006, 0.001, 0.04), std({ color: '#5a1430', roughness: 0.7 }), 0.03, 0.002, 0.12);
-        var sp = new THREE.Group(); sp.position.set(0.005, 0.032, -0.02); sp.rotation.y = -0.4; bk.add(sp);
-        [-0.024, 0.024].forEach(function (lx) { add(sp, new THREE.TorusGeometry(0.019, 0.0016, 6, 24).rotateX(Math.PI / 2), brassM, lx, 0.002, 0); add(sp, new THREE.CircleGeometry(0.018, 24).rotateX(-Math.PI / 2), nsGl, lx, 0.002, 0, 0, 0, 0, true); add(sp, new THREE.CylinderGeometry(0.0012, 0.0012, 0.075, 5).rotateX(Math.PI / 2), brassM, lx * 1.75, 0.003, -0.036); });
-        add(sp, new THREE.TorusGeometry(0.006, 0.0014, 5, 10, Math.PI).rotateX(Math.PI / 2), brassM, 0, 0.002, -0.004);
+        add(bk, new THREE.BoxGeometry(0.152, 0.023, 0.212), pageM, 0.002, 0.0145, 0);
+        [0.002, 0.027].forEach(function (y) { add(bk, rbox(0.166, 0.0042, 0.224, 0.0018), lthM, 0.002, y, 0); });
+        add(bk, new THREE.CylinderGeometry(0.0145, 0.0145, 0.224, 20, 1, false, Math.PI, Math.PI).rotateX(Math.PI / 2).scale(0.45, 1, 1), lthM, -0.08, 0.0145, 0);
+        [-0.072, -0.024, 0.024, 0.072].forEach(function (bz) { add(bk, new THREE.CylinderGeometry(0.0152, 0.0152, 0.004, 16, 1, false, Math.PI, Math.PI).rotateX(Math.PI / 2).scale(0.45, 1, 1), lthM, -0.08, 0.0145, bz); add(bk, new THREE.CylinderGeometry(0.0148, 0.0148, 0.0012, 16, 1, false, Math.PI, Math.PI).rotateX(Math.PI / 2).scale(0.46, 1, 1), giltM, -0.08, 0.0145, bz + 0.005); });
+        [[0.006, 0.096, 0.13, 0.0012], [0.006, -0.096, 0.13, 0.0012], [-0.059, 0, 0.0012, 0.192], [0.071, 0, 0.0012, 0.192]].forEach(function (q) { add(bk, new THREE.BoxGeometry(q[2], 0.0006, q[3]), giltM, q[0], 0.0293, q[1], 0, 0, 0, true); });
+        add(bk, new THREE.BoxGeometry(0.005, 0.0006, 0.03), std({ color: '#4a0c22', roughness: 0.6 }), 0.03, 0.0012, 0.12, 0, 0, 0, true);
+        var sp = new THREE.Group(); sp.position.set(0.005, 0.0297, -0.02); sp.rotation.y = -0.4; bk.add(sp);
+        [-0.024, 0.024].forEach(function (lx) { add(sp, new THREE.TorusGeometry(0.019, 0.0011, 6, 32).rotateX(Math.PI / 2), brassM, lx, 0.0012, 0); add(sp, new THREE.CircleGeometry(0.0185, 32).rotateX(-Math.PI / 2), nsGl, lx, 0.0012, 0, 0, 0, 0, true).renderOrder = 5; add(sp, new THREE.CylinderGeometry(0.0009, 0.0009, 0.075, 5).rotateX(Math.PI / 2), brassM, lx * 1.75, 0.0012, -0.036); });
+        add(sp, new THREE.TorusGeometry(0.006, 0.001, 5, 12, Math.PI).rotateX(Math.PI / 2), brassM, 0, 0.0012, -0.004);
         solid(x - 0.3, x + 0.3, z - 0.26, z + 0.26);
       }
       stand(-2.0, -ID + 0.26, 0, 1); stand(0.32, -ID + 0.26, 0, -1);
 
       // Wardrobe
-      var ebW = woodC(512, 512, 2, [30, 28, 28], 71, false, '0,0,0', '150,140,130'), ebM = std({ map: T(ebW[0]), normalMap: nmap(ebW[1], 1.2), roughness: 0.38, envMap: env, envMapIntensity: 0.45 });
       var wd = new THREE.Group(); wd.position.set(-IW + 0.31, 0, 0.35); wd.rotation.y = Math.PI / 2; h.add(wd);
       var bmx2 = new THREE.Object3D(), ebV = upright(ebM), ebF = ebV.clone(), WW = 1.2, WD = 0.58, TOP = 2.0, fz = WD / 2; ebF.roughness = 0.62; ebF.envMapIntensity = 0.2;
       function eb(w, ht, d, r, x, y, z, m) { var g = rbox(w, ht, d, r, 0.0006); mUV(g, w > ht ? 1 / 0.9 : 1 / 0.35, w > ht ? 1 / 0.35 : 1 / 0.9, hr(), hr()); return add(wd, g, m || (ht > w ? ebV : ebM), x, y, z); }
