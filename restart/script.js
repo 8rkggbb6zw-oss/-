@@ -3878,7 +3878,7 @@
       var lin = fabricC('#ece6dc', 37), linenM = std({ map: T(lin[0]), normalMap: nmap(lin[1], 1), roughness: 0.92 });
       var pnk = fabricC('#c9a0aa', 41), pinkM = std({ map: T(pnk[0]), normalMap: nmap(pnk[1], 1), roughness: 0.9, side: THREE.DoubleSide });
       var vlv = fabricC('#7b5a9e', 43, function (q, hq) { for (var y = 32; y < 512; y += 64) for (var x = 32; x < 512; x += 64) { var ox = x + ((y / 64 | 0) % 2 ? 32 : 0); var gr = hq.createRadialGradient(ox, y, 0, ox, y, 30); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.25, 'rgba(60,60,60,1)'); gr.addColorStop(1, 'rgba(200,200,200,0)'); hq.fillStyle = gr; hq.fillRect(ox - 32, y - 32, 64, 64); q.fillStyle = 'rgba(30,18,44,.35)'; q.beginPath(); q.arc(ox, y, 7, 0, 6.29); q.fill(); } });
-      var velvetM = std({ map: T(vlv[0]), normalMap: nmap(vlv[1], 6), roughness: 0.8 });
+      var velvetM = new THREE.MeshPhysicalMaterial({ map: T(vlv[0]), normalMap: nmap(vlv[1], 6), roughness: 0.85, sheen: new THREE.Color('#5a4470') });
       var sheerM = std({ color: '#f4eef6', transparent: true, opacity: 0.28, roughness: 0.9, side: THREE.DoubleSide, depthWrite: false });
       var brassM = std({ map: T(brC), color: '#9a8058', metalness: 0.9, roughness: 0.35, envMap: env });
       var waxM = std({ color: '#efe5d0', roughness: 0.55, emissive: '#3a2410', emissiveIntensity: 0.15 });
@@ -4023,7 +4023,8 @@
       var giltM = std({ color: '#a8844a', metalness: 1, roughness: 0.38, envMap: env });
       var bd = new THREE.Group(); bd.position.set(-0.85, 0, -ID); h.add(bd);
       var BW = 1.7, BL = 2.15, MT = 0.66, TQ = MT + 0.03, pstM = upright(ebM);
-      var vl = fabricC('#3a2346', 53), valM = std({ map: T(vl[0]), normalMap: nmap(vl[1], 2), roughness: 0.85, side: THREE.DoubleSide });
+      var vl = fabricC('#3a2346', 53), valM = new THREE.MeshPhysicalMaterial({ map: T(vl[0]), normalMap: nmap(vl[1], 2), roughness: 0.9, sheen: new THREE.Color('#3a2648'), side: THREE.DoubleSide });
+      function wob(a, b, k) { return Math.sin(a * 1.7 + k) * Math.sin(b * 2.3 - k * 0.7) + 0.5 * Math.sin(a * 4.1 + b * 3.3 + k * 1.9) + 0.25 * Math.sin(a * 9.7 - b * 7.9 + k); }
       var ropeM = std({ color: '#b08a48', metalness: 0.7, roughness: 0.45, envMap: env }), sheetM = linenM.clone(); sheetM.side = THREE.DoubleSide;
       var frC = cv(256, 64), fq = frC.getContext('2d'); fq.fillStyle = '#c9a25a'; fq.fillRect(0, 0, 256, 10);
       for (var x = 0; x < 256; x += 2) { fq.fillStyle = hr() < 0.5 ? '#c9a25a' : '#8a6a30'; fq.fillRect(x, 10, 1.2, 48 + hr() * 4); }
@@ -4067,7 +4068,7 @@
       [[0.025, 2.03, 0.12], [0.02, 2.0525, 0.09]].forEach(function (c) { [0.05, BL].forEach(function (z) { bb(BW + c[2], c[0], c[2], 0.006, 0, c[1], z); }); [-1, 1].forEach(function (sx) { bb(c[2], c[0], BL - 0.05 + c[2], 0.006, sx * BW / 2, c[1], (BL + 0.05) / 2); }); });
       add(bd, new THREE.CylinderGeometry(0.012, 0.012, BW + 0.12, 10).rotateZ(Math.PI / 2), ebM, 0, 2.018, BL + 0.06);
       [-1, 1].forEach(function (sx) { add(bd, new THREE.CylinderGeometry(0.012, 0.012, BL + 0.07, 10).rotateX(Math.PI / 2), ebM, sx * (BW / 2 + 0.06), 2.018, (BL + 0.05) / 2); });
-      function valG(len, ht) { var g = new THREE.PlaneGeometry(len, ht, Math.ceil(len * 90), 2), p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, 0.012 * Math.sin(p.getX(i) * Math.PI * 2 / 0.1)); g.computeVertexNormals(); scaleUV(g, len * 2, ht * 2); return g; }
+      function valG(len, ht) { var g = new THREE.PlaneGeometry(len, ht, Math.ceil(len * 90), 6), p = g.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i), t = 0.5 - p.getY(i) / ht; p.setZ(i, (0.011 + 0.004 * Math.sin(x * 3.3)) * Math.sin(x * Math.PI * 2 / 0.1 + 0.5 * Math.sin(x * 7.3)) * (0.8 + 0.3 * t) + 0.003 * wob(x * 5, t * 3, 2)); p.setY(i, p.getY(i) - (t > 0.5 ? 0.004 * Math.sin(x * 23) * (t - 0.5) * 2 : 0)); } g.computeVertexNormals(); scaleUV(g, len * 2, ht * 2); return g; }
       [[0, BL + 0.07, BW + 0.14, 0], [-(BW / 2 + 0.07), (BL + 0.09) / 2, BL + 0.05, -Math.PI / 2], [BW / 2 + 0.07, (BL + 0.09) / 2, BL + 0.05, Math.PI / 2]].forEach(function (v) {
         add(bd, valG(v[2], 0.22), valM, v[0], 1.93, v[1], 0, v[3], 0); add(bd, scaleUV(valG(v[2], 0.07), 2.5, 1), frgM, v[0], 1.785, v[1], 0, v[3], 0, true);
         [2.035, 1.822].forEach(function (y) { var g = new THREE.CylinderGeometry(0.006, 0.006, v[2], 6).rotateZ(Math.PI / 2); add(bd, g, ropeM, v[0] + Math.sin(v[3]) * 0.013, y, v[1] + Math.cos(v[3]) * 0.013, 0, v[3], 0, true); });
@@ -4078,7 +4079,7 @@
         for (var i = 0; i < p.count; i++) {
           var u = p.getX(i) + 0.5, v = 0.5 - p.getY(i), w = v < vt ? 0.07 + 0.43 * Math.pow(1 - v / vt, 1.3) : 0.07 + 0.25 * Math.pow((v - vt) / (1 - vt), 0.8);
           var amp = 0.012 + 0.03 * (1 - w / 0.5), bal = v < vt ? 0.04 * Math.sin(Math.PI * v / vt) : 0;
-          var xx = 0.9 + 0.07 * v + bal + amp * Math.sin(u * 7 * Math.PI * 2 + v * 2), zz = BL + d * (-0.02 + u * w);
+          var xx = 0.9 + 0.07 * v + bal + amp * (Math.sin(u * 7 * Math.PI * 2 + v * 2 + 0.6 * Math.sin(u * 11 + v * 3 + sx)) + 0.25 * Math.sin(u * 23 + v * 5)) + 0.006 * wob(u * 4, v * 6, sx), zz = BL + d * (-0.02 + u * w);
           p.setXYZ(i, sx * xx, 1.96 - v * 1.95, zz);
         }
         g.computeVertexNormals(); scaleUV(g, 1, 4); return g;
@@ -4096,8 +4097,8 @@
         for (var i = 0; i < p.count; i++) {
           var px = p.getX(i), pz = z0 + (Lt / 2 - p.getY(i)), dx = Math.max(0, Math.abs(px) - hw), dz = foot ? Math.max(0, pz - z1) : 0, d = Math.hypot(dx, dz), ux = d ? dx / d : 0, uz = d ? dz / d : 0, off, dy = 0, y = top;
           if (d < a0) { off = 0.06 * Math.sin(d / 0.06); dy = -0.06 * (1 - Math.cos(d / 0.06)); } else { off = 0.06 + Math.min(d - a0, 0.24) * 0.33; dy = -0.06 - (d - a0) * 0.94; }
-          if (d === 0) y += puff * Math.sqrt(Math.abs(Math.sin(Math.PI * (px / Wt + 0.5) * su * 4) * Math.sin(Math.PI * (pz - z0) / Lt * sv * 4))) + 0.004 * Math.sin(px * 11 + pz * 4) * Math.sin(pz * 6 + 1);
-          off += 0.016 * Math.min(1, d / 0.2) * Math.sin((dx > dz ? pz : px) * 13 + 1.3) + e * Math.min(1, d / 0.05);
+          if (d === 0) y += puff * Math.pow(Math.abs(Math.sin(Math.PI * (px / Wt + 0.5) * su * 4) * Math.sin(Math.PI * (pz - z0) / Lt * sv * 4)), 0.35) + 0.006 * wob(px * 3, pz * 3, z0) * (0.5 + 0.5 * Math.sin(px * 2 + pz));
+          var al = dx > dz ? pz : px, fd = Math.min(1, d / 0.2); off += fd * (0.018 * (0.6 + 0.4 * Math.sin(al * 3.1 + z0)) * Math.sin(al * 13 + 1.3 + 0.7 * Math.sin(al * 5)) + 0.005 * Math.sin(al * 31 + d * 9)) + e * Math.min(1, d / 0.05); dy -= fd * 0.012 * (1 + Math.sin(al * 7 + z0 * 3)) * Math.min(1, d / 0.3);
           p.setXYZ(i, Math.sign(px) * (Math.min(Math.abs(px), hw) + off * ux), y + dy, Math.min(pz, foot ? z1 : pz) + off * uz);
         }
         g.computeVertexNormals(); scaleUV(g, su, sv);
@@ -4110,11 +4111,12 @@
       var cs = cover(0.58, 0.86, TQ + 0.014, 0.3, false, 0, 2, 0.5, 0.014); add(bd, cs.g, sheetM, 0, 0, 0); hem(cs.ed, 0.005, sheetM); hem(cs.hd, 0.017, sheetM, -0.004);
       var ct = cover(1.5, 1.92, TQ + 0.03, 0.38, false, 0, 1.5, 0.5, 0.032); add(bd, ct.g, pinkM, 0, 0, 0); hem(ct.ed, 0.008, pinkM);
       function pillowG(w, l, t, m) {
-        var g = new THREE.SphereGeometry(1, 40, 28), p = g.attributes.position, gp = new THREE.Group();
-        for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), qx = Math.sign(x) * Math.pow(Math.abs(x), 0.3), qz = Math.sign(z) * Math.pow(Math.abs(z), 0.3), f = (1 - Math.pow(Math.abs(qx), 6)) * (1 - Math.pow(Math.abs(qz), 6)); f *= 1 - 0.12 * Math.exp(-((qx - 0.15) * (qx - 0.15) + qz * qz) * 5) * (y > 0 ? 1 : 0); p.setXYZ(i, qx * w / 2, y * t / 2 * Math.max(0.06, f), qz * l / 2); }
+        var g = new THREE.SphereGeometry(1, 48, 32).rotateZ(Math.PI / 2), p = g.attributes.position, gp = new THREE.Group(), r1 = hr() * 6, r2 = hr() * 6, dnx = (hr() - 0.5) * 0.5, dnz = (hr() - 0.5) * 0.4;
+        function df(x, y, z) { var qx = Math.sign(x) * Math.pow(Math.abs(x), 0.3), qz = Math.sign(z) * Math.pow(Math.abs(z), 0.3), f = (1 - Math.pow(Math.abs(qx), 6)) * (1 - Math.pow(Math.abs(qz), 6)); f *= 1 - 0.18 * Math.exp(-((qx - dnx) * (qx - dnx) + (qz - dnz) * (qz - dnz)) * 4) * (y > 0 ? 1 : 0); f *= 1 + 0.05 * Math.sin(qx * 7 + r1) * Math.sin(qz * 5 + r2); var yy = y * t / 2 * Math.max(0.06, f) - 0.025 * Math.pow(Math.abs(qx * qz), 3) * t * 4 + 0.006 * wob(qx * 3, qz * 3, r1) * f; return new THREE.Vector3(qx * w / 2 * (1 + 0.02 * Math.sin(qz * 3 + r2)), yy, qz * l / 2 * (1 + 0.02 * Math.sin(qx * 3 + r1))); }
+        for (var i = 0; i < p.count; i++) { var v = df(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, v.x, v.y, v.z); }
         var uv = g.attributes.uv; for (var i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 1.6 + (p.getY(i) > 0 ? 0 : 0.5), p.getZ(i) * 1.6);
         g.computeVertexNormals(); var ms = new THREE.Mesh(g, m); ms.castShadow = ms.receiveShadow = true; gp.add(ms);
-        var rim = []; for (var k = 0; k < 64; k++) { var a = k / 64 * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a); rim.push(new THREE.Vector3(Math.sign(c) * Math.pow(Math.abs(c), 0.3) * w / 2, 0, Math.sign(s2) * Math.pow(Math.abs(s2), 0.3) * l / 2)); }
+        var rim = []; for (var k = 0; k < 64; k++) { var a = k / 64 * Math.PI * 2; rim.push(df(Math.cos(a), 0, Math.sin(a))); }
         gp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 128, 0.0065, 6, true), m)); return gp;
       }
       [[-0.4, 0.13, 0.62, 0.62, 0.17, velvetM, 1.3, 0.3], [0.4, 0.13, 0.62, 0.62, 0.17, velvetM, 1.3, 0.3], [-0.38, 0.4, 0.7, 0.48, 0.18, linenM, 0.45, 0.13], [0.38, 0.41, 0.7, 0.48, 0.18, linenM, 0.45, 0.13], [0, 0.6, 0.42, 0.3, 0.13, pinkM, 0.9, 0.14]].forEach(function (q) {
