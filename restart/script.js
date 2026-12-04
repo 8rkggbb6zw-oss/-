@@ -3915,13 +3915,13 @@
           var s = p.getX(i) + 0.5, t = p.getY(i) + 0.5, Wt, a2;
           if (t >= tieT) { a2 = (t - tieT) / (1 - tieT); Wt = tw + (cw - tw) * Math.pow(a2, 0.75); } else { a2 = (tieT - t) / tieT; Wt = tw + (bw - tw) * a2 * a2 * (3 - 2 * a2); }
           var gth = 1 - (Wt - tw) / (cw - tw), s2 = s + 0.025 * Math.sin(s * 11 + sd * 2 + t * 1.5), A = (0.012 + 0.02 * gth) * (0.7 + 0.3 * Math.sin(s * 9.3 + sd)), ph = 2 * Math.PI * N * s2 + 0.6 * Math.sin(t * 4 + sd + s * 3) * (1 - t) * (1 - t);
-          var z = 0.085 - A * Math.cos(ph) - A * 0.25 * Math.cos(2 * ph + 1.3) * (1 - gth) + 0.035 * gth * Math.sin(Math.PI * s) * (t < tieT ? 1 - a2 * 0.6 : 1 - a2), x = x0 - sd * s * Wt, y = top - H + t * H + (t < 0.02 ? 0.006 * Math.sin(ph) : 0);
+          var z = 0.112 - A * Math.cos(ph) - A * 0.25 * Math.cos(2 * ph + 1.3) * (1 - gth) + 0.035 * gth * Math.sin(Math.PI * s) * (t < tieT ? 1 - a2 * 0.6 : 1 - a2), x = x0 - sd * s * Wt, y = top - H + t * H + (t < 0.02 ? 0.006 * Math.sin(ph) : 0);
           p.setXYZ(i, x, y, z); uv.setXY(i, s * cw * 2.4, t * H * 2.4);
         }
         g.computeVertexNormals(); add(o, g, curtM, 0, 0, 0);
-        var ty = top - H + tieT * H; add(o, new THREE.TorusGeometry(0.5, 0.09, 8, 28).rotateX(Math.PI / 2).scale(tw + 0.035, 0.22, 0.11), curtM, x0 - sd * tw / 2, ty, 0.088);
-        add(o, new THREE.CylinderGeometry(0.004, 0.004, 0.06, 6).rotateX(Math.PI / 2), brassM, x0 + sd * 0.012, ty, 0.03); add(o, new THREE.SphereGeometry(0.012, 10, 8), brassM, x0 + sd * 0.012, ty, 0.062);
-        var rg = new THREE.InstancedMesh(ringG, drIronM, N + 1), om = new THREE.Object3D(); for (var k = 0; k <= N; k++) { om.position.set(x0 - sd * (k / N) * cw, top + 0.03, 0.09); om.updateMatrix(); rg.setMatrixAt(k, om.matrix); } rg.castShadow = true; o.add(rg);
+        var ty = top - H + tieT * H; add(o, new THREE.TorusGeometry(0.5, 0.09, 8, 28).rotateX(Math.PI / 2).scale(tw + 0.035, 0.22, 0.11), curtM, x0 - sd * tw / 2, ty, 0.115);
+        add(o, new THREE.CylinderGeometry(0.004, 0.004, 0.09, 6).rotateX(Math.PI / 2), brassM, x0 + sd * 0.012, ty, 0.045); add(o, new THREE.SphereGeometry(0.012, 10, 8), brassM, x0 + sd * 0.012, ty, 0.092);
+        var rg = new THREE.InstancedMesh(ringG, drIronM, N + 1), om = new THREE.Object3D(); for (var k = 0; k <= N; k++) { om.position.set(x0 - sd * (k / N) * cw, top + 0.03, 0.115); om.updateMatrix(); rg.setMatrixAt(k, om.matrix); } rg.castShadow = true; o.add(rg);
       }
       Object.keys(WALLS).forEach(function (k) {
         var Wd = WALLS[k], o = new THREE.Group(); o.position.set(Wd[0], 0, Wd[1]); o.rotation.y = Wd[2]; h.add(o); walls[k] = o;
@@ -3936,7 +3936,7 @@
           var u = w[0] * Wd[4], v = w[1], ww = w[2], wh = w[3], dep = 0.34;
           [[u - ww / 2, v + wh / 2, 0.01, wh, -1], [u + ww / 2, v + wh / 2, 0.01, wh, 1]].forEach(function (s) { add(o, new THREE.PlaneGeometry(dep, s[3]), revealM, s[0], s[1], -dep / 2, 0, -s[4] * Math.PI / 2, 0, true); });
           add(o, new THREE.PlaneGeometry(ww, dep), revealM, u, v + wh, -dep / 2, Math.PI / 2, 0, 0, true);
-          var sl = rbox(ww + 0.18, 0.042, dep + 0.06, 0.016, 0.002, 3); mUV(sl, 1 / 1.2, 1 / 0.6, hr(), hr()); add(o, sl, oakM, u, v - 0.021, -dep / 2 + 0.03);
+          var sl = rbox(ww + 0.1, 0.042, dep + 0.06, 0.016, 0.002, 3); mUV(sl, 1 / 1.2, 1 / 0.6, hr(), hr()); add(o, sl, oakM, u, v - 0.021, -dep / 2 + 0.03);
           var ap = rbox(ww + 0.06, 0.07, 0.022, 0.006); mUV(ap, 1 / 1.2, 1 / 0.6, hr(), hr()); add(o, ap, oakM, u, v - 0.077, 0.011);
           var fz = -0.2, mw = 0.05, hw2 = (ww - mw * 3) / 2, tr = v + wh * 0.68;
           function bar(x, y, bw2, bh2, d, z) { var g = rbox(bw2, bh2, d, Math.min(bw2, bh2, d) * 0.3, 0.0008); mUV(g, bw2 > bh2 ? 1 / 1.2 : 1 / 0.3, bw2 > bh2 ? 1 / 0.3 : 1 / 1.2, hr(), hr()); add(o, g, paintM, x, y, z); }
@@ -3948,12 +3948,12 @@
           add(o, new THREE.PlaneGeometry(ww - 0.04, wh - 0.04), glassM, u, v + wh / 2, fz - 0.005, 0, 0, 0, true).renderOrder = 3;
           var bgp = add(o, new THREE.PlaneGeometry(ww + 0.7, wh + 0.5), outM, u, v + wh / 2, -0.5, 0, 0, 0, true); var bu = bgp.geometry.attributes.uv, uo = hr() * 0.7; for (var i = 0; i < bu.count; i++) bu.setXY(i, uo + bu.getX(i) * 0.26, 0.25 + bu.getY(i) * 0.45);
           var dl = new THREE.SpotLight('#fff2e0', 0, 7, 0.9, 0.8, 1.5); dl.position.set(u, v + wh + 0.6, -0.9); dl.target.position.set(u, 0, 1.6); o.add(dl); o.add(dl.target); lights.push([dl, 'day']);
-          var top = v + wh + 0.14, H = top - v + 0.16, cw = ww * 0.46, ry = top + 0.03, rx = ww / 2 + (ww < 1 ? 0.16 : 0.3);
-          add(o, new THREE.CylinderGeometry(0.011, 0.011, rx * 2, 12).rotateZ(Math.PI / 2), drIronM, u, ry, 0.09);
+          var top = v + wh + 0.08, H = top - v + 0.12, rx = ww / 2 + (ww < 1 ? 0.12 : 0.15), cw = rx - ww / 2 + ww * 0.2, ry = top + 0.03;
+          add(o, new THREE.CylinderGeometry(0.011, 0.011, rx * 2, 12).rotateZ(Math.PI / 2), drIronM, u, ry, 0.115);
           [-1, 1].forEach(function (sd) {
-            add(o, finG.clone().rotateZ(-sd * Math.PI / 2), drIronM, u + sd * rx, ry, 0.09);
-            var bx = u + sd * (rx - 0.07); add(o, new THREE.CylinderGeometry(0.024, 0.026, 0.012, 16).rotateX(Math.PI / 2), drIronM, bx, ry + 0.02, 0.006); add(o, new THREE.CylinderGeometry(0.006, 0.007, 0.09, 8).rotateX(Math.PI / 2), drIronM, bx, ry + 0.02, 0.05); add(o, new THREE.TorusGeometry(0.014, 0.004, 6, 14, Math.PI), drIronM, bx, ry, 0.09, 0, Math.PI / 2, Math.PI);
-            curtain(o, u + sd * (rx - 0.03), sd, top, H, cw, 0.42 + hr() * 0.04);
+            add(o, finG.clone().rotateZ(-sd * Math.PI / 2), drIronM, u + sd * rx, ry, 0.115);
+            var bx = u + sd * (rx - 0.05); add(o, new THREE.CylinderGeometry(0.024, 0.026, 0.012, 16).rotateX(Math.PI / 2), drIronM, bx, ry + 0.02, 0.006); add(o, new THREE.CylinderGeometry(0.006, 0.007, 0.115, 8).rotateX(Math.PI / 2), drIronM, bx, ry + 0.02, 0.06); add(o, new THREE.TorusGeometry(0.014, 0.004, 6, 14, Math.PI), drIronM, bx, ry, 0.115, 0, Math.PI / 2, Math.PI);
+            curtain(o, u + sd * (rx - 0.025), sd, top, H, cw, 0.44 + hr() * 0.04);
           });
         });
         add(o, new THREE.PlaneGeometry(2 * L, 0.45), oakM, 0, CH + 0.2, 0, 0, 0, 0, true);
