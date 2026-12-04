@@ -3878,10 +3878,13 @@
         var x0 = cx * 256, y0 = cy * 256, mx = x0 + 128, my = y0 + 128;
         qq.fillStyle = QS[(cx * 3 + cy * 2) % 5]; qq.fillRect(x0, y0, 256, 256);
         qq.save(); qq.beginPath(); qq.rect(x0, y0, 256, 256); qq.clip();
+        qh.shadowColor = '#606060'; qh.shadowBlur = 5;
         [[qq, 'rgba(150,120,180,.26)', 1.2], [qh, '#5c5c5c', 3.5]].forEach(function (e) { var c = e[0]; c.setLineDash([4, 4]); c.strokeStyle = e[1]; c.lineWidth = e[2]; c.beginPath(); c.arc(mx, my, 70, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); });
         for (var k = 0; k < 140; k++) { qq.fillStyle = 'rgba(255,255,255,' + (qr() * 0.05) + ')'; qq.fillRect(x0 + qr() * 256, y0 + qr() * 256, 1 + qr() * 3, 1); }
         var gr = qq.createRadialGradient(mx, my, 30, mx, my, 190); gr.addColorStop(0, 'rgba(255,255,255,.04)'); gr.addColorStop(1, 'rgba(0,0,0,.16)'); qq.fillStyle = gr; qq.fillRect(x0, y0, 256, 256); qq.restore();
         [[48, qq, 'rgba(150,120,180,.3)', 1.4], [48, qh, '#585858', 4]].forEach(function (e) { e[1].setLineDash([4, 4]); e[1].strokeStyle = e[2]; e[1].lineWidth = e[3]; e[1].strokeRect(x0 + e[0], y0 + e[0], 256 - e[0] * 2, 256 - e[0] * 2); e[1].setLineDash([]); });
+        qh.shadowBlur = 0;
+        var jr = (qr() - 0.5) * 0.08, jx = (qr() - 0.5) * 5, jy = (qr() - 0.5) * 5; [qh, gl, qm, qrr].forEach(function (c) { c.save(); c.translate(mx + jx, my + jy); c.rotate(jr); c.translate(-mx, -my); });
         if ((cx + cy) % 2 === 0) {
           emb(function (c) { c.lineWidth = 2; c.beginPath(); c.arc(mx, my, 44, 0, Math.PI * 2); c.stroke(); c.lineWidth = 1; c.beginPath(); c.arc(mx, my, 40, 0, Math.PI * 2); c.stroke(); for (var k = 0; k < 36; k++) { var a = k / 36 * Math.PI * 2; c.beginPath(); c.arc(mx + Math.cos(a) * 47, my + Math.sin(a) * 47, 3, a - Math.PI / 2, a + Math.PI / 2); c.stroke(); } for (var k = 0; k < 24; k++) { var a = k / 24 * Math.PI * 2; c.beginPath(); c.arc(mx + Math.cos(a) * 54, my + Math.sin(a) * 54, k % 2 ? 1.2 : 2, 0, Math.PI * 2); c.fill(); } });
           emb(function (c) { c.lineWidth = 1.4; c.lineCap = 'round'; for (var k = 0; k < 4; k++) { var a = k * Math.PI / 2 + Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a); c.beginPath(); c.moveTo(mx + ca * 56, my + sa * 56); c.lineTo(mx + ca * 84, my + sa * 84); c.stroke(); [[64, 0.55], [64, -0.55], [74, 0.5], [74, -0.5]].forEach(function (lf) { var lx = mx + ca * lf[0], ly = my + sa * lf[0], la = a + lf[1]; c.beginPath(); c.ellipse(lx + Math.cos(la) * 5, ly + Math.sin(la) * 5, 6, 2.2, la, 0, Math.PI * 2); c.fill(); }); c.beginPath(); c.arc(mx + ca * 87, my + sa * 87, 2.2, 0, Math.PI * 2); c.fill(); } });
@@ -3893,16 +3896,21 @@
           emb(function (c) { var cs = [[-62, -48], [-36, -66], [-8, -58], [44, -50], [62, -26]]; c.lineWidth = 0.9; c.beginPath(); cs.forEach(function (q, k) { c[k ? 'lineTo' : 'moveTo'](mx + q[0], my + q[1]); }); c.stroke(); cs.forEach(function (q, k) { c.beginPath(); c.arc(mx + q[0], my + q[1], k === 2 ? 3 : 2, 0, Math.PI * 2); c.fill(); }); [[-56, 56], [52, 50], [0, 70]].forEach(function (q) { qpath(c, mx + q[0], my + q[1], 6, 1.6, 4); c.fill(); }); }, '#b4a6cc');
           gl.strokeStyle = 'rgba(90,60,20,.35)'; gl.lineWidth = 0.6; for (var k = 0; k < 30; k++) { var a = Math.PI * 0.55 + k / 30 * Math.PI * 0.9; gl.beginPath(); gl.moveTo(mx - 6 + Math.cos(a) * 18, my + Math.sin(a) * 18); gl.lineTo(mx - 6 + Math.cos(a) * 29, my + Math.sin(a) * 29); gl.stroke(); }
         }
+        [qh, gl, qm, qrr].forEach(function (c) { c.restore(); });
         [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (d) { var kx = mx + d[0] * 128, ky = my + d[1] * 128, dg = Math.atan2(-d[1], -d[0]); emb(function (c) { [0, 0.5, -0.5].forEach(function (o) { var aa = dg + o, r0 = o ? 17 : 21; c.beginPath(); c.ellipse(kx + Math.cos(aa) * r0, ky + Math.sin(aa) * r0, o ? 7 : 9, o ? 2.6 : 3.2, aa, 0, Math.PI * 2); c.fill(); }); c.beginPath(); c.arc(kx + Math.cos(dg) * 36, ky + Math.sin(dg) * 36, 2, 0, Math.PI * 2); c.fill(); qpath(c, mx + d[0] * 78, my + d[1] * 78, 6, 1.5, 4); c.fill(); }, '#c8a458'); });
       }
+      var eh = cv(1024, 1024), ex = eh.getContext('2d'); ex.drawImage(gC, 0, 0); ex.globalCompositeOperation = 'source-in'; ex.fillStyle = '#c4c4c4'; ex.fillRect(0, 0, 1024, 1024); ex.globalCompositeOperation = 'source-atop'; ex.strokeStyle = '#8c8c8c'; ex.lineWidth = 1.2; for (var k = -1024; k < 1024; k += 3) { ex.beginPath(); ex.moveTo(k, 0); ex.lineTo(k + 1024, 1024); ex.stroke(); } qh.drawImage(eh, 0, 0);
       gl.globalCompositeOperation = 'source-atop'; for (var k = -1024; k < 1024; k += 3) { gl.strokeStyle = 'rgba(70,45,10,.35)'; gl.lineWidth = 1; gl.beginPath(); gl.moveTo(k, 0); gl.lineTo(k + 1024, 1024); gl.stroke(); gl.strokeStyle = 'rgba(255,240,200,.14)'; gl.beginPath(); gl.moveTo(k + 1.5, 0); gl.lineTo(k + 1025.5, 1024); gl.stroke(); } gl.globalCompositeOperation = 'source-over'; qq.drawImage(gC, 0, 0);
       for (var k = 0; k <= 1024; k += 256) [qq, qh].forEach(function (c, n) {
         c.strokeStyle = n ? '#1a1a1a' : 'rgba(16,8,26,.7)'; c.lineWidth = n ? 12 : 3; c.beginPath(); c.moveTo(k, 0); c.lineTo(k, 1024); c.moveTo(0, k); c.lineTo(1024, k); c.stroke();
         if (!n) { c.setLineDash([4, 3]); c.strokeStyle = 'rgba(190,160,100,.32)'; c.lineWidth = 1.2; [-8, 8].forEach(function (o) { c.beginPath(); c.moveTo(k + o, 0); c.lineTo(k + o, 1024); c.moveTo(0, k + o); c.lineTo(1024, k + o); c.stroke(); }); c.setLineDash([]); }
       });
-      for (var y = 0; y < 1024; y += 2) { qq.fillStyle = 'rgba(0,0,0,' + (0.03 + qr() * 0.04) + ')'; qq.fillRect(0, y, 1024, 1); qh.fillStyle = 'rgba(40,40,40,.25)'; qh.fillRect(0, y, 1024, 1); }
+      [30, 20, 12].forEach(function (w) { qq.strokeStyle = 'rgba(0,0,0,.07)'; qq.lineWidth = w; for (var k = 0; k <= 1024; k += 256) { qq.beginPath(); qq.moveTo(k, 0); qq.lineTo(k, 1024); qq.moveTo(0, k); qq.lineTo(1024, k); qq.stroke(); } });
+      for (var k = 0; k < 70; k++) blob(qq, qr() * 1024, qr() * 1024, 40 + qr() * 120, qr() < 0.5 ? '0,0,0' : '255,240,255', 0.05);
+      for (var y = 0; y < 1024; y += 2) { qq.fillStyle = 'rgba(0,0,0,' + (0.03 + qr() * 0.04) + ')'; qq.fillRect(0, y, 1024, 1); }
       for (var x = 0; x < 1024; x += 2) { qq.fillStyle = 'rgba(255,255,255,' + (0.012 + qr() * 0.025) + ')'; qq.fillRect(x, 0, 1, 1024); }
       grain(qq, 1024, 1024, 6);
+      [[qh, 9, 2], [qq, 3, 1]].forEach(function (e) { var tw = e[0].getImageData(0, 0, 1024, 1024), td = tw.data; for (var i = 0; i < td.length; i += 4) { var px = (i >> 2) & 1023, py = i >> 12, v = (((px + py) >> 1) % 2 ? e[1] : -e[1]) + (((px - py + 4096) >> 3) % 2 ? e[2] : -e[2]); td[i] += v; td[i + 1] += v; td[i + 2] += v; } e[0].putImageData(tw, 0, 0); });
       var quiltM = new THREE.MeshPhysicalMaterial({ map: T(qC), normalMap: nmap(qH, 3), metalnessMap: T(qM), roughnessMap: T(qR), metalness: 1, roughness: 1, sheen: new THREE.Color('#3a2a50'), envMap: env, envMapIntensity: 0.7, side: THREE.DoubleSide }), bindM = new THREE.MeshPhysicalMaterial({ color: '#2a1838', roughness: 0.55, sheen: new THREE.Color('#44304e') });
       var lin = fabricC('#ece6dc', 37), linenM = std({ map: T(lin[0]), normalMap: nmap(lin[1], 1), roughness: 0.92 });
       var pnk = fabricC('#c9a0aa', 41), pinkM = std({ map: T(pnk[0]), normalMap: nmap(pnk[1], 1), roughness: 0.9, side: THREE.DoubleSide });
