@@ -3877,8 +3877,8 @@
         var x0 = cx * 256, y0 = cy * 256, mx = x0 + 128, my = y0 + 128;
         qq.fillStyle = QS[(cx * 3 + cy * 2) % 5]; qq.fillRect(x0, y0, 256, 256);
         qq.save(); qq.beginPath(); qq.rect(x0, y0, 256, 256); qq.clip();
-        qq.strokeStyle = 'rgba(255,255,255,.045)'; qq.lineWidth = 6; for (var k = 0; k < 4; k++) { var a = k * Math.PI / 2 + Math.PI / 4; qq.beginPath(); qq.arc(mx + Math.cos(a) * 62, my + Math.sin(a) * 62, 34, 0, Math.PI * 2); qq.stroke(); }
-        qq.lineWidth = 2; qq.beginPath(); qq.arc(mx, my, 100, 0, Math.PI * 2); qq.stroke();
+        [[qq, 'rgba(150,120,180,.28)', 1.2], [qh, '#5c5c5c', 3.5]].forEach(function (e) { var c = e[0]; c.setLineDash([4, 4]); c.strokeStyle = e[1]; c.lineWidth = e[2]; for (var k = 0; k < 4; k++) { var a = k * Math.PI / 2 + Math.PI / 4; c.beginPath(); c.arc(mx + Math.cos(a) * 52, my + Math.sin(a) * 52, 30, 0, Math.PI * 2); c.stroke(); } c.setLineDash([]); });
+        for (var k = 0; k < 140; k++) { qq.fillStyle = 'rgba(255,255,255,' + (qr() * 0.05) + ')'; qq.fillRect(x0 + qr() * 256, y0 + qr() * 256, 1 + qr() * 3, 1); }
         var gr = qq.createRadialGradient(mx, my, 30, mx, my, 190); gr.addColorStop(0, 'rgba(255,255,255,.04)'); gr.addColorStop(1, 'rgba(0,0,0,.16)'); qq.fillStyle = gr; qq.fillRect(x0, y0, 256, 256); qq.restore();
         [[48, qq, 'rgba(150,120,180,.3)', 1.4], [48, qh, '#585858', 4]].forEach(function (e) { e[1].setLineDash([4, 4]); e[1].strokeStyle = e[2]; e[1].lineWidth = e[3]; e[1].strokeRect(x0 + e[0], y0 + e[0], 256 - e[0] * 2, 256 - e[0] * 2); e[1].setLineDash([]); });
         gold(mx, my, 28, 10, 8);
@@ -4119,12 +4119,16 @@
       });
       var mtr = rbox(BW - 0.12, 0.24, BL - 0.18, 0.06, 0, 5); mUV(mtr, 1, 1); add(bd, mtr, linenM, 0, MT - 0.12, BL / 2 + 0.03);
       function cover(z0, z1, top, hang, foot, puff, su, sv, e) {
-        var hw = 0.79, Wt = 2 * (hw + hang), Lt = z1 - z0 + (foot ? hang : 0), nx = 96, ny = Math.max(20, Math.round(Lt * 50)), g = new THREE.PlaneGeometry(Wt, Lt, nx, ny), p = g.attributes.position, a0 = 0.094;
+        var hw = 0.79, Wt = 2 * (hw + hang), Lt = z1 - z0 + (foot ? hang : 0), nx = 128, ny = Math.max(20, Math.round(Lt * 64)), g = new THREE.PlaneGeometry(Wt, Lt, nx, ny), p = g.attributes.position, a0 = 0.094, crs = [];
+        for (var k = 0; k < (puff ? 9 : 4); k++) crs.push([hr() * Math.PI, (hr() - 0.5) * 1.4, z0 + 0.3 + hr() * (z1 - z0 - 0.3), 0.06 + hr() * 0.12, (0.6 + hr() * 0.6) * (hr() < 0.5 ? 1 : -1)]);
         for (var i = 0; i < p.count; i++) {
           var px = p.getX(i), pz = z0 + (Lt / 2 - p.getY(i)), dx = Math.max(0, Math.abs(px) - hw), dz = foot ? Math.max(0, pz - z1) : 0, d = Math.hypot(dx, dz), ux = d ? dx / d : 0, uz = d ? dz / d : 0, off, dy = 0, y = top;
           if (d < a0) { off = 0.06 * Math.sin(d / 0.06); dy = -0.06 * (1 - Math.cos(d / 0.06)); } else { off = 0.06 + Math.min(d - a0, 0.24) * 0.33; dy = -0.06 - (d - a0) * 0.94; }
-          if (d === 0) y += puff * Math.min(1, Math.max(0, (pz - z0 - 0.22) / 0.1)) * Math.pow(Math.abs(Math.sin(Math.PI * (px / Wt + 0.5) * su * 4) * Math.sin(Math.PI * (pz - z0) / Lt * sv * 4)), 0.35) + 0.006 * wob(px * 3, pz * 3, z0) * (0.5 + 0.5 * Math.sin(px * 2 + pz));
+          var pf = puff * Math.min(1, Math.max(0, (pz - z0 - 0.22) / 0.1)) * Math.pow(Math.abs(Math.sin(Math.PI * (px / Wt + 0.5) * su * 4) * Math.sin(Math.PI * (pz - z0) / Lt * sv * 4)), 0.35), cr = 0;
+          crs.forEach(function (c) { var ca = Math.cos(c[0]), sa = Math.sin(c[0]), ox = px - c[1], oz = pz - c[2], pr = -ox * sa + oz * ca, alg = ox * ca + oz * sa; cr += c[4] * Math.exp(-pr * pr / 0.00008) * Math.exp(-alg * alg / (2 * c[3] * c[3])); });
+          if (d === 0) y += pf + 0.006 * wob(px * 3, pz * 3, z0) * (0.5 + 0.5 * Math.sin(px * 2 + pz)) + 0.005 * cr;
           var al = dx > dz ? pz : px, fd = Math.min(1, d / 0.2); off += fd * (0.018 * (0.6 + 0.4 * Math.sin(al * 3.1 + z0)) * Math.sin(al * 13 + 1.3 + 0.7 * Math.sin(al * 5)) + 0.005 * Math.sin(al * 31 + d * 9)) + e * Math.min(1, d / 0.05); dy -= fd * 0.012 * (1 + Math.sin(al * 7 + z0 * 3)) * Math.min(1, d / 0.3);
+          if (d > 0) off += pf * 0.8 * Math.min(1, d / 0.04); if (dx > 0 && dz > 0) off += 0.03 * Math.sin(Math.atan2(dz, dx) * 10) * Math.min(1, d / 0.15);
           p.setXYZ(i, Math.sign(px) * (Math.min(Math.abs(px), hw) + off * ux), y + dy, Math.min(pz, foot ? z1 : pz) + off * uz);
         }
         g.computeVertexNormals(); scaleUV(g, su, sv);
@@ -4137,7 +4141,7 @@
       var cs = cover(0.58, 0.86, TQ + 0.014, 0.3, false, 0, 2, 0.5, 0.014); add(bd, cs.g, sheetM, 0, 0, 0); hem(cs.ed, 0.005, sheetM); hem(cs.hd, 0.017, sheetM, -0.004);
       var ct = cover(1.5, 1.92, TQ + 0.03, 0.38, false, 0, 1.5, 0.5, 0.032); add(bd, ct.g, pinkM, 0, 0, 0); hem(ct.ed, 0.008, pinkM);
       hem(cq.ed, 0.0042, ropeM, -0.011);
-      [3, 5].forEach(function (j) { var pts = []; for (var i = 0; i <= 96; i++) pts.push(cs.P(i, j).add(new THREE.Vector3(0, 0.0022, 0))); hem(pts, 0.0016, threadM); });
+      [3, 5].forEach(function (j) { var pts = []; for (var i = 0; i <= 128; i++) pts.push(cs.P(i, j).add(new THREE.Vector3(0, 0.0022, 0))); hem(pts, 0.0016, threadM); });
       var tfr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0022, 0.0016, 0.055, 4), pinkM, 400), tfm = new THREE.Object3D(), nf = 0;
       for (var k = 0; k < ct.ed.length - 1; k++) { var e1 = ct.ed[k], e2 = ct.ed[k + 1]; if (e1.y > TQ - 0.2 || e2.y > TQ - 0.2) continue; for (var j = 0; j < 3 && nf < 400; j++) { tfm.position.copy(e1).lerp(e2, j / 3); tfm.position.y -= 0.03; tfm.rotation.set((hr() - 0.5) * 0.2, 0, (hr() - 0.5) * 0.2); tfm.updateMatrix(); tfr.setMatrixAt(nf++, tfm.matrix); } }
       tfr.count = nf; tfr.castShadow = true; bd.add(tfr);
