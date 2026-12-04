@@ -4534,14 +4534,30 @@
 
       // TV
       var tv = new THREE.Group(); tv.position.set(-0.75, 0, ID - 0.24); tv.rotation.y = Math.PI; h.add(tv);
-      var ts2 = rbox(1.25, 0.5, 0.42, 0.01, 0.002); mUV(ts2, 1 / 0.7, 1 / 1.4, hr(), hr()); add(tv, ts2, walnutM, 0, 0.3, 0);
-      [-0.31, 0.31].forEach(function (x) { add(tv, new THREE.BoxGeometry(0.56, 0.36, 0.02), std({ color: '#120c08', roughness: 0.9 }), x, 0.3, 0.2, 0, 0, 0, true); var dr = rbox(0.58, 0.4, 0.02, 0.005); mUV(dr, 1 / 0.7, 1 / 1.4, hr(), hr()); add(tv, dr, walnutM, x, 0.3, 0.215); add(tv, new THREE.CylinderGeometry(0.006, 0.006, 0.12, 8), brassM, x + (x < 0 ? 0.22 : -0.22), 0.3, 0.235); });
-      [[-0.58, -0.17], [0.58, -0.17], [-0.58, 0.17], [0.58, 0.17]].forEach(function (p) { add(tv, new THREE.CylinderGeometry(0.018, 0.012, 0.05, 10), brassM, p[0], 0.025, p[1]); });
-      var scr = new THREE.Group(); scr.position.set(0, 0.58, -0.02); tv.add(scr);
-      var bez = rbox(1.0, 0.59, 0.03, 0.006); add(scr, bez, std({ color: '#0c0c0e', metalness: 0.3, roughness: 0.4 }), 0, 0.33, 0);
-      add(scr, new THREE.PlaneGeometry(0.97, 0.555), std({ color: '#050507', metalness: 0.9, roughness: 0.06, envMap: env, envMapIntensity: 0.9 }), 0, 0.33, 0.0155, 0, 0, 0, true);
-      add(scr, new THREE.BoxGeometry(0.06, 0.04, 0.02), std({ color: '#151518', metalness: 0.6, roughness: 0.3 }), 0, 0.02, -0.005); add(scr, rbox(0.28, 0.012, 0.16, 0.004), std({ color: '#151518', metalness: 0.6, roughness: 0.3 }), 0, 0.006, 0);
-      add(tv, rbox(0.6, 0.06, 0.08, 0.02), std({ color: '#1a1a1e', roughness: 0.5 }), 0, 0.585, 0.14);
+      function tb(w, ht, d, r, x, y, z, m) { var g = rbox(w, ht, d, r, 0.0005); mUV(g, w > ht ? 1 / 0.9 : 1 / 0.35, w > ht ? 1 / 0.35 : 1 / 0.9, hr(), hr()); return add(tv, g, m || (ht > w ? ebV : ebM), x, y, z); }
+      [[-0.6, -0.18], [0.6, -0.18], [-0.6, 0.18], [0.6, 0.18]].forEach(function (p) { add(tv, lathe([[0, 0], [0.014, 0], [0.016, 0.012], [0.02, 0.05], [0.024, 0.068], [0.026, 0.074], [0.026, 0.08], [0, 0.08]], 20), ebV, p[0], 0, p[1]); add(tv, new THREE.CylinderGeometry(0.0145, 0.0145, 0.012, 16), giltM, p[0], 0.006, p[1]); });
+      tb(1.26, 0.025, 0.42, 0.004, 0, 0.0925, 0); tb(1.26, 0.03, 0.43, 0.006, 0, 0.092, 0.002, ebF);
+      [-1, 1].forEach(function (sd) { tb(0.025, 0.4, 0.42, 0.004, sd * 0.6175, 0.3, 0); tb(0.02, 0.39, 0.4, 0.003, sd * 0.2, 0.3, -0.005); });
+      add(tv, new THREE.BoxGeometry(1.21, 0.4, 0.012), ebF, 0, 0.3, -0.204, 0, 0, 0, true);
+      tb(1.33, 0.036, 0.46, 0.01, 0, 0.518, 0, ebF); add(tv, new THREE.CylinderGeometry(0.003, 0.003, 1.3, 8).rotateZ(Math.PI / 2), giltM, 0, 0.505, 0.229);
+      tb(0.38, 0.018, 0.38, 0.003, 0, 0.3, -0.005);
+      [-1, 1].forEach(function (sd) { var x = sd * 0.4085; tb(0.392, 0.38, 0.022, 0.003, x, 0.3, 0.221); tb(0.3, 0.29, 0.014, 0.008, x, 0.3, 0.233);
+        [[0, 0.152, 0.31, 0], [0, -0.152, 0.31, 0], [0.152, 0, 0.3, 1], [-0.152, 0, 0.3, 1]].forEach(function (b) { add(tv, new THREE.CylinderGeometry(0.0035, 0.0035, b[2], 8).rotateZ(b[3] ? 0 : Math.PI / 2), ebV, x + b[0], 0.3 + b[1], 0.233); });
+        add(tv, new THREE.CylinderGeometry(0.0016, 0.0016, 0.27, 6).rotateZ(Math.PI / 2), giltM, x, 0.3 + 0.13, 0.2405); add(tv, new THREE.CylinderGeometry(0.0016, 0.0016, 0.27, 6).rotateZ(Math.PI / 2), giltM, x, 0.3 - 0.13, 0.2405);
+        add(tv, lathe([[0, 0], [0.008, 0], [0.006, 0.006], [0.004, 0.014], [0.012, 0.022], [0.01, 0.03], [0, 0.032]], 20), giltM, x - sd * 0.16, 0.3, 0.232, Math.PI / 2, 0, 0); });
+      [['#2a1830', 0.03, 0.2], ['#1c2a22', 0.026, 0.18], ['#3a2418', 0.032, 0.21], ['#141418', 0.024, 0.17]].forEach(function (b, n) { var bkk = rbox(b[1], b[2], 0.14, 0.003); add(tv, bkk, std({ color: b[0], roughness: 0.7 }), -0.15 + n * 0.034, 0.105 + b[2] / 2, 0.0); add(tv, new THREE.BoxGeometry(b[1] + 0.001, 0.004, 0.141), giltM, -0.15 + n * 0.034, 0.105 + b[2] * 0.8, 0.0); });
+      add(tv, lathe([[0, 0], [0.03, 0], [0.05, 0.012], [0.062, 0.04], [0.058, 0.042], [0.046, 0.016], [0, 0.008]], 28), giltM, 0.06, 0.309, 0.02);
+      var scr = new THREE.Group(); scr.position.set(0, 0.536, -0.05); tv.add(scr);
+      var alM = std({ color: '#1a1a1e', metalness: 0.8, roughness: 0.45, envMap: env, envMapIntensity: 0.45 }), plM = std({ color: '#0d0d0f', metalness: 0.35, roughness: 0.42, envMap: env, envMapIntensity: 0.4 });
+      add(scr, rbox(0.38, 0.01, 0.22, 0.004), alM, 0, 0.005, 0); add(scr, rbox(0.07, 0.16, 0.022, 0.008), alM, 0, 0.085, -0.03, -0.06, 0, 0);
+      add(scr, rbox(1.0, 0.578, 0.012, 0.004), plM, 0, 0.44, 0); add(scr, rbox(0.72, 0.36, 0.034, 0.014), std({ color: '#141416', roughness: 0.6 }), 0, 0.39, -0.02);
+      for (var k = 0; k < 14; k++) add(scr, new THREE.BoxGeometry(0.2, 0.004, 0.004), std({ color: '#050506', roughness: 0.8 }), 0, 0.5 + k * 0.007, -0.038, 0, 0, 0, true);
+      var smC = cv(512, 256), smq = smC.getContext('2d'); smq.fillStyle = '#1c1c1c'; smq.fillRect(0, 0, 512, 256); for (var k = 0; k < 40; k++) blob(smq, hr() * 512, hr() * 256, 10 + hr() * 40, '120,120,120', 0.12); for (var k = 0; k < 300; k++) { smq.fillStyle = 'rgba(160,160,160,' + hr() * 0.5 + ')'; smq.fillRect(hr() * 512, hr() * 256, 1, 1); }
+      add(scr, new THREE.PlaneGeometry(0.986, 0.556), new THREE.MeshPhysicalMaterial({ color: '#040406', roughnessMap: T(smC), roughness: 1, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.06, envMap: env, envMapIntensity: 0.45 }), 0, 0.444, 0.0062, 0, 0, 0, true);
+      add(scr, new THREE.SphereGeometry(0.0018, 8, 6), std({ color: '#300404', emissive: '#ff2010', emissiveIntensity: 1.5 }), 0.0, 0.157, 0.0065, 0, 0, 0, true);
+      add(tv, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.2, 0.86, -0.09], [0.24, 0.66, -0.11], [0.3, 0.57, -0.2], [0.32, 0.54, -0.235], [0.32, 0.2, -0.24], [0.3, 0.02, -0.26]].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); })), 40, 0.0035, 6), std({ color: '#0a0a0b', roughness: 0.6 }), 0, 0, 0);
+      var grC = cv(512, 64), gq = grC.getContext('2d'); gq.fillStyle = '#26262a'; gq.fillRect(0, 0, 512, 64); gq.fillStyle = '#060607'; for (var y = 4; y < 64; y += 5) for (var x = (y % 10 ? 2 : 4.5); x < 512; x += 5) { gq.beginPath(); gq.arc(x, y, 1.4, 0, 6.3); gq.fill(); }
+      add(tv, rbox(0.62, 0.052, 0.075, 0.018), plM, 0, 0.562, 0.15); add(tv, new THREE.PlaneGeometry(0.58, 0.036), std({ map: T(grC), normalMap: nmap(grC, 2), roughness: 0.75 }), 0, 0.562, 0.1876, 0, 0, 0, true);
       solid(-0.75 - 0.68, -0.75 + 0.68, ID - 0.5, ID);
 
       // Rug
