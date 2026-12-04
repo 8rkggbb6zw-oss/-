@@ -3891,12 +3891,38 @@
       // Walls
       var opens = { front: [[-1.9, 0.9, 1, 1.2], [2.85, 0.9, 1, 1.2]], back: [[0.8, 0.9, 1, 1.2], [-2.3, 1.1, 0.8, 1]], right: [[1, 0.9, 1, 1.2]], left: [[-1.5, 0.95, 0.8, 1.1]] };
       var WALLS = { front: [0, ID, Math.PI, IW, -1], back: [0, -ID, 0, IW, 1], right: [IW, 0, -Math.PI / 2, ID, 1], left: [-IW, 0, Math.PI / 2, ID, -1] };
-      var bgC = cv(1024, 512), bq2 = bgC.getContext('2d'), skg = bq2.createLinearGradient(0, 0, 0, 300); skg.addColorStop(0, '#8fb8e8'); skg.addColorStop(1, '#e8eef4'); bq2.fillStyle = skg; bq2.fillRect(0, 0, 1024, 512);
-      for (var i = 0; i < 14; i++) blob(bq2, hr() * 1024, 60 + hr() * 120, 40 + hr() * 70, '255,255,255', 0.35);
-      for (var i = 0; i < 60; i++) { var tx = hr() * 1024, th = 80 + hr() * 120; blob(bq2, tx, 300 - th * 0.4, th * 0.5, hr() < 0.5 ? '70,96,60' : '52,78,52', 0.8); }
-      bq2.fillStyle = '#6f8f4c'; bq2.fillRect(0, 300, 1024, 212); for (var i = 0; i < 900; i++) { bq2.fillStyle = 'rgba(' + (hr() < 0.5 ? '120,150,80' : '60,90,44') + ',.6)'; bq2.fillRect(hr() * 1024, 300 + hr() * 212, 2, 3 + hr() * 6); }
-      for (var i = 0; i < 40; i++) blob(bq2, hr() * 1024, 330 + hr() * 150, 6 + hr() * 10, hr() < 0.5 ? '190,170,230' : '240,220,240', 0.7);
-      var bsC = cv(192, 96); bsC.getContext('2d').drawImage(bgC, 0, 0, 192, 96); var outM = new THREE.MeshBasicMaterial({ map: T(bsC) });
+      var bgC = cv(1024, 512), bq2 = bgC.getContext('2d'), skg = bq2.createLinearGradient(0, 0, 0, 280); skg.addColorStop(0, '#6f97c8'); skg.addColorStop(0.7, '#b8cadb'); skg.addColorStop(1, '#dfe4e6'); bq2.fillStyle = skg; bq2.fillRect(0, 0, 1024, 512);
+      bq2.save(); bq2.scale(1, 0.35); for (var i = 0; i < 40; i++) blob(bq2, hr() * 1024, 80 + hr() * 420, 40 + hr() * 110, '255,255,255', 0.18 + hr() * 0.2); bq2.restore();
+      function ridge(y0, amp, col, f) { bq2.fillStyle = col; bq2.beginPath(); bq2.moveTo(0, 512); for (var x = 0; x <= 1024; x += 8) bq2.lineTo(x, y0 - Math.abs(Math.sin(x * f + y0)) * amp - Math.sin(x * f * 3.7) * amp * 0.25 - hr() * 3); bq2.lineTo(1024, 512); bq2.fill(); }
+      ridge(262, 30, '#9aa8b0', 0.006); ridge(272, 14, '#7f9188', 0.011);
+      for (var i = 0; i < 260; i++) { var tx = hr() * 1024, ty = 268 + hr() * 14, tr = 6 + hr() * 10; blob(bq2, tx, ty, tr, hr() < 0.5 ? '78,96,80' : '96,112,94', 0.55); }
+      var mg = bq2.createLinearGradient(0, 280, 0, 512); mg.addColorStop(0, '#8a9c66'); mg.addColorStop(0.4, '#64803f'); mg.addColorStop(1, '#3e5528'); bq2.fillStyle = mg; bq2.fillRect(0, 280, 1024, 232);
+      for (var i = 0; i < 26; i++) { var tx = hr() * 1024, ty = 290 + hr() * 30, th = 50 + hr() * 110; bq2.fillStyle = 'rgba(52,40,30,.8)'; bq2.fillRect(tx - 2, ty - th * 0.45, 4, th * 0.45); for (var j = 0; j < 14; j++) blob(bq2, tx + (hr() - 0.5) * th * 0.55, ty - th * 0.45 - hr() * th * 0.55, th * (0.14 + hr() * 0.16), hr() < 0.4 ? '40,58,36' : hr() < 0.7 ? '58,78,46' : '86,104,62', 0.7); }
+      for (var i = 0; i < 2600; i++) { var gy = 285 + Math.pow(hr(), 0.7) * 227, gs = (gy - 280) / 232; bq2.fillStyle = 'rgba(' + (hr() < 0.5 ? '138,160,92' : '46,66,30') + ',' + (0.3 + gs * 0.4) + ')'; bq2.fillRect(hr() * 1024, gy, 1 + gs * 2, 2 + gs * 10); }
+      for (var i = 0; i < 120; i++) { var fy = 300 + hr() * 200; blob(bq2, hr() * 1024, fy, 2 + (fy - 300) / 30, hr() < 0.5 ? '176,150,214' : hr() < 0.8 ? '236,224,236' : '220,190,120', 0.6); }
+      var bsC = cv(256, 128); bsC.getContext('2d').drawImage(bgC, 0, 0, 256, 128); var outM = new THREE.MeshBasicMaterial({ map: T(bsC) });
+      var ptC = cv(256, 512), pq = ptC.getContext('2d'), ptH = cv(256, 512), ph2 = ptH.getContext('2d'); pq.fillStyle = '#34303a'; pq.fillRect(0, 0, 256, 512); ph2.fillStyle = '#808080'; ph2.fillRect(0, 0, 256, 512);
+      for (var i = 0; i < 90; i++) { blob(pq, hr() * 256, hr() * 512, 10 + hr() * 40, hr() < 0.5 ? '255,255,255' : '0,0,0', 0.04); blob(ph2, hr() * 256, hr() * 512, 6 + hr() * 20, hr() < 0.5 ? '170,170,170' : '90,90,90', 0.3); }
+      for (var i = 0; i < 10; i++) { var x = hr() * 256, y = hr() * 512, cw2 = 1 + hr() * 3, chh2 = 1 + hr() * 4; pq.fillStyle = 'rgba(110,86,64,.6)'; pq.fillRect(x, y, cw2, chh2); ph2.fillStyle = '#404040'; ph2.fillRect(x, y, cw2, chh2); }
+      grain(pq, 256, 512, 8);
+      var paintM = std({ map: T(ptC), normalMap: nmap(ptH, 1.2), roughness: 0.45, envMap: env, envMapIntensity: 0.25 });
+      var ctF = fabricC('#a07a86', 47);
+      var curtM = std({ map: T(ctF[0]), normalMap: nmap(ctF[1], 0.7), roughness: 0.95, side: THREE.DoubleSide, emissive: '#c89aa6', emissiveIntensity: 0 });
+      var finG = lathe([[0, 0], [0.014, 0], [0.016, 0.008], [0.026, 0.026], [0.024, 0.042], [0.01, 0.054], [0.006, 0.07], [0.011, 0.08], [0.002, 0.104], [0, 0.104]], 16), ringG = new THREE.TorusGeometry(0.019, 0.0035, 6, 18).rotateY(Math.PI / 2);
+      function curtain(o, x0, sd, top, H, cw, tieT) {
+        var g = new THREE.PlaneGeometry(1, 1, 36, 56), p = g.attributes.position, uv = g.attributes.uv, tw = cw * 0.28, bw = cw * 0.55, N = 6;
+        for (var i = 0; i < p.count; i++) {
+          var s = p.getX(i) + 0.5, t = p.getY(i) + 0.5, Wt, a2;
+          if (t >= tieT) { a2 = (t - tieT) / (1 - tieT); Wt = tw + (cw - tw) * Math.pow(a2, 0.75); } else { a2 = (tieT - t) / tieT; Wt = tw + (bw - tw) * a2 * a2 * (3 - 2 * a2); }
+          var gth = 1 - (Wt - tw) / (cw - tw), s2 = s + 0.025 * Math.sin(s * 11 + sd * 2 + t * 1.5), A = (0.012 + 0.02 * gth) * (0.7 + 0.3 * Math.sin(s * 9.3 + sd)), ph = 2 * Math.PI * N * s2 + 0.6 * Math.sin(t * 4 + sd + s * 3) * (1 - t) * (1 - t);
+          var z = 0.085 - A * Math.cos(ph) - A * 0.25 * Math.cos(2 * ph + 1.3) * (1 - gth) + 0.035 * gth * Math.sin(Math.PI * s) * (t < tieT ? 1 - a2 * 0.6 : 1 - a2), x = x0 - sd * s * Wt, y = top - H + t * H + (t < 0.02 ? 0.006 * Math.sin(ph) : 0);
+          p.setXYZ(i, x, y, z); uv.setXY(i, s * cw * 2.4, t * H * 2.4);
+        }
+        g.computeVertexNormals(); add(o, g, curtM, 0, 0, 0);
+        var ty = top - H + tieT * H; add(o, new THREE.TorusGeometry(0.5, 0.09, 8, 28).rotateX(Math.PI / 2).scale(tw + 0.035, 0.22, 0.11), curtM, x0 - sd * tw / 2, ty, 0.088);
+        add(o, new THREE.CylinderGeometry(0.004, 0.004, 0.06, 6).rotateX(Math.PI / 2), brassM, x0 + sd * 0.012, ty, 0.03); add(o, new THREE.SphereGeometry(0.012, 10, 8), brassM, x0 + sd * 0.012, ty, 0.062);
+        var rg = new THREE.InstancedMesh(ringG, drIronM, N + 1), om = new THREE.Object3D(); for (var k = 0; k <= N; k++) { om.position.set(x0 - sd * (k / N) * cw, top + 0.03, 0.09); om.updateMatrix(); rg.setMatrixAt(k, om.matrix); } rg.castShadow = true; o.add(rg);
+      }
       Object.keys(WALLS).forEach(function (k) {
         var Wd = WALLS[k], o = new THREE.Group(); o.position.set(Wd[0], 0, Wd[1]); o.rotation.y = Wd[2]; h.add(o); walls[k] = o;
         var L = Wd[3], sh = new THREE.Shape(); sh.moveTo(-L, 0); sh.lineTo(L, 0); sh.lineTo(L, CH); sh.lineTo(-L, CH); sh.lineTo(-L, 0);
@@ -3910,20 +3936,25 @@
           var u = w[0] * Wd[4], v = w[1], ww = w[2], wh = w[3], dep = 0.34;
           [[u - ww / 2, v + wh / 2, 0.01, wh, -1], [u + ww / 2, v + wh / 2, 0.01, wh, 1]].forEach(function (s) { add(o, new THREE.PlaneGeometry(dep, s[3]), revealM, s[0], s[1], -dep / 2, 0, -s[4] * Math.PI / 2, 0, true); });
           add(o, new THREE.PlaneGeometry(ww, dep), revealM, u, v + wh, -dep / 2, Math.PI / 2, 0, 0, true);
-          var sl = rbox(ww + 0.12, 0.045, dep + 0.07, 0.008, 0.002); mUV(sl, 1 / 1.2, 1 / 0.6, hr(), hr()); add(o, sl, oakM, u, v - 0.022, -dep / 2 + 0.035);
-          [[u, v + wh - 0.03, ww, 0.06], [u, v + 0.03, ww, 0.06], [u - ww / 2 + 0.03, v + wh / 2, 0.06, wh], [u + ww / 2 - 0.03, v + wh / 2, 0.06, wh], [u, v + wh / 2, 0.045, wh], [u, v + wh * 0.64, ww, 0.04]].forEach(function (b) { var fg2 = rbox(b[2], b[3], 0.06, 0.006); mUV(fg2, 1 / 0.6, 1 / 1.2, hr(), hr()); add(o, fg2, greyM, b[0], b[1], -0.24); });
-          add(o, new THREE.PlaneGeometry(ww - 0.06, wh - 0.06), glassM, u, v + wh / 2, -0.26, 0, 0, 0, true).renderOrder = 3;
-          var bgp = add(o, new THREE.PlaneGeometry(ww * 3.2, wh * 2.6), outM, u, v + wh / 2, -1.8, 0, 0, 0, true); var bu = bgp.geometry.attributes.uv, uo = hr() * 0.6; for (var i = 0; i < bu.count; i++) bu.setXY(i, uo + bu.getX(i) * 0.4, 0.15 + bu.getY(i) * 0.6);
+          var sl = rbox(ww + 0.18, 0.042, dep + 0.06, 0.016, 0.002, 3); mUV(sl, 1 / 1.2, 1 / 0.6, hr(), hr()); add(o, sl, oakM, u, v - 0.021, -dep / 2 + 0.03);
+          var ap = rbox(ww + 0.06, 0.07, 0.022, 0.006); mUV(ap, 1 / 1.2, 1 / 0.6, hr(), hr()); add(o, ap, oakM, u, v - 0.077, 0.011);
+          var fz = -0.2, mw = 0.05, hw2 = (ww - mw * 3) / 2, tr = v + wh * 0.68;
+          function bar(x, y, bw2, bh2, d, z) { var g = rbox(bw2, bh2, d, Math.min(bw2, bh2, d) * 0.3, 0.0008); mUV(g, bw2 > bh2 ? 1 / 1.2 : 1 / 0.3, bw2 > bh2 ? 1 / 0.3 : 1 / 1.2, hr(), hr()); add(o, g, paintM, x, y, z); }
+          bar(u, v + wh - mw / 2, ww, mw, 0.08, fz); bar(u, v + mw / 2, ww, mw, 0.08, fz); bar(u - ww / 2 + mw / 2, v + wh / 2, mw, wh, 0.08, fz); bar(u + ww / 2 - mw / 2, v + wh / 2, mw, wh, 0.08, fz);
+          bar(u, v + wh / 2, mw, wh, 0.08, fz); bar(u, tr, ww, mw, 0.08, fz);
+          [-1, 1].forEach(function (c) { var cx = u + c * (hw2 / 2 + mw / 2), y0 = v + mw, y1 = tr - mw / 2, sh2 = y1 - y0; bar(cx, y0 + 0.017, hw2, 0.034, 0.045, fz + 0.03); bar(cx, y1 - 0.017, hw2, 0.034, 0.045, fz + 0.03); bar(cx - c * (hw2 / 2 - 0.017), y0 + sh2 / 2, 0.034, sh2, 0.045, fz + 0.03); bar(cx + c * (hw2 / 2 - 0.017), y0 + sh2 / 2, 0.034, sh2, 0.045, fz + 0.03);
+            add(o, new THREE.BoxGeometry(0.16, 0.007, 0.006), brassM, cx - c * 0.02, y0 + 0.04, fz + 0.06); add(o, new THREE.CylinderGeometry(0.005, 0.005, 0.018, 8).rotateX(Math.PI / 2), brassM, cx - c * 0.09, y0 + 0.04, fz + 0.06); });
+          add(o, new THREE.BoxGeometry(0.014, 0.05, 0.01), brassM, u + mw / 2 + 0.03, v + (tr - v) * 0.5, fz + 0.06); add(o, new THREE.BoxGeometry(0.075, 0.011, 0.008), brassM, u + mw / 2 + 0.06, v + (tr - v) * 0.5 - 0.01, fz + 0.068, 0, 0, -0.35);
+          add(o, new THREE.PlaneGeometry(ww - 0.04, wh - 0.04), glassM, u, v + wh / 2, fz - 0.005, 0, 0, 0, true).renderOrder = 3;
+          var bgp = add(o, new THREE.PlaneGeometry(ww + 0.7, wh + 0.5), outM, u, v + wh / 2, -0.5, 0, 0, 0, true); var bu = bgp.geometry.attributes.uv, uo = hr() * 0.7; for (var i = 0; i < bu.count; i++) bu.setXY(i, uo + bu.getX(i) * 0.26, 0.25 + bu.getY(i) * 0.45);
           var dl = new THREE.SpotLight('#fff2e0', 0, 7, 0.9, 0.8, 1.5); dl.position.set(u, v + wh + 0.6, -0.9); dl.target.position.set(u, 0, 1.6); o.add(dl); o.add(dl.target); lights.push([dl, 'day']);
-          if (ww >= 1) {
-            var rod = new THREE.CylinderGeometry(0.011, 0.011, ww + 0.7, 10).rotateZ(Math.PI / 2); add(o, rod, drIronM, u, v + wh + 0.16, 0.09);
-            [-1, 1].forEach(function (sd) { add(o, new THREE.SphereGeometry(0.024, 12, 10), drIronM, u + sd * (ww / 2 + 0.37), v + wh + 0.16, 0.09); add(o, new THREE.CylinderGeometry(0.008, 0.008, 0.09, 8).rotateX(Math.PI / 2), drIronM, u + sd * (ww / 2 + 0.25), v + wh + 0.16, 0.045);
-              var cw = 0.42, chh = v + wh + 0.12, cg = new THREE.PlaneGeometry(cw, chh, 28, 20), cpz = cg.attributes.position;
-              for (var i = 0; i < cpz.count; i++) { var x = cpz.getX(i), y = cpz.getY(i), yy = (y + chh / 2) / chh, tie = yy > 0.38 && yy < 0.52 ? 0.45 : yy < 0.38 ? 0.45 + (0.38 - yy) * 1.2 : 0.45 + Math.pow((yy - 0.52) / 0.48, 1.4) * 0.55, fx = (x / cw + 0.5); cpz.setXYZ(i, (fx - (sd > 0 ? 0 : 1)) * cw * tie * (sd > 0 ? 1 : 1) + (sd > 0 ? 0 : cw * (1 - tie)) - cw / 2 + 0, y, Math.sin(fx * Math.PI * 7 + yy * 0.8) * 0.022 * (0.6 + 0.4 * tie) + Math.sin(fx * 31) * 0.003); }
-              cg.computeVertexNormals(); add(o, cg, pinkM, u + sd * (ww / 2 + 0.1), chh / 2, 0.06, 0, 0, 0);
-              add(o, new THREE.TorusGeometry(0.035, 0.006, 6, 16).scale(1.6, 1, 1), pinkM, u + sd * (ww / 2 + 0.08), chh * 0.45, 0.085, Math.PI / 2, 0, 0);
-            });
-          }
+          var top = v + wh + 0.14, H = top - v + 0.16, cw = ww * 0.46, ry = top + 0.03, rx = ww / 2 + (ww < 1 ? 0.16 : 0.3);
+          add(o, new THREE.CylinderGeometry(0.011, 0.011, rx * 2, 12).rotateZ(Math.PI / 2), drIronM, u, ry, 0.09);
+          [-1, 1].forEach(function (sd) {
+            add(o, finG.clone().rotateZ(-sd * Math.PI / 2), drIronM, u + sd * rx, ry, 0.09);
+            var bx = u + sd * (rx - 0.07); add(o, new THREE.CylinderGeometry(0.024, 0.026, 0.012, 16).rotateX(Math.PI / 2), drIronM, bx, ry + 0.02, 0.006); add(o, new THREE.CylinderGeometry(0.006, 0.007, 0.09, 8).rotateX(Math.PI / 2), drIronM, bx, ry + 0.02, 0.05); add(o, new THREE.TorusGeometry(0.014, 0.004, 6, 14, Math.PI), drIronM, bx, ry, 0.09, 0, Math.PI / 2, Math.PI);
+            curtain(o, u + sd * (rx - 0.03), sd, top, H, cw, 0.42 + hr() * 0.04);
+          });
         });
         add(o, new THREE.PlaneGeometry(2 * L, 0.45), oakM, 0, CH + 0.2, 0, 0, 0, 0, true);
       });
@@ -4124,7 +4155,7 @@
           var sk = skyColour(minutes), day = Math.max(0, Math.min(1, ((sk.r * 0.3 + sk.g * 0.5 + sk.b * 0.2) - 0.18) / 0.5)), fl = 0.85 + 0.1 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1) + 0.05 * Math.sin(t * 23);
           hemi.intensity = 0.1 + day * 0.32;
           lights.forEach(function (L) { var o = L[0]; if (L[1] === 'day') o.intensity = day * 1.6; else if (L[1] === 'fire') o.intensity = 2.2 * fl; else o.intensity = 0.35 + (1 - day) * 0.35; });
-          outM.color.setRGB(0.12 + day * 0.88, 0.14 + day * 0.86, 0.26 + day * 0.74);
+          outM.color.setRGB(0.12 + day * 0.88, 0.14 + day * 0.86, 0.26 + day * 0.74); curtM.emissiveIntensity = day * 0.1;
           hFlames.forEach(function (f, k) { var s = f[3], n = 0.85 + 0.15 * Math.sin(t * (f[5] ? 7 : 11) + f[4]) * Math.sin(t * 3.3 + f[4] * 2); f[0].scale.set(s * 0.5 * (0.9 + 0.1 * Math.sin(t * 13 + k)), s * n, 1); f[0].position.set(f[1] + (f[5] ? Math.sin(t * 5 + f[4]) * 0.012 : Math.sin(t * 7 + f[4]) * 0.002), f[2] + s * (n - 1) * 0.3, f[0].position.z); f[0].material.opacity = f[5] ? 0.75 + 0.25 * n : 0.95; });
           hGlows.forEach(function (gw) { gw[0].material.opacity = gw[1] * (0.6 + (1 - day) * 0.6) * (0.85 + 0.15 * Math.sin(t * 2.1 + gw[2])); });
           fbM.emissiveIntensity = 0.7 + (1 - day) * 0.8;
