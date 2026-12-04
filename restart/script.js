@@ -4072,15 +4072,16 @@
 
       // Bookcase
       var bc = new THREE.Group(); bc.position.set(-IW + 0.2, 0, 1.9); bc.rotation.y = Math.PI / 2; h.add(bc);
-      var BW2 = 1.0, BT = 1.96, BD = 0.36, inM = walnutM.clone(); inM.color.set('#9a8c84');
+      var ebW = woodC(512, 512, 2, [30, 28, 28], 71, false, '0,0,0', '150,140,130'), ebM = std({ map: T(ebW[0]), normalMap: nmap(ebW[1], 1.2), roughness: 0.38, envMap: env, envMapIntensity: 0.45 });
+      var BW2 = 1.0, BT = 1.96, BD = 0.36, inM = ebM.clone(); inM.roughness = 0.55; inM.color.set('#c8c0bc');
       function upright(m) { var v = m.clone(); ['map', 'normalMap'].forEach(function (k) { v[k] = m[k].clone(); v[k].center.set(0.5, 0.5); v[k].rotation = Math.PI / 2; v[k].needsUpdate = true; }); return v; }
-      var walV = upright(walnutM), inV = upright(inM);
-      function cb(par, w, ht, d, r, x, y, z, m) { var g = rbox(w, ht, d, r, 0.0006); mUV(g, w > ht ? 1 / 0.9 : 1 / 0.35, w > ht ? 1 / 0.35 : 1 / 0.9, hr(), hr()); var up = ht > w; return add(par, g, m === inM ? (up ? inV : inM) : up ? walV : walnutM, x, y, z); }
+      var walV = upright(ebM), inV = upright(inM);
+      function cb(par, w, ht, d, r, x, y, z, m) { var g = rbox(w, ht, d, r, 0.0006); mUV(g, w > ht ? 1 / 0.9 : 1 / 0.35, w > ht ? 1 / 0.35 : 1 / 0.9, hr(), hr()); var up = ht > w; return add(par, g, m === inM ? (up ? inV : inM) : up ? walV : ebM, x, y, z); }
       cb(bc, BW2 - 0.02, 0.1, BD - 0.04, 0.006, 0, 0.05, -0.01); cb(bc, BW2 + 0.03, 0.028, BD + 0.02, 0.01, 0, 0.11, 0.0); cb(bc, BW2 + 0.01, 0.014, BD + 0.01, 0.006, 0, 0.13, -0.005);
       [-1, 1].forEach(function (sd) {
         cb(bc, 0.03, BT - 0.14, BD - 0.02, 0.004, sd * (BW2 / 2 - 0.015), 0.14 + (BT - 0.14) / 2, -0.01);
         [[0.016, BT - 0.14, 0.05, BD / 2 - 0.035], [0.016, BT - 0.14, 0.05, -BD / 2 + 0.025]].forEach(function (q) { var g = rbox(0.012, q[1], q[2], 0.004); add(bc, g, walV, sd * (BW2 / 2 + 0.003), 0.14 + q[1] / 2, q[3]); });
-        [0.2, 1.05, BT - 0.06].forEach(function (y) { add(bc, rbox(0.012, 0.06, BD - 0.1, 0.004), walnutM, sd * (BW2 / 2 + 0.003), y, -0.005); });
+        [0.2, 1.05, BT - 0.06].forEach(function (y) { add(bc, rbox(0.012, 0.06, BD - 0.1, 0.004), ebM, sd * (BW2 / 2 + 0.003), y, -0.005); });
         cb(bc, 0.055, BT - 0.14, 0.026, 0.006, sd * (BW2 / 2 - 0.0275), 0.14 + (BT - 0.14) / 2, BD / 2 - 0.013);
         add(bc, new THREE.CylinderGeometry(0.006, 0.006, BT - 0.32, 8), walV, sd * (BW2 / 2 - 0.058), 0.14 + (BT - 0.14) / 2, BD / 2 - 0.004);
       });
@@ -4092,11 +4093,11 @@
         if (n) [-1, 1].forEach(function (sd) { [-0.1, 0.08].forEach(function (z) { add(bc, new THREE.CylinderGeometry(0.004, 0.004, 0.02, 6).rotateZ(Math.PI / 2), brassM, sd * (BW2 / 2 - 0.038), y - 0.006, z); }); });
       });
       var ap = new THREE.Shape(), aw = (BW2 - 0.11) / 2, ah = 0.13; ap.moveTo(-aw, 0); ap.lineTo(-aw, ah); ap.lineTo(aw, ah); ap.lineTo(aw, 0); ap.quadraticCurveTo(aw - 0.02, 0.07, aw - 0.12, 0.06); ap.quadraticCurveTo(0, 0.05, -aw + 0.12, 0.06); ap.quadraticCurveTo(-aw + 0.02, 0.07, -aw, 0);
-      var apg = ext(ap, 0.022, 0.004, 24); scaleUV(apg, 1.1); add(bc, apg, walnutM, 0, BT - ah, BD / 2 - 0.026);
+      var apg = ext(ap, 0.022, 0.004, 24); scaleUV(apg, 1.1); add(bc, apg, ebM, 0, BT - ah, BD / 2 - 0.026);
       add(bc, new THREE.SphereGeometry(0.016, 14, 10).scale(1, 1, 0.5), brassM, 0, BT - 0.04, BD / 2 + 0.002);
       cb(bc, BW2 - 0.06, 0.02, BD - 0.04, 0.004, 0, BT - 0.01, -0.01, inM);
       [[BW2 + 0.02, 0.03, BD + 0.02, 0.008, BT + 0.015, 0.0], [BW2 + 0.06, 0.022, BD + 0.04, 0.009, BT + 0.04, 0.01], [BW2 + 0.1, 0.03, BD + 0.06, 0.012, BT + 0.066, 0.02], [BW2 + 0.12, 0.016, BD + 0.07, 0.006, BT + 0.089, 0.025]].forEach(function (c) { cb(bc, c[0], c[1], c[2], c[3], 0, c[4], c[5] - 0.01); });
-      add(bc, new THREE.CylinderGeometry(0.016, 0.016, BW2 + 0.08, 12, 1, false).rotateZ(Math.PI / 2), walnutM, 0, BT + 0.053, BD / 2 + 0.01);
+      add(bc, new THREE.CylinderGeometry(0.016, 0.016, BW2 + 0.08, 12, 1, false).rotateZ(Math.PI / 2), ebM, 0, BT + 0.053, BD / 2 + 0.01);
       solid(-IW, -IW + 0.45, 1.9 - 0.55, 1.9 + 0.55);
 
       // TV
