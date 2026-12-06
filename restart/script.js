@@ -218,6 +218,8 @@
   // Bare soil spots
   var soilSpots = { value: [] }, farmGrass = null, farmGround = null;
   for (var si = 0; si < 32; si++) soilSpots.value.push(new THREE.Vector3(0, 0, -1));
+  var pathSpots = { value: [] }, pathBox = { value: new THREE.Vector4(0, 0, -1, -1) };
+  for (var si = 0; si < 40; si++) pathSpots.value.push(new THREE.Vector3(0, 0, -1));
   function insideFarm(x, z, w, R) {
     var dx = Math.max(Math.abs(x) - (w - R), 0), dz = Math.max(Math.abs(z) - (w - R), 0);
     return dx * dx + dz * dz <= R * R;
@@ -416,8 +418,8 @@
     var nmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     nmat.onBeforeCompile = function (sh) {
       sh.uniforms.uTime = grassTime; sh.uniforms.uCenter = grassCenter; sh.uniforms.uTile = { value: TILE }; sh.uniforms.uInner = { value: inner }; sh.uniforms.uHole = { value: hole };
-      sh.uniforms.uFarm = { value: w }; sh.uniforms.uRound = { value: R }; sh.uniforms.uSoil = soilSpots;
-      sh.vertexShader = 'uniform float uTime; uniform vec2 uCenter; uniform float uTile; uniform float uInner; uniform float uHole; uniform float uFarm; uniform float uRound; uniform vec3 uSoil[32];\n' +
+      sh.uniforms.uFarm = { value: w }; sh.uniforms.uRound = { value: R }; sh.uniforms.uSoil = soilSpots; sh.uniforms.uPath = pathSpots; sh.uniforms.uPBox = pathBox;
+      sh.vertexShader = 'uniform float uTime; uniform vec2 uCenter; uniform float uTile; uniform float uInner; uniform float uHole; uniform float uFarm; uniform float uRound; uniform vec3 uSoil[32]; uniform vec3 uPath[40]; uniform vec4 uPBox;\n' +
         'attribute vec2 aOff; attribute float aRot; attribute vec2 aScl; attribute vec3 aCol;\n' +
         sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= aCol;').replace('#include <begin_vertex>',
         'vec3 transformed = vec3(position);\n' +
@@ -432,6 +434,7 @@
         'float dryc = 1.0;\n' +
         'for (int i = 0; i < 32; i++) { vec3 sp = uSoil[i]; if (sp.z > 0.0) { float sd = length(wp - sp.xy); bare = min(bare, smoothstep(sp.z * 0.45, sp.z * (1.3 + jit * 0.7), sd)); dryc = min(dryc, smoothstep(sp.z * 0.45, sp.z * 2.2, sd)); } }\n' +
         'if (fract(aRot * 3.71) < 0.12) bare = max(bare, 0.35 + jit * 0.25);\n' +
+        'if (wp.x > uPBox.x && wp.x < uPBox.z && wp.y > uPBox.y && wp.y < uPBox.w) for (int i = 0; i < 40; i++) { vec3 ps = uPath[i]; if (ps.z > 0.0) { float pd = length(wp - ps.xy); bare = min(bare, pd < ps.z * 0.95 ? 0.0 : mix(0.4, 1.0, smoothstep(ps.z * 0.95, ps.z * 1.3, pd))); } }\n' +
         'vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(1.1, 0.9, 0.55), (1.0 - dryc) * 0.75);\n' +
         'transformed.xz *= aScl.x; transformed.y *= aScl.y * fade * onIsland * bare;\n' +
         'transformed.xz *= onIsland;\n' +
@@ -3786,9 +3789,36 @@
     var bulbGlow = new THREE.Points(bgeo, new THREE.PointsMaterial({ size: 0.3, map: glowT, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.1 })); bulbGlow.renderOrder = 6; g.add(bulbGlow);
 
 
-    var flags = new THREE.InstancedMesh(mUV(rbox(1, 0.07, 1, 0.025, 0.008, 3), 1, 1), flagM, 40), fl = 0, fd = new THREE.Object3D();
-    for (var k = 0; k < 16 && fl < 40; k++) { var f = k * 0.48, cx = DC + Math.sin(f * 0.5) * 0.4, cz = SZ + 0.3 + f; for (var s = -1; s <= 1; s += 2) { if (fl >= 40 || (k % 3 === 2 && s > 0)) continue; var px = cx + s * (0.28 + r() * 0.08) + (k % 3 === 2 ? 0.3 : 0), pz = cz + (r() - 0.5) * 0.1; fd.position.set(px, groundHeight(HX + px, HZ + pz, FARM) + 0.012, pz); fd.rotation.set((r() - 0.5) * 0.04, r() * 0.6, (r() - 0.5) * 0.04); fd.scale.set(0.42 + r() * 0.18, 1, 0.36 + r() * 0.12); fd.updateMatrix(); flags.setMatrixAt(fl++, fd.matrix); } }
-    flags.count = fl; flags.receiveShadow = true; g.add(flags);
+    // Path
+    var fd = new THREE.Object3D(), pst = [], fl = 0;
+    for (var k = 0; k < 16 && fl < 40; k++) { var f = k * 0.48, cx = DC + Math.sin(f * 0.5) * 0.4, cz = SZ + 0.3 + f; for (var s = -1; s <= 1; s += 2) { if (fl >= 40 || (k % 3 === 2 && s > 0)) continue; var px = cx + s * (0.28 + r() * 0.08) + (k % 3 === 2 ? 0.3 : 0), pz = cz + (r() - 0.5) * 0.1; pst.push([px, pz, (r() - 0.5) * 0.04, r() * 0.6, (r() - 0.5) * 0.04, 0.42 + r() * 0.18, 0.36 + r() * 0.12]); fl++; } }
+    var pr = rand(515), psC = cv(1024, 1024), pq = psC.getContext('2d'), psH = cv(1024, 1024), ph = psH.getContext('2d');
+    pq.fillStyle = '#56524d'; pq.fillRect(0, 0, 1024, 1024); ph.fillStyle = '#808080'; ph.fillRect(0, 0, 1024, 1024);
+    for (var i = 0; i < 160; i++) { var x = pr() * 1024, y = pr() * 1024, rd = 20 + pr() * 120, t = pr(); blob(pq, x, y, rd, t < 0.35 ? '112,100,84' : t < 0.7 ? '64,66,72' : '38,36,34', 0.18); blob(ph, x, y, rd, t < 0.5 ? '200,200,200' : '50,50,50', 0.12); }
+    for (var i = 0; i < 26; i++) { var y = pr() * 1024; pq.strokeStyle = 'rgba(' + (pr() < 0.5 ? '30,28,26' : '120,112,100') + ',.12)'; pq.lineWidth = 2 + pr() * 6; pq.beginPath(); for (var x = -10; x <= 1034; x += 30) pq.lineTo(x, y + Math.sin(x * 0.01 + i) * 14 + (pr() - 0.5) * 4); pq.stroke(); }
+    for (var i = 0; i < 26000; i++) { var x = pr() * 1024, y = pr() * 1024, t = pr(), sz = 0.6 + pr() * 1.8; pq.fillStyle = t < 0.45 ? 'rgba(20,18,16,.5)' : t < 0.8 ? 'rgba(170,160,145,.35)' : 'rgba(230,225,215,.5)'; pq.fillRect(x, y, sz, sz); ph.fillStyle = t < 0.45 ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.35)'; ph.fillRect(x, y, sz, sz); }
+    for (var i = 0; i < 300; i++) { var x = pr() * 1024, y = pr() * 1024, rd = 1.5 + pr() * 4; pq.fillStyle = 'rgba(18,16,14,.55)'; pq.beginPath(); pq.arc(x, y, rd, 0, 6.29); pq.fill(); ph.fillStyle = 'rgba(0,0,0,.8)'; ph.beginPath(); ph.arc(x, y, rd, 0, 6.29); ph.fill(); }
+    for (var i = 0; i < 12; i++) { var x = pr() * 1024, y = pr() * 1024, a = pr() * 6.28; pq.strokeStyle = 'rgba(16,14,12,.6)'; ph.strokeStyle = 'rgba(0,0,0,.9)'; pq.lineWidth = ph.lineWidth = 1.2; pq.beginPath(); ph.beginPath(); pq.moveTo(x, y); ph.moveTo(x, y); for (var k = 0; k < 8; k++) { a += (pr() - 0.5) * 1.2; x += Math.cos(a) * 14; y += Math.sin(a) * 14; pq.lineTo(x, y); ph.lineTo(x, y); } pq.stroke(); ph.stroke(); }
+    for (var i = 0; i < 90; i++) { var x = pr() * 1024, y = pr() * 1024, rd = 5 + pr() * 26, ty = pr(), col = ty < 0.65 ? '128,132,112' : ty < 0.9 ? '92,100,70' : '140,96,52'; for (var k = 0; k < 40; k++) { var a = pr() * 6.28, d = Math.sqrt(pr()) * rd; pq.fillStyle = 'rgba(' + col + ',' + (0.12 + pr() * 0.22) + ')'; pq.beginPath(); pq.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.8 + pr() * rd * 0.12, 0, 6.29); pq.fill(); ph.fillStyle = 'rgba(255,255,255,.18)'; ph.beginPath(); ph.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rd * 0.15, 0, 6.29); ph.fill(); } }
+    for (var i = 0; i < 18; i++) blob(pq, pr() * 1024, pr() * 1024, 30 + pr() * 60, '40,52,30', 0.25);
+    grain(pq, 1024, 1024, 18);
+    var psM = std({ map: T(psC), normalMap: nmap(psH, 2.2), roughness: 0.9, vertexColors: true });
+    function mergeG(list, idx) { var n = 0; list.forEach(function (q) { n += q.attributes.position.count; }); var P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), o = 0; list.forEach(function (q) { var c = q.attributes.position.count; P.set(q.attributes.position.array, o * 3); N.set(q.attributes.normal.array, o * 3); U.set(q.attributes.uv.array, o * 2); if (q.attributes.color) C.set(q.attributes.color.array, o * 3); o += c; }); var m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.BufferAttribute(N, 3)); m.setAttribute('uv', new THREE.BufferAttribute(U, 2)); m.setAttribute('color', new THREE.BufferAttribute(C, 3)); return m; }
+    var sgs = [], pbl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std({ color: '#ffffff', roughness: 0.9 }), pst.length * 7), pc = new THREE.Color(), pn = 0, bx0 = 1e9, bz0 = 1e9, bx1 = -1e9, bz1 = -1e9;
+    pst.forEach(function (st, si) {
+      var nv = 15 + Math.floor(pr() * 5), a0 = pr() * 6.28, f1 = pr() * 6.28, f2 = pr() * 6.28, sh = new THREE.Shape(), rx = st[5] / 2, rz = st[6] / 2;
+      for (var k = 0; k < nv; k++) { var a = a0 + (k + (pr() - 0.5) * 0.4) / nv * 6.283, rr2 = 0.92 + Math.sin(a * 2 + f1) * 0.09 + Math.sin(a * 3 + f2) * 0.05 + (pr() - 0.5) * 0.12, x = Math.cos(a) * rx * rr2, y = Math.sin(a) * rz * rr2; if (k) sh.lineTo(x, y); else sh.moveTo(x, y); }
+      var gy = groundHeight(HX + st[0], HZ + st[1], FARM), geo = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.014, bevelSegments: 2, curveSegments: 1 });
+      geo.rotateX(-Math.PI / 2); geo.translate(0, -0.035, 0); var uv = geo.attributes.uv, ou = pr() * 4, ov = pr() * 4; for (var i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov);
+      var nr = geo.attributes.normal, tn = 0.8 + pr() * 0.35, wm = (pr() - 0.35) * 0.2, cl = new Float32Array(nr.count * 3); for (var i = 0; i < nr.count; i++) { var up = nr.getY(i) > 0.9, v = up ? tn : tn * 0.3; cl[i * 3] = v * (1 + wm); cl[i * 3 + 1] = v; cl[i * 3 + 2] = v * (1 - wm * 0.6); } geo.setAttribute('color', new THREE.BufferAttribute(cl, 3));
+      fd.position.set(st[0], gy, st[1]); fd.rotation.set(st[2], st[3], st[4]); fd.scale.set(1, 1, 1); fd.updateMatrix(); geo.applyMatrix4(fd.matrix); sgs.push(geo);
+      for (var k = 0; k < 7; k++) { var a = pr() * 6.28, d = 1.02 + pr() * 0.12, ps = 0.005 + pr() * 0.012, lx = Math.cos(a) * rx * d, lz = Math.sin(a) * rz * d, c3 = Math.cos(st[3]), s3 = Math.sin(st[3]); fd.position.set(st[0] + lx * c3 + lz * s3, gy + ps * 0.3, st[1] - lx * s3 + lz * c3); fd.rotation.set(pr() * 3, pr() * 3, pr() * 3); fd.scale.set(ps, ps * (0.5 + pr() * 0.4), ps * (0.7 + pr() * 0.4)); fd.updateMatrix(); pbl.setMatrixAt(pn, fd.matrix); var t = 0.06 + pr() * 0.1; pbl.setColorAt(pn++, pc.setRGB(t * 1.1, t, t * 0.85)); }
+      var wx = HX + st[0], wz = HZ + st[1]; pathSpots.value[si].set(wx, wz, Math.max(rx, rz) * 1.02); bx0 = Math.min(bx0, wx - 0.6); bx1 = Math.max(bx1, wx + 0.6); bz0 = Math.min(bz0, wz - 0.6); bz1 = Math.max(bz1, wz + 0.6);
+    });
+    pathBox.value.set(bx0, bz0, bx1, bz1);
+    var pth = new THREE.Mesh(mergeG(sgs), psM); pth.castShadow = pth.receiveShadow = true; g.add(pth);
+    pbl.count = pn; pbl.castShadow = pbl.receiveShadow = true; g.add(pbl);
+    if (farmGrass) { var ga = farmGrass.instanceMatrix.array; for (var i = 0; i < farmGrass.count; i++) { var gx = ga[i * 16 + 12], gz = ga[i * 16 + 14]; if (gx < bx0 || gx > bx1 || gz < bz0 || gz > bz1) continue; var kf = 1; pathSpots.value.forEach(function (p) { if (p.z > 0) { var d = Math.hypot(gx - p.x, gz - p.y); kf = Math.min(kf, d < p.z * 0.92 ? 0 : 0.45 + 0.55 * Math.min(1, (d - p.z * 0.92) / (p.z * 0.4))); } }); for (var e = kf ? 4 : 0; e < (kf ? 7 : 11); e++) ga[i * 16 + e] *= kf; } farmGrass.instanceMatrix.needsUpdate = true; }
 
     var mush = [];
     for (var k = 0; k < 9; k++) {
