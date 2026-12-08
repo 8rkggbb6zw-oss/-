@@ -1,0 +1,91 @@
+// Memory "echoes": translucent, light-made people with a simple joint rig.
+import * as THREE from 'three';
+import { otherFace } from './textures.js';
+
+const KINDS = {
+  warm: { color: 0xffd9a8, emissive: 0xffa860, ei: 0.55, opacity: 0.42 },
+  cold: { color: 0x1a1e26, emissive: 0x0d1420, ei: 0.25, opacity: 0.9 },
+};
+
+export function makeFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
+  const k = KINDS[kind];
+  const mat = new THREE.MeshStandardMaterial({ color: k.color, emissive: k.emissive, emissiveIntensity: k.ei, roughness: 0.9, transparent: true, opacity: k.opacity, depthWrite: kind === 'cold' });
+  const root = new THREE.Group();
+  const s = h / 1.72;
+  const body = new THREE.Group(); body.scale.setScalar(s); root.add(body);
+  const add = (parent, geo, y, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.scale.set(sx, 1, sz); m.castShadow = kind === 'cold'; parent.add(m); return m; };
+  const g = (parent, x, y, z = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
+
+  const hips = g(body, 0, 0.92);
+  const torso = g(hips, 0, 0);
+  add(torso, new THREE.CapsuleGeometry(0.14, 0.3, 6, 14), 0.27, 1.15, 0.68);
+  const neck = g(torso, 0, 0.55);
+  const head = g(neck, 0, 0.12);
+  const hs = child ? 1.28 : 1;
+  const headMesh = add(head, new THREE.SphereGeometry(0.105 * hs, 24, 18), 0.02, 0.92, 1.05);
+  headMesh.scale.y = 1.12;
+  const hair = add(head, new THREE.SphereGeometry(0.11 * hs, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), 0.04, 0.95, 1.08);
+  hair.rotation.x = -0.25;
+  const arm = side => {
+    const sh = g(torso, side * 0.19, 0.48);
+    add(sh, new THREE.CapsuleGeometry(0.045, 0.24, 4, 10), -0.15);
+    const el = g(sh, 0, -0.31);
+    add(el, new THREE.CapsuleGeometry(0.04, 0.22, 4, 10), -0.14);
+    const hand = add(el, new THREE.SphereGeometry(0.045, 10, 8), -0.3, 0.8, 0.5);
+    return { sh, el };
+  };
+  const leg = side => {
+    const hp = g(hips, side * 0.09, -0.02);
+    add(hp, new THREE.CapsuleGeometry(0.07, 0.3, 4, 10), -0.22);
+    const kn = g(hp, 0, -0.45);
+    add(kn, new THREE.CapsuleGeometry(0.055, 0.32, 4, 10), -0.21);
+    add(kn, new THREE.BoxGeometry(0.09, 0.06, 0.22), -0.44).position.z = 0.04;
+    return { hp, kn };
+  };
+  const aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
+  const J = { hips, torso, neck, head, shL: aL.sh, elL: aL.el, shR: aR.sh, elR: aR.el, hpL: lL.hp, knL: lL.kn, hpR: lR.hp, knR: lR.kn };
+
+  let faceMesh = null;
+  const fig = {
+    root, J, mat, kind, target: {}, opacity: 0, targetOpacity: 1,
+    showFace() {
+      if (faceMesh) return;
+      const fm = new THREE.MeshStandardMaterial({ map: otherFace(), roughness: 0.8, emissive: 0x332a24, emissiveIntensity: 0.25 });
+      faceMesh = new THREE.Mesh(new THREE.SphereGeometry(0.107 * hs, 32, 24, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.18, Math.PI * 0.62), fm);
+      faceMesh.scale.set(0.93, 1.13, 1.06); faceMesh.position.y = 0.02;
+      head.add(faceMesh);
+    },
+    // pose: map of joint -> [rx, ry, rz]; lerped in update
+    pose(p, instant = false) {
+      for (const j in J) { const v = p[j] || [0, 0, 0]; fig.target[j] = v; if (instant) J[j].rotation.set(v[0], v[1], v[2]); }
+      if (p.y != null) { fig.targetY = p.y * s; if (instant) body.position.y = p.y * s; }
+      else { fig.targetY = 0; if (instant) body.position.y = 0; }
+    },
+    update(dt, t) {
+      const a = 1 - Math.exp(-dt * 3);
+      for (const j in fig.target) { const v = fig.target[j]; const r = J[j].rotation; r.x += (v[0] - r.x) * a; r.y += (v[1] - r.y) * a; r.z += (v[2] - r.z) * a; }
+      body.position.y += ((fig.targetY || 0) - body.position.y) * a;
+      fig.opacity += (fig.targetOpacity - fig.opacity) * (1 - Math.exp(-dt * 2.5));
+      const flick = kind === 'warm' ? 0.85 + Math.sin(t * 13 + root.id) * 0.05 + (Math.random() < 0.02 ? -0.4 : 0) : 1;
+      mat.opacity = k.opacity * fig.opacity * flick;
+      root.visible = fig.opacity > 0.01;
+      // breathing
+      J.torso.scale.y = 1 + Math.sin(t * 1.6 + root.id) * 0.01;
+    },
+  };
+  fig.pose(POSES.stand, true);
+  return fig;
+}
+
+const P = Math.PI;
+export const POSES = {
+  stand: { shL: [0, 0, 0.08], shR: [0, 0, -0.08], elL: [-0.1, 0, 0], elR: [-0.1, 0, 0] },
+  measure: { torso: [0.35, 0, 0], head: [0.25, 0, 0], shR: [-1.9, 0, -0.1], elR: [-0.2, 0, 0], shL: [-0.3, 0, 0.1], hpL: [-0.35, 0, 0], hpR: [-0.35, 0, 0], knL: [0.4, 0, 0], knR: [0.4, 0, 0], y: -0.06 },
+  straight: { shL: [0, 0, 0.02], shR: [0, 0, -0.02], head: [-0.08, 0, 0] },
+  sit: { hpL: [-P / 2, 0, 0.05], hpR: [-P / 2, 0, -0.05], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-0.5, 0, 0.1], shR: [-0.5, 0, -0.1], elL: [-0.6, 0, 0], elR: [-0.6, 0, 0], y: -0.46 },
+  sitHug: { torso: [0.2, 0, 0], head: [0.4, 0, 0], hpL: [-P / 2, 0, 0.1], hpR: [-P / 2, 0, -0.1], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-1.2, 0.5, 0.4], shR: [-1.2, -0.5, -0.4], elL: [-1.2, 0, 0], elR: [-1.2, 0, 0], y: -0.46 },
+  clap: { shL: [-1.1, 0, -0.35], shR: [-1.1, 0, 0.35], elL: [-0.9, 0, 0], elR: [-0.9, 0, 0] },
+  lean: { torso: [0.6, 0, 0], head: [0.3, 0, 0], shL: [-1.0, 0, 0], shR: [-1.0, 0, 0], elL: [-0.5, 0, 0], elR: [-0.5, 0, 0] },
+  lie: { shL: [0, 0, 0.1], shR: [0, 0, -0.1] },
+  wave: { shR: [-2.6, 0, -0.3], elR: [-0.4, 0, 0] },
+};
