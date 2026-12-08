@@ -3790,8 +3790,8 @@
 
 
     // Path
-    var fd = new THREE.Object3D(), pst = [], fl = 0;
-    for (var k = 0; k < 16 && fl < 40; k++) { var f = k * 0.48, cx = DC + Math.sin(f * 0.5) * 0.4, cz = SZ + 0.3 + f; for (var s = -1; s <= 1; s += 2) { if (fl >= 40 || (k % 3 === 2 && s > 0)) continue; var px = cx + s * (0.28 + r() * 0.08) + (k % 3 === 2 ? 0.3 : 0), pz = cz + (r() - 0.5) * 0.1; pst.push([px, pz, (r() - 0.5) * 0.04, r() * 0.6, (r() - 0.5) * 0.04, 0.42 + r() * 0.18, 0.36 + r() * 0.12]); fl++; } }
+    var fd = new THREE.Object3D();
+    for (var k = 0; k < 189; k++) r();   // keep later randomness the same
     var pr = rand(515), psC = cv(1024, 1024), pq = psC.getContext('2d'), psH = cv(1024, 1024), ph = psH.getContext('2d');
     pq.fillStyle = '#56524d'; pq.fillRect(0, 0, 1024, 1024); ph.fillStyle = '#808080'; ph.fillRect(0, 0, 1024, 1024);
     for (var i = 0; i < 160; i++) { var x = pr() * 1024, y = pr() * 1024, rd = 20 + pr() * 120, t = pr(); blob(pq, x, y, rd, t < 0.35 ? '112,100,84' : t < 0.7 ? '64,66,72' : '38,36,34', 0.18); blob(ph, x, y, rd, t < 0.5 ? '200,200,200' : '50,50,50', 0.12); }
@@ -3802,22 +3802,40 @@
     for (var i = 0; i < 90; i++) { var x = pr() * 1024, y = pr() * 1024, rd = 5 + pr() * 26, ty = pr(), col = ty < 0.65 ? '128,132,112' : ty < 0.9 ? '92,100,70' : '140,96,52'; for (var k = 0; k < 40; k++) { var a = pr() * 6.28, d = Math.sqrt(pr()) * rd; pq.fillStyle = 'rgba(' + col + ',' + (0.12 + pr() * 0.22) + ')'; pq.beginPath(); pq.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.8 + pr() * rd * 0.12, 0, 6.29); pq.fill(); ph.fillStyle = 'rgba(255,255,255,.18)'; ph.beginPath(); ph.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rd * 0.15, 0, 6.29); ph.fill(); } }
     for (var i = 0; i < 18; i++) blob(pq, pr() * 1024, pr() * 1024, 30 + pr() * 60, '40,52,30', 0.25);
     grain(pq, 1024, 1024, 18);
-    var psM = std({ map: T(psC), normalMap: nmap(psH, 2.2), roughness: 0.9, vertexColors: true });
-    function mergeG(list, idx) { var n = 0; list.forEach(function (q) { n += q.attributes.position.count; }); var P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), o = 0; list.forEach(function (q) { var c = q.attributes.position.count; P.set(q.attributes.position.array, o * 3); N.set(q.attributes.normal.array, o * 3); U.set(q.attributes.uv.array, o * 2); if (q.attributes.color) C.set(q.attributes.color.array, o * 3); o += c; }); var m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.BufferAttribute(N, 3)); m.setAttribute('uv', new THREE.BufferAttribute(U, 2)); m.setAttribute('color', new THREE.BufferAttribute(C, 3)); return m; }
-    var sgs = [], pbl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std({ color: '#ffffff', roughness: 0.9 }), pst.length * 7), pc = new THREE.Color(), pn = 0, bx0 = 1e9, bz0 = 1e9, bx1 = -1e9, bz1 = -1e9;
-    pst.forEach(function (st, si) {
-      var nv = 15 + Math.floor(pr() * 5), a0 = pr() * 6.28, f1 = pr() * 6.28, f2 = pr() * 6.28, sh = new THREE.Shape(), rx = st[5] / 2, rz = st[6] / 2;
-      for (var k = 0; k < nv; k++) { var a = a0 + (k + (pr() - 0.5) * 0.4) / nv * 6.283, rr2 = 0.92 + Math.sin(a * 2 + f1) * 0.09 + Math.sin(a * 3 + f2) * 0.05 + (pr() - 0.5) * 0.12, x = Math.cos(a) * rx * rr2, y = Math.sin(a) * rz * rr2; if (k) sh.lineTo(x, y); else sh.moveTo(x, y); }
-      var gy = groundHeight(HX + st[0], HZ + st[1], FARM), geo = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.014, bevelSegments: 2, curveSegments: 1 });
-      geo.rotateX(-Math.PI / 2); geo.translate(0, -0.035, 0); var uv = geo.attributes.uv, ou = pr() * 4, ov = pr() * 4; for (var i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov);
-      var nr = geo.attributes.normal, tn = 0.8 + pr() * 0.35, wm = (pr() - 0.35) * 0.2, cl = new Float32Array(nr.count * 3); for (var i = 0; i < nr.count; i++) { var up = nr.getY(i) > 0.9, v = up ? tn : tn * 0.3; cl[i * 3] = v * (1 + wm); cl[i * 3 + 1] = v; cl[i * 3 + 2] = v * (1 - wm * 0.6); } geo.setAttribute('color', new THREE.BufferAttribute(cl, 3));
-      fd.position.set(st[0], gy, st[1]); fd.rotation.set(st[2], st[3], st[4]); fd.scale.set(1, 1, 1); fd.updateMatrix(); geo.applyMatrix4(fd.matrix); sgs.push(geo);
-      for (var k = 0; k < 7; k++) { var a = pr() * 6.28, d = 1.02 + pr() * 0.12, ps = 0.005 + pr() * 0.012, lx = Math.cos(a) * rx * d, lz = Math.sin(a) * rz * d, c3 = Math.cos(st[3]), s3 = Math.sin(st[3]); fd.position.set(st[0] + lx * c3 + lz * s3, gy + ps * 0.3, st[1] - lx * s3 + lz * c3); fd.rotation.set(pr() * 3, pr() * 3, pr() * 3); fd.scale.set(ps, ps * (0.5 + pr() * 0.4), ps * (0.7 + pr() * 0.4)); fd.updateMatrix(); pbl.setMatrixAt(pn, fd.matrix); var t = 0.06 + pr() * 0.1; pbl.setColorAt(pn++, pc.setRGB(t * 1.1, t, t * 0.85)); }
-      var wx = HX + st[0], wz = HZ + st[1]; pathSpots.value[si].set(wx, wz, Math.max(rx, rz) * 1.02); bx0 = Math.min(bx0, wx - 0.6); bx1 = Math.max(bx1, wx + 0.6); bz0 = Math.min(bz0, wz - 0.6); bz1 = Math.max(bz1, wz + 0.6);
-    });
-    pathBox.value.set(bx0, bz0, bx1, bz1);
-    var pth = new THREE.Mesh(mergeG(sgs), psM); pth.castShadow = pth.receiveShadow = true; g.add(pth);
-    pbl.count = pn; pbl.castShadow = pbl.receiveShadow = true; g.add(pbl);
+    var psM = std({ map: T(psC), normalMap: nmap(psH, 2.2), roughness: 0.88, vertexColors: true });
+    var jtC = cv(256, 1024), jq = jtC.getContext('2d'); jq.fillStyle = '#2a2018'; jq.fillRect(0, 0, 256, 1024);
+    for (var i = 0; i < 260; i++) blob(jq, pr() * 256, pr() * 1024, 8 + pr() * 40, pr() < 0.5 ? '52,70,30' : pr() < 0.6 ? '74,92,40' : '16,12,8', 0.35);
+    for (var i = 0; i < 9000; i++) { var t = pr(); jq.fillStyle = t < 0.5 ? 'rgba(10,8,6,.6)' : t < 0.85 ? 'rgba(120,110,95,.5)' : 'rgba(90,120,50,.6)'; jq.fillRect(pr() * 256, pr() * 1024, 1 + pr() * 2, 1 + pr() * 2); }
+    grain(jq, 256, 1024, 20); var jtM = std({ map: T(jtC), normalMap: nmap(jtC, 2), roughness: 1 });
+    function mergeG(list) { var n = 0; list.forEach(function (q) { n += q.attributes.position.count; }); var P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), o = 0; list.forEach(function (q) { var c = q.attributes.position.count; P.set(q.attributes.position.array, o * 3); N.set(q.attributes.normal.array, o * 3); U.set(q.attributes.uv.array, o * 2); if (q.attributes.color) C.set(q.attributes.color.array, o * 3); o += c; }); var m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.BufferAttribute(N, 3)); m.setAttribute('uv', new THREE.BufferAttribute(U, 2)); m.setAttribute('color', new THREE.BufferAttribute(C, 3)); return m; }
+    var bx0, bz0, bx1, bz1;
+    (function () {
+      var PL = 7.4, HW = 0.56, Z0 = SZ + 0.03;
+      function pcx(s) { return DC + Math.sin(s * 0.45) * 0.34; }
+      function pxz(s, t) { var d = 0.153 * Math.cos(s * 0.45), l = Math.sqrt(1 + d * d); return [pcx(s) + t / l, Z0 + s - t * d / l]; }
+      function hwAt(s) { return HW + 0.05 * Math.sin(s * 1.3 + 0.7) + 0.03 * Math.sin(s * 3.1); }
+      function clip(poly, nx, ny, c) { var out = []; for (var i = 0; i < poly.length; i++) { var a = poly[i], b = poly[(i + 1) % poly.length], da = a[0] * nx + a[1] * ny - c, db = b[0] * nx + b[1] * ny - c; if (da <= 0) out.push(a); if ((da <= 0) !== (db <= 0)) { var k = da / (da - db); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } } return out; }
+      var seeds = [], row = 0; for (var s = 0.12; s < PL; s += 0.3 + pr() * 0.1, row++) { var n = pr() < 0.3 ? 2 : 3; for (var j = 0; j < n; j++) seeds.push([s + (pr() - 0.5) * 0.1, ((j + 0.5) / n * 2 - 1) * HW * 0.98 + (row % 2 ? 0.08 : -0.08) + (pr() - 0.5) * 0.1]); }
+      var sgs = [], GAP = 0.028, BV = 0.007;
+      seeds.forEach(function (p) {
+        var poly = [[p[0] - 1, -1.2], [p[0] + 1, -1.2], [p[0] + 1, 1.2], [p[0] - 1, 1.2]];
+        seeds.forEach(function (q) { if (q === p || Math.abs(q[0] - p[0]) > 1) return; var dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy), nx = dx / l, ny = dy / l; poly = clip(poly, nx, ny, (p[0] + q[0]) / 2 * nx + (p[1] + q[1]) / 2 * ny - GAP / 2); });
+        var hw = hwAt(p[0]); poly = clip(poly, 0, 1, hw + (pr() - 0.6) * 0.08); poly = clip(poly, 0, -1, hw + (pr() - 0.6) * 0.08); poly = clip(poly, -1, 0, 0.1); poly = clip(poly, 1, 0, PL + (pr() - 0.5) * 0.2);
+        if (poly.length < 3) return; var ar = 0; for (var i = 0; i < poly.length; i++) { var a = poly[i], b = poly[(i + 1) % poly.length]; ar += a[0] * b[1] - b[0] * a[1]; } if (Math.abs(ar) < 0.003) return;
+        var rp = []; for (var i = 0; i < poly.length; i++) { var a = poly[(i + poly.length - 1) % poly.length], b = poly[i], c = poly[(i + 1) % poly.length], la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), ka = Math.min(0.022, la * 0.3) / la, kc = Math.min(0.022, lc * 0.3) / lc; rp.push([b[0] + (a[0] - b[0]) * ka, b[1] + (a[1] - b[1]) * ka], [b[0] + (c[0] - b[0]) * kc, b[1] + (c[1] - b[1]) * kc]); var ex = c[0] - b[0], ey = c[1] - b[1], el = Math.hypot(ex, ey); if (el > 0.12) { var m = 0.35 + pr() * 0.3, din = pr() * 0.008 * (ar > 0 ? 1 : -1); rp.push([b[0] + ex * m - ey / el * din, b[1] + ey * m + ex / el * din]); } }
+        var cs = 0, ct = 0; poly.forEach(function (v) { cs += v[0]; ct += v[1]; }); cs /= poly.length; ct /= poly.length; var cw = pxz(cs, ct), gy = groundHeight(HX + cw[0], HZ + cw[1], FARM), sh = new THREE.Shape();
+        rp.forEach(function (v, i) { var w = pxz(v[0], v[1]); gy = Math.max(gy, groundHeight(HX + w[0], HZ + w[1], FARM)); if (i) sh.lineTo(w[0], -w[1]); else sh.moveTo(w[0], -w[1]); });
+        var geo = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.01, bevelSize: BV, bevelSegments: 2, curveSegments: 1 }); geo.rotateX(-Math.PI / 2);
+        var uv = geo.attributes.uv, ou = pr() * 4, ov = pr() * 4; for (var i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov);
+        var nr = geo.attributes.normal, tn = 0.72 + pr() * 0.4, wm = (pr() - 0.35) * 0.22, cl = new Float32Array(nr.count * 3); for (var i = 0; i < nr.count; i++) { var v = nr.getY(i) > 0.9 ? tn : tn * 0.3; cl[i * 3] = v * (1 + wm); cl[i * 3 + 1] = v; cl[i * 3 + 2] = v * (1 - wm * 0.6); } geo.setAttribute('color', new THREE.BufferAttribute(cl, 3));
+        fd.position.set(0, 0, 0); fd.rotation.set(0, 0, 0); fd.updateMatrix(); var mt = new THREE.Matrix4().makeTranslation(-cw[0], 0, -cw[1]); mt.premultiply(new THREE.Matrix4().makeRotationX((pr() - 0.5) * 0.03)).premultiply(new THREE.Matrix4().makeRotationZ((pr() - 0.5) * 0.03)).premultiply(new THREE.Matrix4().makeTranslation(cw[0], gy + 0.026 + pr() * 0.01 - 0.05, cw[1])); geo.applyMatrix4(mt); sgs.push(geo);
+      });
+      var pth = new THREE.Mesh(mergeG(sgs), psM); pth.castShadow = pth.receiveShadow = true; g.add(pth);
+      var bp = [], bu = [], bi = [], NS2 = Math.ceil((PL + 0.35) / 0.08); for (var i = 0; i <= NS2; i++) { var s = Math.min(PL + 0.1, i * 0.08 - 0.25), hw = hwAt(s) + 0.035; [-hw, hw].forEach(function (t, j) { var w = pxz(s, t); bp.push(w[0], groundHeight(HX + w[0], HZ + w[1], FARM) + 0.016, w[1]); bu.push(j, s / 1.2); }); if (i) { var a = i * 2 - 2; bi.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+      var bg2 = new THREE.BufferGeometry(); bg2.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bg2.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2)); bg2.setIndex(bi); bg2.computeVertexNormals(); var bed = new THREE.Mesh(bg2, jtM); bed.receiveShadow = true; g.add(bed);
+      bx0 = 1e9; bz0 = 1e9; bx1 = -1e9; bz1 = -1e9; for (var i = 0; i < 40; i++) { var s = i / 39 * (PL + 0.1), w = pxz(s, 0), wx = HX + w[0], wz = HZ + w[1]; pathSpots.value[i].set(wx, wz, (hwAt(s) + 0.03) / 0.95); bx0 = Math.min(bx0, wx - 1); bx1 = Math.max(bx1, wx + 1); bz0 = Math.min(bz0, wz - 1); bz1 = Math.max(bz1, wz + 1); }
+      pathBox.value.set(bx0, bz0, bx1, bz1);
+    })();
     if (farmGrass) { var ga = farmGrass.instanceMatrix.array; for (var i = 0; i < farmGrass.count; i++) { var gx = ga[i * 16 + 12], gz = ga[i * 16 + 14]; if (gx < bx0 || gx > bx1 || gz < bz0 || gz > bz1) continue; var kf = 1; pathSpots.value.forEach(function (p) { if (p.z > 0) { var d = Math.hypot(gx - p.x, gz - p.y); kf = Math.min(kf, d < p.z * 0.92 ? 0 : 0.45 + 0.55 * Math.min(1, (d - p.z * 0.92) / (p.z * 0.4))); } }); for (var e = kf ? 4 : 0; e < (kf ? 7 : 11); e++) ga[i * 16 + e] *= kf; } farmGrass.instanceMatrix.needsUpdate = true; }
 
     var mush = [];
