@@ -1,0 +1,21 @@
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+
+<div id="game"></div>
+<div id="hud"><div id="dot"></div><div id="prompt"></div><div id="sub"></div><div id="obj"></div></div>
+<div id="cards" class="hidden"></div>
+<div id="note" class="hidden"><div class="paper"><div id="noteText"></div><button id="noteClose">CLOSE &nbsp;[E]</button></div></div>
+<div id="pause" class="screen hidden"><h2>PAUSED</h2><p>Click to keep walking.</p></div>
+<div id="loading" class="screen hidden"><p>The house is waiting for you&hellip;</p></div>
+<div id="title" class="screen">
+  <h1>THE HOUSE REMEMBERS YOU</h1>
+  <p class="tag">Twenty-three years later, you come home one last time.</p>
+  <label for="name">What did your mother call you?</label>
+  <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="your name">
+  <button id="begin">ENTER</button>
+  <div class="warn">Play with headphones, in the dark.<br>WASD move &middot; Mouse look &middot; E interact &middot; F flashlight &middot; Shift hurry &middot; Esc pause<br>Contains psychological horror, flashing lights and sudden loud sounds.</div>
+</div>
