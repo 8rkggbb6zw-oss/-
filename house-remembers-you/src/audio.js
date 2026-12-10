@@ -2,19 +2,21 @@
 // from the game's repository, layered and positioned in 3D. Every effect
 // still has a synthesized fallback, so the game is never silent offline.
 import { SND, SND_BASES } from './sounds.js';
+import { VO, VO_BASES, voKey } from './vo.js';
 
 const rawBank = {};
-const fetchOne = async f => {
-  for (const b of SND_BASES) { try { const r = await fetch(b + f); if (r.ok) return await r.arrayBuffer(); } catch (e) { /* try next */ } }
+const fetchOne = async (f, bases = SND_BASES) => {
+  for (const b of bases) { try { const r = await fetch(b + f); if (r.ok) return await r.arrayBuffer(); } catch (e) { /* try next */ } }
   return null;
 };
 // start downloading early (title screen); decoding waits for the AudioContext
 export function prefetchSounds() {
   for (const k in SND) for (let i = 0; i < SND[k]; i++) { const f = `${k}_${i}.mp3`; if (!rawBank[f]) rawBank[f] = fetchOne(f); }
+  for (const h of VO) if (!rawBank['vo/' + h]) rawBank['vo/' + h] = fetchOne(h + '.mp3', VO_BASES);
 }
 
 export class Sound {
-  constructor() { this.ctx = null; this.bank = {}; this.last = {}; this.loaded = 0; this.total = 0; }
+  constructor() { this.ctx = null; this.bank = {}; this.vo = {}; this.last = {}; this.loaded = 0; this.total = 0; }
   // decode everything that downloaded; resolves when done (never rejects)
   loadBank(onProgress) {
     prefetchSounds();
@@ -27,6 +29,8 @@ export class Sound {
         if (buf) { (this.bank[k] = this.bank[k] || [])[i] = buf; }
       }));
     }
+    // the voices load alongside (not counted: the game can start without them)
+    for (const h of VO) rawBank['vo/' + h].then(ab => ab ? decode(ab.slice(0)) : null).then(buf => { if (buf) this.vo[h] = buf; });
     return Promise.all(jobs).then(() => { for (const k in this.bank) this.bank[k] = this.bank[k].filter(Boolean); this.onBank(); return Object.keys(this.bank).length; });
   }
   has(k) { return !!(this.bank[k] && this.bank[k].length); }
@@ -279,10 +283,11 @@ export class Sound {
   }
 
   // Muffled, wordless voice (formant-filtered buzz) to sit under subtitles
-  voice(text, { f0 = 200, pos = null, vol = 0.12, rate = 0.075, whisper = false } = {}) {
+  voice(text, { f0 = 200, pos = null, vol = 0.12, rate = 0.075, whisper = false, at = 0, ...o } = {}) {
     if (!this.ctx) return;
+    if (!o.synth) { const d = this.speak(o.key || o.tpl || text, { f0, pos, vol, who: o.who }); if (d) return d; }
     if (/\b(hee|ha|hi)( (hee|ha|hi))+/i.test(text) && this.has('giggle')) { const r = this.play('giggle', pos, { vol: vol * 4, rate: f0 > 300 ? 1.06 : 1, vary: 0.06 }); return r ? r.dur : 1; } const syl = Math.max(2, Math.round(text.replace(/[^a-z]/gi, '').length / 2.6));
-    const t0 = this.now + 0.05; const dur = syl * rate * 2.2;
+    const t0 = this.now + 0.05 + at; const dur = syl * rate * 2.2;
     const g = this.out(pos, 0.5); g.gain.value = 0;
     const src = whisper ? this.noiseSrc() : this.ctx.createOscillator();
     if (!whisper) { src.type = 'sawtooth'; src.frequency.setValueAtTime(f0, t0); }
@@ -303,6 +308,29 @@ export class Sound {
     return t - t0;
   }
 
+  // A recorded line. Memories sound half remembered: muffled, roomy, with a slow wobble like old tape.
+  // Where the player's name falls, the recording drops out and only a smeared murmur of it is left.
+  speak(tpl, { f0 = 200, pos = null, vol = 0.12, who = '' } = {}) {
+    if (!this.ctx) return 0;
+    if (/^[.\s]+$/.test(tpl)) return 1.2; // a silence
+    const parts = tpl.split('{name}'), clips = parts.map((p, i) => this.vo[voKey(tpl + (parts.length > 1 ? '#' + i : ''))] || null);
+    if (!clips.some(Boolean) || parts.some((p, i) => /[a-z]/i.test(p) && !clips[i] && !(i > 0 && /^[.,\s]*$/.test(p)))) return 0;
+    const ctx = this.ctx, creepy = !/^(Mom|Dad|Below)$/.test(who) && /^(Phone|Ellis|\?\?\?|Hunter|)$/.test(who), phone = who === 'Phone';
+    const g = this.out(pos, creepy ? 0.55 : 0.42); g.gain.value = Math.min(1.3, vol * 6);
+    let head = g;
+    const f = (type, fr, q) => { const n = this.filt(type, fr, q); n.connect(head); head = n; return n; };
+    if (phone) { f('lowpass', 3400, 0.7); f('highpass', 380, 0.7); f('peaking', 1600, 1).gain.value = 6; }
+    else { f('lowpass', creepy ? 6500 : 4600, 0.6); f('highpass', 110, 0.7); }
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.45 + Math.random() * 0.3; lg.gain.value = creepy ? 0 : 9; lfo.connect(lg);
+    let t = this.now + 0.05; const t0 = t;
+    parts.forEach((p, i) => {
+      if (i > 0 && this.name) { const d = this.voice(this.name, { f0, pos, vol: vol * 0.55, whisper: true, at: t - this.now - 0.05, synth: true, rate: 0.07 }) || 0.4; t += d + 0.06; }
+      const b = clips[i]; if (!b) return;
+      const src = ctx.createBufferSource(); src.buffer = b; lg.connect(src.detune); src.connect(head); src.start(t); t += b.duration + 0.04;
+    });
+    lfo.start(t0); lfo.stop(t + 0.1);
+    return t - t0;
+  }
   whisper(pos, vol = 0.25) { return this.voice('shhhh come here come here', { whisper: true, pos, vol, rate: 0.09 }); }
 
   // Swell that pulls you into a memory

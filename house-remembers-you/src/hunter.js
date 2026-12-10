@@ -88,10 +88,10 @@ export class Hunter {
     const p = this.nodePos(far).setY(1.0);
     const nums = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
     g.say(`<i>A child's voice, somewhere in the house:</i> "...${nums.slice(0, 3).join('... ')}..."`, 4);
-    for (let i = 0; i < nums.length; i++) { if (!this.active) return; this.s.voice(nums[i], { f0: 300, whisper: i % 3 === 2, pos: p, vol: 0.14 }); await g.wait(1.0); }
+    for (let i = 0; i < nums.length; i++) { if (!this.active) return; this.s.voice(nums[i], { key: 'H:' + nums[i], f0: 300, whisper: i % 3 === 2, pos: p, vol: 0.14 }); await g.wait(1.0); }
     if (!this.active) return;
     g.say('"...twenty-eight... twenty-nine... thirty."', 3); await g.wait(1.6);
-    this.s.voice('ready or not', { f0: 320, pos: p, vol: 0.2 }); g.say('"Ready or not."', 2.5);
+    this.s.voice('ready or not', { key: 'H:ready or not', f0: 320, pos: p, vol: 0.2 }); g.say('"Ready or not."', 2.5);
     await g.wait(1.2);
     if (!this.active) return;
     this.fig.root.visible = true; this.state = 'patrol'; this.roundT = 75 + Math.random() * 40; this.pickPatrol();
@@ -140,7 +140,7 @@ export class Hunter {
 
     const sees = this.canSee();
     if (sees) {
-      if (this.state !== 'chase') { this.s.sting(0.25); this.s.shriek(this.pos.clone().setY(1.2), 0.35); this.clickT = 1.5; g.flicker = 0.3; this.s.voice('found you', { f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 }); }
+      if (this.state !== 'chase') { this.s.sting(0.25); this.s.shriek(this.pos.clone().setY(1.2), 0.35); this.clickT = 1.5; g.flicker = 0.3; this.s.voice('found you', { key: 'H:found you', f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 }); }
       this.state = 'chase'; this.lastSeen = this.t; this.lastKnown = g.pos.clone();
     } else if (this.state !== 'chase' && this.canHear()) { this.state = 'investigate'; this.lastKnown = g.pos.clone(); this.goTo(this.nearest(this.lastKnown, true)); }
     // it saw you hide
@@ -314,7 +314,7 @@ export class Hunter {
     if (d < 7 && this.hbT <= 0) { this.hbT = 0.45 + d * 0.12; this.s.heartbeat(0.25 + (7 - d) * 0.06); }
     if (d < 5 && Math.random() < dt * 0.8) g.flicker = 0.08 + Math.random() * 0.15;
     this.giggleT = (this.giggleT ?? 6) - dt;
-    if (this.giggleT <= 0) { this.giggleT = 9 + Math.random() * 12; if (d < 12) this.s.voice(['hee hee', 'where are you', '{name}'.replace('{name}', g.name), 'la la la la'][(Math.random() * 4) | 0], { f0: 310, whisper: Math.random() < 0.5, pos: this.pos.clone().setY(1.0), vol: 0.12 }); }
+    if (this.giggleT <= 0) { this.giggleT = 9 + Math.random() * 12; if (d < 12) { const ph = ['hee hee', 'where are you', g.name, 'la la la la'][(Math.random() * 4) | 0]; this.s.voice(ph, { key: 'H:' + ph, who: 'Hunter', f0: 310, whisper: Math.random() < 0.5, pos: this.pos.clone().setY(1.0), vol: 0.12 }); } }
     this.s.setDread(Math.max(this.st.dread || 0.3, d < 10 ? 1 - d / 12 : 0));
   }
 
@@ -335,7 +335,7 @@ export class Hunter {
     f.setJaw(1.9); f.jawOpen = 1.9; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 2.5;
     f.root.updateMatrixWorld(true); { const v = new THREE.Vector3(); f.J.head.getWorldPosition(v); f.root.position.y += (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.08; } // eyes level with yours
     const toIt = new THREE.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z); g.yaw = Math.atan2(-toIt.x, -toIt.z); g.pitch = -0.1;
-    g.flashOn = true; g.flashPower = 1; g.G.distort.value = 1; this.s.sting(1.0); this.s.shriek(cp, 1.0); this.s.voice('found you', { f0: 330, pos: cp, vol: 0.2 });
+    g.flashOn = true; g.flashPower = 1; g.G.distort.value = 1; this.s.sting(1.0); this.s.shriek(cp, 1.0); this.s.voice('found you', { key: 'H:found you', f0: 330, pos: cp, vol: 0.2 });
     await g.wait(0.9);
     g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0;
     this.fig.root.visible = false; g.caught++;

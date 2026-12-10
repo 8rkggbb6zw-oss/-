@@ -222,7 +222,8 @@ class Game {
   // spoken line in a memory: muffled voice + subtitle
   async line(who, text, opts = {}) {
     const t = text.replace(/\{name\}/g, this.name);
-    const v = this.sound.voice(t, opts) || t.length * 0.06;
+    this.sound.name = this.name;
+    const v = this.sound.voice(t, { ...opts, tpl: text, who }) || t.length * 0.06;
     const el = $('sub'); el.innerHTML = `<span class="who">${who}</span>${t}`; el.classList.add('show');
     clearTimeout(this._subT);
     await this.wait(Math.max(1.6, v + 0.6) + (opts.hold || 0));

@@ -3516,10 +3516,23 @@ var SND_BASES = [
   "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@924a3ef1297a32ba5ca0b789711f2089bc85c01a/house-remembers-you/sounds/"
 ];
 
+// src/vo.js
+var VO = ["0021548e", "0baabf9d", "13bb3176", "165f8ff5", "18388a78", "1ccc4de3", "1eff156b", "20889eca", "2193e254", "295f7e35", "2f0bee0a", "2fd39110", "3222f897", "3876c68b", "45d72c85", "4a2270a5", "54d38d6d", "58bbeb87", "59a9e0ab", "6619f0f1", "66c9b105", "67cb16d8", "6fea1a8a", "7bbf145e", "7bf6df09", "7df5aa7a", "826935af", "82df48b1", "83631243", "86a836b5", "8b1f3913", "8cf69b7d", "97c4c26a", "a1211c80", "a2211e13", "a2ba7705", "a4bd4707", "a7d4fa4b", "ab3692e4", "ab95b4d7", "b4319222", "b572bf3a", "bb223dbb", "bb66a8fd", "bf1d2679", "c30f20ee", "c901aca7", "ca3c41d1", "ca846d3e", "cf0b0496", "cfb304d2", "d052d386", "d2d45ff1", "d3435b89", "d3b31fdd", "d3fdaf31", "d9b74405", "dda29831", "dfcc90d0", "e0fe917f", "e972d318", "ea72d4ab", "ebdd72d5", "ec72d7d1", "f2b10e9f", "fd5d9ed2", "fd652aa6"];
+var VO_BASES = [
+  ...globalThis.HRY_SOUND_BASE ? [globalThis.HRY_SOUND_BASE + "vo/"] : [],
+  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/b05ef952ded90839d04a847feb152e75035739c6/house-remembers-you/sounds/vo/",
+  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@b05ef952ded90839d04a847feb152e75035739c6/house-remembers-you/sounds/vo/"
+];
+function voKey(s) {
+  let h = 2166136261;
+  for (const b of new TextEncoder().encode(s)) h = Math.imul(h ^ b, 16777619) >>> 0;
+  return h.toString(16).padStart(8, "0");
+}
+
 // src/audio.js
 var rawBank = {};
-var fetchOne = async (f) => {
-  for (const b of SND_BASES) {
+var fetchOne = async (f, bases = SND_BASES) => {
+  for (const b of bases) {
     try {
       const r = await fetch(b + f);
       if (r.ok) return await r.arrayBuffer();
@@ -3533,11 +3546,13 @@ function prefetchSounds() {
     const f = `${k}_${i}.mp3`;
     if (!rawBank[f]) rawBank[f] = fetchOne(f);
   }
+  for (const h of VO) if (!rawBank["vo/" + h]) rawBank["vo/" + h] = fetchOne(h + ".mp3", VO_BASES);
 }
 var Sound = class {
   constructor() {
     this.ctx = null;
     this.bank = {};
+    this.vo = {};
     this.last = {};
     this.loaded = 0;
     this.total = 0;
@@ -3565,6 +3580,9 @@ var Sound = class {
         }
       }));
     }
+    for (const h of VO) rawBank["vo/" + h].then((ab) => ab ? decode(ab.slice(0)) : null).then((buf) => {
+      if (buf) this.vo[h] = buf;
+    });
     return Promise.all(jobs2).then(() => {
       for (const k in this.bank) this.bank[k] = this.bank[k].filter(Boolean);
       this.onBank();
@@ -4189,14 +4207,18 @@ var Sound = class {
     return notes.length * tempo;
   }
   // Muffled, wordless voice (formant-filtered buzz) to sit under subtitles
-  voice(text, { f0 = 200, pos = null, vol = 0.12, rate = 0.075, whisper = false } = {}) {
+  voice(text, { f0 = 200, pos = null, vol = 0.12, rate = 0.075, whisper = false, at = 0, ...o } = {}) {
     if (!this.ctx) return;
+    if (!o.synth) {
+      const d = this.speak(o.key || o.tpl || text, { f0, pos, vol, who: o.who });
+      if (d) return d;
+    }
     if (/\b(hee|ha|hi)( (hee|ha|hi))+/i.test(text) && this.has("giggle")) {
       const r = this.play("giggle", pos, { vol: vol * 4, rate: f0 > 300 ? 1.06 : 1, vary: 0.06 });
       return r ? r.dur : 1;
     }
     const syl = Math.max(2, Math.round(text.replace(/[^a-z]/gi, "").length / 2.6));
-    const t0 = this.now + 0.05;
+    const t0 = this.now + 0.05 + at;
     const dur = syl * rate * 2.2;
     const g = this.out(pos, 0.5);
     g.gain.value = 0;
@@ -4228,6 +4250,55 @@ var Sound = class {
     g.gain.setTargetAtTime(0, t, 0.05);
     src.start(t0);
     src.stop(t + 0.4);
+    return t - t0;
+  }
+  // A recorded line. Memories sound half remembered: muffled, roomy, with a slow wobble like old tape.
+  // Where the player's name falls, the recording drops out and only a smeared murmur of it is left.
+  speak(tpl, { f0 = 200, pos = null, vol = 0.12, who = "" } = {}) {
+    if (!this.ctx) return 0;
+    if (/^[.\s]+$/.test(tpl)) return 1.2;
+    const parts = tpl.split("{name}"), clips = parts.map((p, i) => this.vo[voKey(tpl + (parts.length > 1 ? "#" + i : ""))] || null);
+    if (!clips.some(Boolean) || parts.some((p, i) => /[a-z]/i.test(p) && !clips[i] && !(i > 0 && /^[.,\s]*$/.test(p)))) return 0;
+    const ctx = this.ctx, creepy = !/^(Mom|Dad|Below)$/.test(who) && /^(Phone|Ellis|\?\?\?|Hunter|)$/.test(who), phone = who === "Phone";
+    const g = this.out(pos, creepy ? 0.55 : 0.42);
+    g.gain.value = Math.min(1.3, vol * 6);
+    let head = g;
+    const f = (type, fr, q) => {
+      const n = this.filt(type, fr, q);
+      n.connect(head);
+      head = n;
+      return n;
+    };
+    if (phone) {
+      f("lowpass", 3400, 0.7);
+      f("highpass", 380, 0.7);
+      f("peaking", 1600, 1).gain.value = 6;
+    } else {
+      f("lowpass", creepy ? 6500 : 4600, 0.6);
+      f("highpass", 110, 0.7);
+    }
+    const lfo = ctx.createOscillator(), lg = ctx.createGain();
+    lfo.frequency.value = 0.45 + Math.random() * 0.3;
+    lg.gain.value = creepy ? 0 : 9;
+    lfo.connect(lg);
+    let t = this.now + 0.05;
+    const t0 = t;
+    parts.forEach((p, i) => {
+      if (i > 0 && this.name) {
+        const d = this.voice(this.name, { f0, pos, vol: vol * 0.55, whisper: true, at: t - this.now - 0.05, synth: true, rate: 0.07 }) || 0.4;
+        t += d + 0.06;
+      }
+      const b = clips[i];
+      if (!b) return;
+      const src = ctx.createBufferSource();
+      src.buffer = b;
+      lg.connect(src.detune);
+      src.connect(head);
+      src.start(t);
+      t += b.duration + 0.04;
+    });
+    lfo.start(t0);
+    lfo.stop(t + 0.1);
     return t - t0;
   }
   whisper(pos, vol = 0.25) {
@@ -4305,6 +4376,83 @@ var Sound = class {
     hf.connect(sg);
     s.start(t);
     s.stop(t + 1);
+  }
+  // the hunter's throat: a fast wet clicking that rattles down into a croak
+  croak(pos, vol = 0.4) {
+    if (!this.ctx) return;
+    const t = this.now, n = 10 + (Math.random() * 14 | 0);
+    for (let i = 0; i < n; i++) {
+      const at = t + i * (0.028 + i * 35e-4) + Math.random() * 0.01, s = this.noiseSrc(), f = this.filt("bandpass", 380 + Math.random() * 500 - i * 12, 7), g = this.out(pos, 0.35);
+      this.env(g, at, 2e-3, vol * (0.6 + Math.random() * 0.5) * (1 - i / n * 0.5), 0.035);
+      s.connect(f);
+      f.connect(g);
+      s.start(at, Math.random() * 2);
+      s.stop(at + 0.06);
+    }
+    const end = t + n * 0.05, o = this.ctx.createOscillator(), f2 = this.filt("lowpass", 700, 2), g2 = this.out(pos, 0.35);
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(70, end);
+    o.frequency.linearRampToValueAtTime(46, end + 0.5);
+    const am = this.ctx.createOscillator(), amg = this.ctx.createGain();
+    am.frequency.value = 23;
+    amg.gain.value = 0.5;
+    am.connect(amg);
+    const gg = this.ctx.createGain();
+    gg.gain.value = 0.5;
+    amg.connect(gg.gain);
+    this.env(g2, end, 0.06, vol * 0.5, 0.5);
+    o.connect(gg);
+    gg.connect(f2);
+    f2.connect(g2);
+    o.start(end);
+    am.start(end);
+    o.stop(end + 0.7);
+    am.stop(end + 0.7);
+  }
+  // its shriek: a torn, rising scream (several voices beating against each other through a harsh filter)
+  shriek(pos, vol = 0.8) {
+    if (!this.ctx) return;
+    const t = this.now, dur = 0.5 + vol * 0.6;
+    const sh = this.ctx.createWaveShaper(), cv2 = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = i / 128 - 1;
+      cv2[i] = Math.tanh(x * 6);
+    }
+    sh.curve = cv2;
+    const bp = this.filt("bandpass", 2200, 1.4), g = this.out(pos, 0.5);
+    sh.connect(bp);
+    bp.connect(g);
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.exponentialRampToValueAtTime(vol * 0.22, t + 0.04);
+    g.gain.setValueAtTime(vol * 0.22, t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+    [0, 13, -21, 34].forEach((dt) => {
+      const o = this.ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(700 + dt * 5, t);
+      o.frequency.exponentialRampToValueAtTime(1500 + dt * 9, t + dur * 0.3);
+      o.frequency.exponentialRampToValueAtTime(900, t + dur);
+      const vib = this.ctx.createOscillator(), vg = this.ctx.createGain();
+      vib.frequency.value = 9 + Math.random() * 5;
+      vg.gain.value = 60;
+      vib.connect(vg);
+      vg.connect(o.frequency);
+      const og = this.ctx.createGain();
+      og.gain.value = 0.3;
+      o.connect(og);
+      og.connect(sh);
+      o.start(t);
+      vib.start(t);
+      o.stop(t + dur + 0.05);
+      vib.stop(t + dur + 0.05);
+    });
+    const s = this.noiseSrc(), hf = this.filt("highpass", 1800), ng = this.ctx.createGain();
+    ng.gain.value = 0.4;
+    s.connect(hf);
+    hf.connect(ng);
+    ng.connect(sh);
+    s.start(t);
+    s.stop(t + dur);
   }
   // Rhythmic creak of a rocking chair
   // one-off real recordings used by the story
@@ -5011,16 +5159,67 @@ var skinMap = (() => {
   t.repeat.set(5, 5);
   return t;
 })();
+var deadMap = (() => {
+  const S = 512, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const x = c.getContext("2d");
+  x.fillStyle = "rgb(214,220,216)";
+  x.fillRect(0, 0, S, S);
+  const dot = (px, py, r, col) => {
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r);
+      gr.addColorStop(0, col);
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gr;
+      x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2);
+    }
+  };
+  for (let i = 0; i < 160; i++) dot(Math.random() * S, Math.random() * S, 25 + Math.random() * 70, Math.random() < 0.5 ? "rgba(120,130,150,0.16)" : Math.random() < 0.5 ? "rgba(150,160,120,0.12)" : "rgba(150,110,130,0.12)");
+  const vein = (px, py, a, w, n, al) => {
+    x.lineCap = "round";
+    for (let k = 0; k < n; k++) {
+      const nx = px + Math.cos(a) * 7, ny = py + Math.sin(a) * 7;
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+        x.strokeStyle = `rgba(52,60,${92 + Math.random() * 20},${al})`;
+        x.lineWidth = w;
+        x.beginPath();
+        x.moveTo(px + ox, py + oy);
+        x.lineTo(nx + ox, ny + oy);
+        x.stroke();
+      }
+      px = nx;
+      py = ny;
+      a += (Math.random() - 0.5) * 0.7;
+      w *= 0.985;
+      if (w > 0.6 && Math.random() < 0.08) vein(px, py, a + (Math.random() < 0.5 ? 0.8 : -0.8), w * 0.6, n - k, al * 0.85);
+    }
+  };
+  for (let i = 0; i < 26; i++) vein(Math.random() * S, Math.random() * S, Math.random() * 6.28, 1.6 + Math.random() * 1.6, 18 + Math.random() * 20, 0.22 + Math.random() * 0.16);
+  for (let i = 0; i < 1800; i++) dot(Math.random() * S, Math.random() * S, 1 + Math.random() * 2.4, `rgba(${70 + Math.random() * 40},${70 + Math.random() * 30},${60 + Math.random() * 30},${0.08 + Math.random() * 0.16})`);
+  const id = x.getImageData(0, 0, S, S), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 12;
+    d[i] += n;
+    d[i + 1] += n;
+    d[i + 2] += n;
+  }
+  x.putImageData(id, 0, 0);
+  const t = new THREE7.CanvasTexture(c);
+  t.colorSpace = THREE7.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE7.RepeatWrapping;
+  t.repeat.set(4, 4);
+  return t;
+})();
 var SKIN = {
   warm: { tone: [1, 0.95, 0.9], sheen: 16751226 },
   cold: { tone: [0.66, 0.7, 0.78], sheen: 9412792 },
-  other: { tone: [0.62, 0.62, 0.62], sheen: 10129552 }
+  other: { tone: [0.6, 0.64, 0.66], sheen: 9083552 }
 };
-function skinMat(kind) {
+function skinMat(kind, g) {
   const s = SKIN[kind];
   const m = new THREE7.MeshPhysicalMaterial({
     color: new THREE7.Color(...s.tone),
-    map: skinMap,
+    map: kind === "other" ? deadMap : skinMap,
     vertexColors: true,
     roughness: 0.5,
     normalMap: pore,
@@ -5031,7 +5230,14 @@ function skinMat(kind) {
     clearcoat: 0.06,
     clearcoatRoughness: 0.5
   });
-  skinShader(m, kind);
+  if (kind === "other") {
+    m.roughness = 0.34;
+    m.clearcoat = 0.45;
+    m.clearcoatRoughness = 0.25;
+    m.sheen = 0.15;
+    m.normalScale.set(0.2, 0.2);
+  }
+  skinShader(m, kind, g);
   return m;
 }
 var KNEE = `{ float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)); if (L > 0.55) outgoingLight *= (0.55 + 0.4 * (1.0 - exp(-(L - 0.55) / 0.4))) / L; }`;
@@ -5040,7 +5246,12 @@ function lidVS(sh, ud) {
   sh.uniforms.jaw = ud.jaw;
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 lidD; attribute vec3 jawD; uniform float blink; uniform float jaw;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += lidD * blink + jawD * jaw;");
 }
-function skinShader(m, kind) {
+function skinShader(m, kind, g) {
+  const dead = kind === "other" && g;
+  if (dead) {
+    const ed = g.eyes[0].distanceTo(g.eyes[1]);
+    m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed } };
+  }
   m.userData.rim = { value: new THREE7.Color(kind === "warm" ? 16756848 : kind === "cold" ? 3162202 : 0) };
   m.userData.rimAmt = { value: kind === "warm" ? 0.55 : kind === "cold" ? 0.35 : 0 };
   m.userData.blink = { value: 0 };
@@ -5049,15 +5260,32 @@ function skinShader(m, kind) {
     sh.uniforms.rimCol = m.userData.rim;
     sh.uniforms.rimAmt = m.userData.rimAmt;
     lidVS(sh, m.userData);
+    if (dead) {
+      Object.assign(sh.uniforms, m.userData.face);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed;").replace("#include <color_fragment>", `#include <color_fragment>
+          { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(0.92, 0.98, 1.02), 0.65);
+            vec3 q = vRest; float s = 0.0;
+            for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; vec3 d = (q - e) / (ed * vec3(0.5, 0.38, 0.5)); d.y += 0.12; s = max(s, 1.0 - smoothstep(0.35, 1.0, length(d))); }
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.24, 0.3), s);
+            vec3 dm = (q - mo - vec3(0.0, -ed * 0.04, ed * 0.12)) / (ed * vec3(0.45, 0.16, 0.4)); float lp = 1.0 - smoothstep(0.4, 1.0, length(dm));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.17, 0.22), lp * 0.8);
+            // the mouth is split back toward the ears: a raw dark seam from each corner
+            for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = vec2(mo.x + sg * ed * 0.3, mo.y - ed * 0.02), b = vec2(mo.x + sg * ed * 1.05, mo.y + ed * 0.3); vec2 ab = b - a; float t = clamp(dot(q.xy - a, ab) / dot(ab, ab), 0.0, 1.0);
+              float dd = length(q.xy - (a + ab * t)) / ed, w = 0.05 * (1.0 - t * 0.7); if (q.z > mo.z - ed * 0.9) { float k = 1.0 - smoothstep(w * 0.4, w, dd); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.02, 0.025), k);
+                diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(w, w * 3.0, dd)) * 0.35; } } }`);
+    }
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float oil; varying float vOil;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOil = oil;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vOil;").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - vOil * 0.42;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rimCol; uniform float rimAmt;").replace("#include <opaque_fragment>", `
         float nv = saturate(dot(normal, normalize(vViewPosition)));
-        outgoingLight += totalDiffuse * vec3(0.35, 0.06, 0.02) * (1.0 - nv * 0.6) + diffuseColor.rgb * vec3(0.012, 0.004, 0.002);
+        outgoingLight += totalDiffuse * SSS * (1.0 - nv * 0.6) + diffuseColor.rgb * vec3(0.012, 0.004, 0.002);
         outgoingLight += rimCol * pow(1.0 - nv, 2.5) * rimAmt * smoothstep(0.18, 0.5, vColor.r); // no glow inside creases and the mouth
         HRY_KNEE
-        #include <opaque_fragment>`.replace("HRY_KNEE", KNEE));
+        #include <opaque_fragment>`.replace("HRY_KNEE", KNEE).replace("SSS", dead ? "vec3(0.05, 0.06, 0.08)" : "vec3(0.35, 0.06, 0.02)"));
   };
+  if (dead) m.customProgramCacheKey = () => "hry-dead";
+  else m.customProgramCacheKey = () => "hry-skin";
 }
 var ENV = null;
 function eyeEnv() {
@@ -5094,14 +5322,35 @@ function eyeTex(kind, irisRGB) {
   const x = c.getContext("2d");
   const cx = 256, cy = 128;
   if (kind === "other") {
-    x.fillStyle = "#141210";
+    x.fillStyle = "#070606";
     x.fillRect(0, 0, W, H);
-    x.fillStyle = "#000";
+    for (let i = 0; i < 40; i++) {
+      let px = cx + (Math.random() - 0.5) * 300, py = cy + (Math.random() - 0.5) * 160, a = Math.random() * 6.28;
+      x.strokeStyle = `rgba(90,10,12,${0.3 + Math.random() * 0.4})`;
+      x.lineWidth = 0.6 + Math.random();
+      x.beginPath();
+      x.moveTo(px, py);
+      for (let k = 0; k < 6; k++) {
+        a += Math.random() - 0.5;
+        px += Math.cos(a) * 8;
+        py += Math.sin(a) * 5;
+        x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+    const ig2 = x.createRadialGradient(cx, cy, 5, cx, cy, 17);
+    ig2.addColorStop(0, "#000");
+    ig2.addColorStop(0.35, "#000");
+    ig2.addColorStop(0.5, "#c8cfb8");
+    ig2.addColorStop(0.8, "#8d9582");
+    ig2.addColorStop(1, "rgba(20,20,18,0)");
+    x.fillStyle = ig2;
     x.beginPath();
-    x.arc(cx, cy, 46, 0, 6.283);
+    x.arc(cx, cy, 17, 0, 6.283);
     x.fill();
     const t2 = new THREE7.CanvasTexture(c);
     t2.colorSpace = THREE7.SRGBColorSpace;
+    t2.anisotropy = 4;
     return t2;
   }
   const sg = x.createRadialGradient(cx, cy, 30, cx, cy, 200);
@@ -5174,6 +5423,25 @@ function eyeTex(kind, irisRGB) {
   return t;
 }
 var CLOTH = {};
+var SHINE = null;
+function shineTex() {
+  if (SHINE) return SHINE;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 128;
+  const x = c.getContext("2d");
+  x.fillStyle = "#000";
+  x.fillRect(0, 0, 256, 128);
+  const g = x.createRadialGradient(128, 64, 0, 128, 64, 18);
+  g.addColorStop(0, "#fff");
+  g.addColorStop(0.45, "#cfe8a0");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g;
+  x.fillRect(100, 40, 56, 48);
+  SHINE = new THREE7.CanvasTexture(c);
+  SHINE.colorSpace = THREE7.SRGBColorSpace;
+  return SHINE;
+}
 function cloth(name, rgb, seed, scan) {
   if (CLOTH[name]) return CLOTH[name];
   const m = fabric(seed, rgb);
@@ -5190,6 +5458,40 @@ function cloth(name, rgb, seed, scan) {
   };
   m.customProgramCacheKey = () => "hry-cloth";
   return CLOTH[name] = m;
+}
+var SHROUD = null;
+function shroud() {
+  if (SHROUD) return SHROUD;
+  const m = fabric(433, [150, 144, 124]);
+  m.side = THREE7.DoubleSide;
+  m.vertexColors = true;
+  photo(m, "rough_linen", { uv: 0.6, color: false, normal: 1.6 });
+  m.roughness = 0.55;
+  m.userData.hem = { value: 0 };
+  m.userData.top = { value: 1.2 };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.hem = m.userData.hem;
+    sh.uniforms.top = m.userData.top;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vRest; uniform float hem; uniform float top;
+      float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
+      float fb(vec2 p) { return vn(p) * 0.55 + vn(p * 2.3) * 0.3 + vn(p * 5.1) * 0.15; }`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+        float ang = atan(vRest.x, vRest.z);
+        float tear = hem + (pow(fb(vec2(ang * 3.0, 1.7)), 2.0) * 0.16 + vn(vec2(ang * 22.0, 4.0)) * 0.025) * top / 1.2;
+        if (vRest.y < tear) discard;`).replace("#include <color_fragment>", `#include <color_fragment>
+        float hy = (vRest.y - hem) / max(0.01, top - hem);
+        float wetUp = 1.0 - smoothstep(0.0, 0.42 + (fb(vec2(ang * 2.0, 9.0)) - 0.5) * 0.25, hy);    // the tide line of the water it came out of
+        float mud = smoothstep(0.4, 0.72, fb(vRest.xy * 9.0 + vRest.zy * 7.0)) * (0.6 + wetUp);
+        float blot = smoothstep(0.62, 0.8, fb(vRest.xz * 14.0 + vRest.y * 5.0));
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.4, 0.34), wetUp);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.08), clamp(mud * 0.7, 0.0, 0.8));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.06, 0.05), blot * 0.55);
+        float wetK = clamp(wetUp + mud * 0.3, 0.0, 1.0);`).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK);").replace("#include <opaque_fragment>", KNEE + "\n#include <opaque_fragment>");
+  };
+  m.customProgramCacheKey = () => "hry-shroud";
+  return SHROUD = m;
 }
 var PATTERN = {
   shirt: { tile: 0.09, draw: (x, S) => {
@@ -5372,8 +5674,8 @@ var hairCap = (() => {
   return t;
 })();
 var HAIR = {};
-function hairMat(rgb, card) {
-  const k = rgb.join() + card;
+function hairMat(rgb, card, wet = false) {
+  const k = rgb.join() + card + wet;
   if (HAIR[k]) return HAIR[k];
   const col = new THREE7.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255).convertSRGBToLinear().multiplyScalar(1.6);
   const m = new THREE7.MeshPhysicalMaterial({
@@ -5388,6 +5690,13 @@ function hairMat(rgb, card) {
     specularIntensity: 0.4,
     side: THREE7.DoubleSide
   });
+  if (wet) {
+    m.roughness = card ? 0.32 : 0.75;
+    m.specularIntensity = card ? 0.55 : 0.25;
+    m.sheen = 0.25;
+    m.sheenRoughness = 0.3;
+    m.color.multiplyScalar(0.7);
+  }
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", KNEE + "\n#include <opaque_fragment>");
   };
@@ -5436,10 +5745,10 @@ function hairStrands(g, style, headJ) {
     const rd = root.clone().sub(ctr).normalize();
     const a = Math.atan2(rd.x, rd.z), side0 = Math.sign(root.x - em.x) || (Math.random() < 0.5 ? -1 : 1);
     const frontR = rd.z > 0.15;
-    const framing = !shortS && style !== "wet" && frontR;
+    const framing = !shortS && frontR;
     const L = style === "long" ? R * (framing ? 2.2 + Math.random() * 1.2 : 2.6 + Math.random() * 1.4) : style === "wet" ? R * (frontR ? 2.4 + Math.random() : 3 + Math.random() * 1.4) : style === "bob" ? R * (1.25 + Math.random() * 0.35) : style === "short" ? R * (0.45 + Math.random() * 0.25) : R * 0.25;
     const seg = shortS ? 4 : 11, w = R * (style === "baby" ? 0.1 : style === "short" ? 0.2 : 0.28) * (0.7 + Math.random() * 0.6);
-    const fall = shortS ? new THREE7.Vector3(Math.sin(a) * 0.4, -0.45, -0.8).normalize() : style === "wet" && frontR ? new THREE7.Vector3(0, -1, 0.15).normalize() : framing ? new THREE7.Vector3(side0 * 0.22, -1, 0.04).normalize() : new THREE7.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
+    const fall = shortS ? new THREE7.Vector3(Math.sin(a) * 0.4, -0.45, -0.8).normalize() : framing ? new THREE7.Vector3(side0 * 0.22, -1, 0.04).normalize() : new THREE7.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
     let d = framing ? new THREE7.Vector3(side0, 0.05, 0.12).normalize() : shortS ? fall.clone() : rd.clone();
     const gap = shortS ? 25e-4 : 4e-3 + Math.random() * 6e-3;
     const pts = [];
@@ -5452,7 +5761,7 @@ function hairStrands(g, style, headJ) {
         if (dist < lo) p.copy(ctr).addScaledVector(q, lo);
         else if (shortS && dist > lo + 4e-3) p.copy(ctr).addScaledVector(q, lo + 4e-3);
       }
-      if (!(style === "wet" && frontR) && p.y < em.y + ed * 0.75 && p.z > em.z - ed * 1) {
+      if (p.y < em.y + ed * 0.75 && p.z > em.z - ed * 1) {
         const dx = p.x - em.x, lim = ed * 1.2;
         if (Math.abs(dx) < lim) p.x = em.x + Math.sign(dx || side0) * lim;
       }
@@ -5624,7 +5933,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
   root.updateMatrixWorld(true);
   const skeleton = new THREE7.Skeleton(bones);
   const mats = [];
-  const skin = skinMat(kind);
+  const skin = skinMat(kind, g);
   mats.push(skin);
   const add = (geo, mat, shadow = true) => {
     const m = new THREE7.SkinnedMesh(geo, mat);
@@ -5637,19 +5946,24 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     return m;
   };
   let wear = L.cloth.slice();
-  if (kind === "other") wear = ["nightgown"];
-  const coverRe = wear.includes("nightgown") ? COVER.gown : wear.includes("dress") ? COVER.dress : wear.includes("shirt") ? COVER.shirt : COVER.pyjamas;
+  if (kind === "other") wear = ["shroud"];
+  const coverRe = wear.includes("nightgown") || wear.includes("shroud") ? COVER.gown : wear.includes("dress") ? COVER.dress : wear.includes("shirt") ? COVER.shirt : COVER.pyjamas;
   add(partGeo(g, "body", { cover: coverRe, key: coverRe.source }), skin);
   for (const c of wear) {
-    const m = CLOTH[c] || cloth(c, [180, 170, 150], 409, "rough_linen");
+    const m = c === "shroud" ? shroud() : CLOTH[c] || cloth(c, [180, 170, 150], 409, "rough_linen");
     if (m.userData.tile && !m.userData.sized) {
       m.userData.sized = true;
       const r = uvMetres(g) / m.userData.tile;
       m.map.repeat.set(r, r);
     }
-    if (c === "dress" || c === "nightgown") {
-      add(partGeo(g, "tights", { drop: c === "nightgown" ? /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/ : /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/, push: 4e-3, key: c }), m);
-      add(partGeo(g, "skirt", { push: 6e-3, key: c }), m);
+    if (c === "dress" || c === "nightgown" || c === "shroud") {
+      add(partGeo(g, "tights", { drop: /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/, push: c === "shroud" ? 0.011 : 4e-3, key: c }), m);
+      const sk = add(partGeo(g, "skirt", { push: 6e-3, key: c }), m);
+      if (c === "shroud") {
+        sk.geometry.computeBoundingBox();
+        m.userData.hem.value = sk.geometry.boundingBox.min.y;
+        m.userData.top.value = g.height;
+      }
     } else if (c === "shirt") add(partGeo(g, "tights", { drop: /Hand|UpLeg|Leg$|Foot|Toe|Neck|Head/, push: 6e-3, key: "shirt" }), m);
     else if (c === "trousers") add(partGeo(g, "tights", { drop: /Spine1|Spine2|Arm|Shoulder|Neck|Head|Hand|Foot|Toe/, push: 9e-3, key: "trousers" }), m);
     else add(partGeo(g, "tights", { drop: /Hand|Foot|Toe|Neck|Head/, push: 6e-3, key: "pj" }), m);
@@ -5664,14 +5978,14 @@ function makePerson(charName, kind, { h, outfit } = {}) {
   teethM.onBeforeCompile = (sh) => lidVS(sh, skin.userData);
   teethM.customProgramCacheKey = () => "hry-teeth";
   add(partGeo(g, "teeth"), teethM, false);
-  const hRGB = kind === "other" ? [14, 11, 9] : L.hairRGB;
+  const hRGB = kind === "other" ? [10, 9, 8] : L.hairRGB;
   const style = kind === "other" ? "wet" : L.hair;
-  add(scalpGeo(g, style), hairMat(hRGB, false));
+  add(scalpGeo(g, style), hairMat(hRGB, false, style === "wet"));
   const head = bones[D.bi.Head], headJ = g.J[D.bi.Head];
   const cardKey = charName + style;
   if (!geoCache["strands/" + cardKey]) geoCache["strands/" + cardKey] = hairStrands(g, style, headJ) || 0;
   if (geoCache["strands/" + cardKey]) {
-    const hm = hairMat(hRGB, true);
+    const hm = hairMat(hRGB, true, style === "wet");
     const sm = new THREE7.Mesh(geoCache["strands/" + cardKey], hm);
     sm.castShadow = true;
     head.add(sm);
@@ -5689,6 +6003,11 @@ function makePerson(charName, kind, { h, outfit } = {}) {
   }
   const eyeM = new THREE7.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, envMap: eyeEnv(), envMapIntensity: 0.5 });
   mats.push(eyeM);
+  if (kind === "other") {
+    eyeM.emissive.set(15269840);
+    eyeM.emissiveMap = shineTex();
+    eyeM.emissiveIntensity = 0;
+  }
   const eyes = [];
   {
     const ed = g.eyes[0].distanceTo(g.eyes[1]);
@@ -5710,6 +6029,43 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     eyes.push(s);
   }
   if (kind === "other") skin.color.multiplyScalar(0.92);
+  let fangs = null;
+  if (kind === "other") {
+    const ed = g.eyes[0].distanceTo(g.eyes[1]), mo = g.mouth.clone().sub(headJ), jd = new THREE7.Vector3();
+    let jn = 0;
+    for (let i = 0; i < g.pos.length / 3; i++) {
+      const jx = g.jaw[i * 3], jy = g.jaw[i * 3 + 1], jz = g.jaw[i * 3 + 2];
+      if (jx * jx + jy * jy + jz * jz < 1e-10) continue;
+      const dx = g.pos[i * 3] - g.mouth.x, dy = g.pos[i * 3 + 1] - g.mouth.y, dz = g.pos[i * 3 + 2] - g.mouth.z;
+      if (dy < 0 && dx * dx + dy * dy + dz * dz < (ed * 0.45) ** 2) {
+        jd.x += jx;
+        jd.y += jy;
+        jd.z += jz;
+        jn++;
+      }
+    }
+    if (jn) jd.multiplyScalar(1 / jn);
+    const fm = new THREE7.MeshPhysicalMaterial({ color: 13615770, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1 });
+    mats.push(fm);
+    const row = (up) => {
+      const grp = new THREE7.Group();
+      const n = 13;
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1) * 2 - 1, len = ed * (0.13 + Math.random() * 0.09) * (1 - Math.abs(t) * 0.35);
+        const cg = new THREE7.ConeGeometry(ed * 0.022, len, 5);
+        cg.translate(0, -len / 2, 0);
+        if (!up) cg.rotateX(Math.PI);
+        const m = new THREE7.Mesh(cg, fm);
+        m.position.set(t * ed * 0.42, up ? ed * 0.03 : -ed * 0.03, -(t * t) * ed * 0.3 - ed * 0.02);
+        m.rotation.set((Math.random() - 0.5) * 0.3 + (up ? 0.15 : -0.15), 0, (Math.random() - 0.5) * 0.35);
+        grp.add(m);
+      }
+      grp.position.copy(mo);
+      head.add(grp);
+      return grp;
+    };
+    fangs = { up: row(true), lo: row(false), base: mo.clone(), jd };
+  }
   const scale = (h || g.height) / g.height;
   root.scale.setScalar(scale);
   const J = {
@@ -5727,7 +6083,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     hpR: bones[D.bi.LeftUpLeg],
     knR: bones[D.bi.LeftLeg]
   };
-  return { root, J, mats, skin, eyes, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+  return { root, J, mats, skin, eyes, eyeM, fangs, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
 }
 
 // src/story.js
@@ -5769,6 +6125,12 @@ function makeRealFigure({ h = 1.72, kind = "warm", child = false } = {}) {
     opacity: 0,
     targetOpacity: 1,
     real: true,
+    P: P2,
+    body,
+    setJaw(v) {
+      P2.skin.userData.jaw.value = v;
+      if (P2.fangs) P2.fangs.lo.position.copy(P2.fangs.base).addScaledVector(P2.fangs.jd, v);
+    },
     showFace() {
     },
     pose(p, instant = false) {
@@ -5859,15 +6221,15 @@ function makeRealFigure({ h = 1.72, kind = "warm", child = false } = {}) {
     lv.sacT -= dt;
     if (lv.sacT <= 0) {
       lv.sacT = 0.4 + Math.random() * 2.2;
-      lv.eyeTo = Math.random() < 0.45 ? [0, 0] : [(Math.random() - 0.5) * 0.18, (Math.random() - 0.5) * 0.5];
+      lv.eyeTo = Math.random() < 0.45 || kind === "other" ? [0, 0] : [(Math.random() - 0.5) * 0.18, (Math.random() - 0.5) * 0.5];
     }
     const ek = 1 - Math.exp(-dt * 30);
     lv.eye[0] += (lv.eyeTo[0] - lv.eye[0]) * ek;
     lv.eye[1] += (lv.eyeTo[1] - lv.eye[1]) * ek;
     for (const e of P2.eyes) e.rotation.set(lv.eye[0] + bk * 0.15, lv.eye[1], 0);
-    const jt = fig.talking ? Math.max(0, Math.abs(Math.sin(t * 8.5 + Math.sin(t * 2.3) * 2)) * (0.55 + 0.45 * Math.sin(t * 3.7 + seed)) - 0.08) : 0;
+    const jt = fig.jawOpen != null ? fig.jawOpen : fig.talking ? Math.max(0, Math.abs(Math.sin(t * 8.5 + Math.sin(t * 2.3) * 2)) * (0.55 + 0.45 * Math.sin(t * 3.7 + seed)) - 0.08) : 0;
     lv.jaw = (lv.jaw || 0) + (jt - (lv.jaw || 0)) * (1 - Math.exp(-dt * 18));
-    P2.skin.userData.jaw.value = lv.jaw;
+    fig.setJaw(lv.jaw);
     blob.visible = standing();
     blob.material.opacity = 0.7 * Math.min(1, fig.opacity);
     if (kind === "other") return;
@@ -6163,7 +6525,34 @@ var Hunter = class {
     this.fig.root.traverse((o) => {
       if (o.isMesh) o.frustumCulled = false;
     });
+    const bone = (n) => this.fig.root.getObjectByName(n);
+    const net = {};
+    for (const sd of ["Left", "Right"]) {
+      net[sd + "Arm"] = [0.8, 1.3, 0.8];
+      net[sd + "ForeArm"] = [0.78, 1.55, 0.78];
+      net[sd + "Hand"] = [0.85, 1.5, 0.85];
+      for (const f of ["Thumb", "Index", "Middle", "Ring", "Pinky"]) for (let k = 1; k <= 3; k++) net[`${sd}Hand${f}${k}`] = [0.8, k === 3 ? 1.9 : 1.5, 0.8];
+      net[sd + "UpLeg"] = [0.82, 1.15, 0.82];
+      net[sd + "Leg"] = [0.78, 1.25, 0.78];
+      net[sd + "Foot"] = [0.9, 1, 1.1];
+    }
+    net.Spine = [0.86, 1.08, 0.8];
+    net.Spine1 = [0.84, 1.12, 0.78];
+    net.Spine2 = [0.86, 1.12, 0.8];
+    net.Neck = [0.8, 1.6, 0.8];
+    net.Head = [0.95, 1.06, 1];
+    this.fig.root.traverse((b) => {
+      if (!b.isBone) return;
+      const want = net[b.name] || null;
+      const par = b.parent && b.parent.isBone ? b.parent.userData.net || [1, 1, 1] : [1, 1, 1];
+      const w = want || par;
+      b.userData.net = w;
+      b.scale.set(w[0] / par[0], w[1] / par[1], w[2] / par[2]);
+    });
+    this.ground = ["LeftHand", "RightHand", "LeftLeg", "RightLeg", "LeftToeBase", "RightToeBase", "LeftFoot", "RightFoot"].map(bone).filter(Boolean);
+    this.crawl = 0;
     game2.scene.add(this.fig.root);
+    this.makeTraces(game2.scene);
     this.pos = V(0, 0, 0);
     this.dir = 0;
     this.speed = 0;
@@ -6259,13 +6648,13 @@ var Hunter = class {
     g.say(`<i>A child's voice, somewhere in the house:</i> "...${nums.slice(0, 3).join("... ")}..."`, 4);
     for (let i = 0; i < nums.length; i++) {
       if (!this.active) return;
-      this.s.voice(nums[i], { f0: 300, whisper: i % 3 === 2, pos: p, vol: 0.14 });
+      this.s.voice(nums[i], { key: "H:" + nums[i], f0: 300, whisper: i % 3 === 2, pos: p, vol: 0.14 });
       await g.wait(1);
     }
     if (!this.active) return;
     g.say('"...twenty-eight... twenty-nine... thirty."', 3);
     await g.wait(1.6);
-    this.s.voice("ready or not", { f0: 320, pos: p, vol: 0.2 });
+    this.s.voice("ready or not", { key: "H:ready or not", f0: 320, pos: p, vol: 0.2 });
     g.say('"Ready or not."', 2.5);
     await g.wait(1.2);
     if (!this.active) return;
@@ -6334,8 +6723,10 @@ var Hunter = class {
     if (sees) {
       if (this.state !== "chase") {
         this.s.sting(0.25);
+        this.s.shriek(this.pos.clone().setY(1.2), 0.35);
+        this.clickT = 1.5;
         g.flicker = 0.3;
-        this.s.voice("found you", { f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 });
+        this.s.voice("found you", { key: "H:found you", f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 });
       }
       this.state = "chase";
       this.lastSeen = this.t;
@@ -6435,34 +6826,194 @@ var Hunter = class {
     }
   }
   animate(dt) {
-    const f = this.fig, r = f.root, J = f.J;
+    const f = this.fig, r = f.root, J = f.J, chase = this.state === "chase", g = this.g;
     r.position.set(this.pos.x, 0, this.pos.z);
     r.rotation.y = this.dir;
-    const k = this.speed / 2.05;
-    this.walkT += dt * (2.5 + this.speed * 4.2);
-    const sw = Math.sin(this.walkT) * (0.25 + k * 0.4) * (this.speed > 0 ? 1 : 0);
-    J.hpL.rotation.x = sw;
-    J.hpR.rotation.x = -sw;
-    J.knL.rotation.x = Math.max(0, -sw) * 0.9;
-    J.knR.rotation.x = Math.max(0, sw) * 0.9;
-    J.shL.rotation.set(this.state === "chase" ? -0.15 : -sw * 0.25, 0, 0.06);
-    J.shR.rotation.set(this.state === "chase" ? -0.15 : sw * 0.25, 0, -0.06);
-    J.torso.rotation.x = 0.12 + k * 0.25;
-    J.head.rotation.x = -0.1 + Math.sin(this.t * 0.7) * 0.05;
+    f.jawOpen = chase ? 1 + Math.sin(this.t * 1.3) * 0.25 : 0.3 + Math.sin(this.t * 0.4) * 0.1;
+    const vis = r.visible;
+    f.update(dt, this.t);
+    r.visible = vis;
+    if (f.P && f.P.eyeM) {
+      const dx = g.pos.x - this.pos.x, dz = g.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1, facing = (dx * Math.sin(this.dir) + dz * Math.cos(this.dir)) / d;
+      f.P.eyeM.emissiveIntensity = g.flashOn && d < 14 ? Math.max(0, facing) ** 3 * 2.2 : 0.08;
+    }
+    this.walkT += dt * (2.5 + this.speed * (chase ? 5.5 : 4.2));
+    this.traces(dt);
+    this.sounds(dt);
+    this.crawl += ((chase && this.speed > 0 ? 1 : 0) - this.crawl) * Math.min(1, dt * 5);
+    this.holdT = (this.holdT ?? 0) - dt;
+    if (this.holdT <= 0 && Math.random() < dt * (chase ? 2.2 : this.dist < 6 ? 0.8 : 0.2)) this.holdT = 0.07 + Math.random() * 0.16;
+    if (this.holdT > 0 && this.posed) {
+      for (const j in this.posed) J[j].rotation.copy(this.posed[j]);
+      this.groundIt();
+      return this.steps(dt);
+    }
+    const c = this.crawl, k = this.speed / 2.05, mv = this.speed > 0 ? 1 : 0, ph = this.walkT;
+    const sw = Math.sin(ph) * (0.25 + k * 0.3) * mv;
+    const up = {
+      hips: [0, sw * 0.1, 0.06 + Math.sin(ph) * 0.05 * mv],
+      torso: [0.14, 0, -0.06],
+      hpL: [sw, 0, 0],
+      hpR: [-sw * 0.45, 0, 0.04],
+      knL: [Math.max(0, -sw) * 1.1, 0, 0],
+      knR: [Math.max(0, sw) * 0.25, 0, 0],
+      shL: [-sw * 0.2, 0, 0.05],
+      shR: [sw * 0.15, 0, -0.05],
+      elL: [-0.05, 0, 0],
+      elR: [-0.05, 0, 0],
+      neck: [0.25, 0, 0.15],
+      head: [0.05, 0, 0.62]
+    };
+    const A = 1.3, cs = Math.sin(ph) * 0.42 * mv, cc = Math.cos(ph) * mv;
+    const dn = {
+      hips: [A, 0, Math.sin(ph) * 0.07],
+      torso: [0.1, Math.sin(ph) * 0.1, 0],
+      hpL: [-A - 0.6 + cs, 0, 0.55],
+      hpR: [-A - 0.6 - cs, 0, -0.55],
+      knL: [1.2 + Math.max(0, cc) * 0.5, 0, 0],
+      knR: [1.2 + Math.max(0, -cc) * 0.5, 0, 0],
+      shL: [-A - 0.25 - cs * 1.1, 0, 0.75],
+      shR: [-A - 0.25 + cs * 1.1, 0, -0.75],
+      elL: [-0.9 - Math.max(0, -cc) * 0.5, 0, 0],
+      elR: [-0.9 - Math.max(0, cc) * 0.5, 0, 0],
+      neck: [-0.95, 0, 0.1],
+      head: [-1, 0, 0.3]
+    };
+    for (const j in up) {
+      const u = up[j], d = dn[j];
+      J[j].rotation.set(u[0] + (d[0] - u[0]) * c, u[1] + (d[1] - u[1]) * c, u[2] + (d[2] - u[2]) * c);
+    }
     this.twitch = (this.twitch ?? 0) - dt;
     if (this.twitch <= 0) {
-      this.twitch = 2 + Math.random() * 4;
-      this.tw = (Math.random() - 0.5) * 1.2;
+      this.twitch = 1.2 + Math.random() * 3;
+      this.tw = 0.2;
+      this.twTo = Math.random() < 0.5 ? -0.6 : Math.random() < 0.5 ? 0 : 1.2;
+      this.twY = (Math.random() - 0.5) * 1.4;
     }
-    J.head.rotation.z += ((this.twitch > this.twitch - 0.15 && Math.random() < 0.02 ? this.tw : 0.35) - J.head.rotation.z) * Math.min(1, dt * 8);
-    f.root.children[0].position.y = Math.abs(Math.sin(this.walkT)) * 0.03 * (this.speed > 0 ? 1 : 0);
-    if (this.speed > 0) {
-      this.stepT -= dt;
-      if (this.stepT <= 0) {
-        this.stepT = Math.PI / (2.5 + this.speed * 4.2);
-        this.s.footstep(this.h.surfaceAt(this.pos.x, this.pos.z) === "tile" ? "tile" : "rug", this.pos.clone().setY(0.1), this.state === "chase" ? 0.6 : 0.35);
+    this.tw = Math.max(0, (this.tw ?? 0) - dt);
+    if (this.tw > 0) {
+      J.head.rotation.z = this.twTo;
+      J.head.rotation.y = this.twY;
+    }
+    this.posed = this.posed || {};
+    for (const j in J) (this.posed[j] = this.posed[j] || new THREE9.Euler()).copy(J[j].rotation);
+    this.groundIt();
+    this.steps(dt);
+  }
+  // whatever pose it is in, its lowest hand, knee or foot rests on the floor
+  groundIt() {
+    const body = this.fig.body;
+    if (!body || !this.ground.length) return;
+    body.position.y = 0;
+    this.fig.root.updateMatrixWorld(true);
+    let lo = 1e9;
+    const v = new THREE9.Vector3();
+    for (const b of this.ground) {
+      b.getWorldPosition(v);
+      lo = Math.min(lo, v.y);
+    }
+    body.position.y = -(lo - this.fig.root.position.y) + 0.025 + (this.crawl > 0.5 ? 0.03 : 0);
+  }
+  // a wet clicking in its throat when it is close, and a hiss when it sees you
+  sounds(dt) {
+    this.clickT = (this.clickT ?? 3) - dt;
+    if (this.clickT <= 0 && this.dist < 11) {
+      this.clickT = this.state === "chase" ? 1.2 + Math.random() * 1.5 : 3 + Math.random() * 5;
+      this.s.croak(this.pos.clone().setY(this.crawl > 0.5 ? 0.6 : 1.3), this.state === "chase" ? 0.5 : 0.3);
+    }
+  }
+  steps(dt) {
+    if (this.speed <= 0) return;
+    this.stepT -= dt;
+    if (this.stepT <= 0) {
+      this.stepT = Math.PI / (2.5 + this.speed * 4.2);
+      this.foot = -(this.foot || 1);
+      const surf = this.h.surfaceAt(this.pos.x, this.pos.z);
+      this.s.footstep(surf === "tile" ? "tile" : "rug", this.pos.clone().setY(0.1), this.state === "chase" ? 0.6 : 0.35);
+      if (surf !== "grass") this.footprint(this.foot);
+    }
+  }
+  // ---------------------------------------------------------------- what it leaves behind
+  // wet footprints that slowly dry, and water dripping off its hem and hair
+  makeTraces(scene) {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 128;
+    const x = c.getContext("2d");
+    const blob = (px, py, rx, ry, a) => {
+      const gr = x.createRadialGradient(px, py, 0, px, py, Math.max(rx, ry));
+      gr.addColorStop(0, `rgba(255,255,255,${a})`);
+      gr.addColorStop(0.7, `rgba(255,255,255,${a * 0.7})`);
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      x.save();
+      x.translate(px, py);
+      x.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
+      x.translate(-px, -py);
+      x.fillStyle = gr;
+      x.beginPath();
+      x.arc(px, py, Math.max(rx, ry), 0, 6.283);
+      x.fill();
+      x.restore();
+    };
+    blob(30, 98, 13, 20, 0.9);
+    blob(34, 62, 15, 22, 0.75);
+    blob(24, 76, 8, 12, 0.5);
+    [[24, 30, 6], [33, 27, 4.5], [40, 29, 4], [46, 33, 3.5], [51, 38, 3]].forEach(([tx, ty, r]) => blob(tx, ty, r, r * 1.2, 0.9));
+    const tex2 = new THREE9.CanvasTexture(c);
+    const geo = new THREE9.PlaneGeometry(0.11, 0.22);
+    geo.rotateX(-Math.PI / 2);
+    this.prints = [];
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE9.Mesh(geo, new THREE9.MeshStandardMaterial({ color: 789e3, alphaMap: tex2, transparent: true, opacity: 0, roughness: 0.12, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+      m.visible = false;
+      m.renderOrder = -1;
+      m.userData.age = 99;
+      scene.add(m);
+      this.prints.push(m);
+    }
+    this.printI = 0;
+    const N = 18, pos = new Float32Array(N * 3);
+    this.dripV = new Float32Array(N);
+    this.dripG = new THREE9.BufferGeometry();
+    this.dripG.setAttribute("position", new THREE9.BufferAttribute(pos, 3));
+    this.drips = new THREE9.Points(this.dripG, new THREE9.PointsMaterial({ color: 11056316, size: 0.012, transparent: true, opacity: 0.75, depthWrite: false }));
+    this.drips.frustumCulled = false;
+    scene.add(this.drips);
+  }
+  footprint(side) {
+    const m = this.prints[this.printI++ % this.prints.length], fx = Math.cos(this.dir), fz = -Math.sin(this.dir);
+    m.position.set(this.pos.x + fx * side * 0.07, 8e-3, this.pos.z + fz * side * 0.07);
+    m.rotation.y = this.dir + Math.PI + (Math.random() - 0.5) * 0.15;
+    m.scale.x = -side;
+    m.userData.age = 0;
+    m.visible = true;
+  }
+  traces(dt) {
+    for (const m of this.prints) if (m.visible) {
+      const a = m.userData.age += dt;
+      m.material.opacity = 0.62 * Math.min(1, a * 4) * Math.max(0, 1 - a / 40);
+      if (a > 40) m.visible = false;
+    }
+    const p = this.dripG.attributes.position, v = this.dripV, on = this.fig.root.visible;
+    this.drips.visible = on;
+    for (let i = 0; i < v.length; i++) {
+      let y = p.getY(i);
+      if (y <= 5e-3) {
+        if (!on || Math.random() > dt * 4) {
+          p.setY(i, 0);
+          continue;
+        }
+        const hair = Math.random() < 0.4, a = Math.random() * 6.283, r = hair ? 0.1 : 0.16;
+        p.setXYZ(i, this.pos.x + Math.cos(a) * r, hair ? 0.75 + Math.random() * 0.2 : 0.35 + Math.random() * 0.12, this.pos.z + Math.sin(a) * r);
+        v[i] = 0;
+        if (this.dist < 3.5 && Math.random() < 0.3) this.s.drip();
+        continue;
       }
+      v[i] += 9.8 * dt;
+      y -= v[i] * dt;
+      p.setY(i, Math.max(1e-3, y));
     }
+    p.needsUpdate = true;
   }
   // what being near it does to you
   nearby(dt) {
@@ -6477,7 +7028,10 @@ var Hunter = class {
     this.giggleT = (this.giggleT ?? 6) - dt;
     if (this.giggleT <= 0) {
       this.giggleT = 9 + Math.random() * 12;
-      if (d < 12) this.s.voice(["hee hee", "where are you", "{name}".replace("{name}", g.name), "la la la la"][Math.random() * 4 | 0], { f0: 310, whisper: Math.random() < 0.5, pos: this.pos.clone().setY(1), vol: 0.12 });
+      if (d < 12) {
+        const ph = ["hee hee", "where are you", g.name, "la la la la"][Math.random() * 4 | 0];
+        this.s.voice(ph, { key: "H:" + ph, who: "Hunter", f0: 310, whisper: Math.random() < 0.5, pos: this.pos.clone().setY(1), vol: 0.12 });
+      }
     }
     this.s.setDread(Math.max(this.st.dread || 0.3, d < 10 ? 1 - d / 12 : 0));
   }
@@ -6497,20 +7051,40 @@ var Hunter = class {
       const h = g.hidden;
       f.root.position.set(h.reach.x, 0, h.reach.z);
     } else f.root.position.set(cp.x + fwd.x * 0.55, 0, cp.z + fwd.z * 0.55);
-    f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - 1.38;
     f.root.rotation.y = Math.atan2(cp.x - f.root.position.x, cp.z - f.root.position.z);
-    J.head.rotation.set(0.15, 0, 0.5);
-    J.torso.rotation.x = 0.35;
-    J.shL.rotation.set(-1.4, 0, 0.2);
-    J.shR.rotation.set(-1.4, 0, -0.2);
+    this.crawl = 0;
+    f.body.position.y = 0;
+    J.hips.rotation.set(0, 0, 0);
+    J.head.rotation.set(-0.1, 0, 0.35);
+    J.neck.rotation.set(0.05, 0, 0.1);
+    J.torso.rotation.set(0.12, 0, 0);
+    J.shL.rotation.set(-1.05, 0, 0.6);
+    J.shR.rotation.set(-1.05, 0, -0.6);
+    J.elL.rotation.set(-0.5, 0, 0);
+    J.elR.rotation.set(-0.5, 0, 0);
+    J.hpL.rotation.set(0, 0, 0);
+    J.hpR.rotation.set(0, 0, 0);
+    J.knL.rotation.set(0, 0, 0);
+    J.knR.rotation.set(0, 0, 0);
+    f.setJaw(1.9);
+    f.jawOpen = 1.9;
+    this.drips.visible = false;
+    if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 2.5;
+    f.root.updateMatrixWorld(true);
+    {
+      const v = new THREE9.Vector3();
+      f.J.head.getWorldPosition(v);
+      f.root.position.y += (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.08;
+    }
     const toIt = new THREE9.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z);
     g.yaw = Math.atan2(-toIt.x, -toIt.z);
-    g.pitch = -0.08;
+    g.pitch = -0.1;
     g.flashOn = true;
     g.flashPower = 1;
     g.G.distort.value = 1;
     this.s.sting(1);
-    this.s.voice("found you", { f0: 330, pos: cp, vol: 0.35 });
+    this.s.shriek(cp, 1);
+    this.s.voice("found you", { key: "H:found you", f0: 330, pos: cp, vol: 0.2 });
     await g.wait(0.9);
     g.G.fade.value = 1;
     this.s.silence(2.5);
@@ -7793,12 +8367,12 @@ var Story = class {
   }
   async endingRemembered(head) {
     const g = this.g, B = this.R.bunk;
-    this.s.voice("ellis", { f0: 255, pos: g.camera.position, vol: 0.25 });
+    this.s.voice("ellis", { key: "You:ellis", who: "You", f0: 255, pos: g.camera.position, vol: 0.25 });
     g.say(`<span class="who">${g.name}</span>Ellis.`, 3);
     await g.wait(2.2);
     await g.line("", "...", { whisper: true, vol: 0.1, pos: head.position, f0: 240 });
     await g.line("", "Say it again.", { whisper: true, vol: 0.2, pos: head.position, f0: 240 });
-    this.s.voice("ellis", { f0: 250, pos: g.camera.position, vol: 0.25 });
+    this.s.voice("ellis", { key: "You:ellis", who: "You", f0: 250, pos: g.camera.position, vol: 0.25 });
     g.say(`<span class="who">${g.name}</span>Ellis. Your name is Ellis.`, 3.5);
     await g.wait(3);
     await g.tween(head.position, "y", 0.95, 2.4);
@@ -8396,7 +8970,8 @@ var Game = class {
   // spoken line in a memory: muffled voice + subtitle
   async line(who, text, opts = {}) {
     const t = text.replace(/\{name\}/g, this.name);
-    const v = this.sound.voice(t, opts) || t.length * 0.06;
+    this.sound.name = this.name;
+    const v = this.sound.voice(t, { ...opts, tpl: text, who }) || t.length * 0.06;
     const el = $3("sub");
     el.innerHTML = `<span class="who">${who}</span>${t}`;
     el.classList.add("show");

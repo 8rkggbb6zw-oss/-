@@ -769,13 +769,13 @@ export class Story {
   }
   async endingRemembered(head) {
     const g = this.g, B = this.R.bunk;
-    this.s.voice('ellis', { f0: 255, pos: g.camera.position, vol: 0.25 });
+    this.s.voice('ellis', { key: 'You:ellis', who: 'You', f0: 255, pos: g.camera.position, vol: 0.25 });
     g.say(`<span class="who">${g.name}</span>Ellis.`, 3);
     await g.wait(2.2);
     // it stops
     await g.line('', '...', { whisper: true, vol: 0.1, pos: head.position, f0: 240 });
     await g.line('', 'Say it again.', { whisper: true, vol: 0.2, pos: head.position, f0: 240 });
-    this.s.voice('ellis', { f0: 250, pos: g.camera.position, vol: 0.25 }); g.say(`<span class="who">${g.name}</span>Ellis. Your name is Ellis.`, 3.5);
+    this.s.voice('ellis', { key: 'You:ellis', who: 'You', f0: 250, pos: g.camera.position, vol: 0.25 }); g.say(`<span class="who">${g.name}</span>Ellis. Your name is Ellis.`, 3.5);
     await g.wait(3.0);
     await g.tween(head.position, 'y', 0.95, 2.4);
     g.scene.remove(head);
