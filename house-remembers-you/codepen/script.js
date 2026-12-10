@@ -3421,7 +3421,7 @@ var Story = class {
     g.lockMove = false;
     await g.wait(3);
     g.objective("The realtor left a note in the hall.");
-    g.say('<span class="hint">WASD move \xB7 mouse look \xB7 E interact \xB7 F flashlight \xB7 Shift hurry</span>', 6);
+    g.say('<span class="hint">WASD to move \xB7 Mouse to look around \xB7 E to interact \xB7 F to toggle flashlight \xB7 Shift to run</span>', 6);
   }
   cards(lines, each = 3.6) {
     return new Promise(async (res) => {

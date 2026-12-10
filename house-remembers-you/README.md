@@ -10,7 +10,7 @@ whispers from the bottom bunk. Each memory has someone in it who shouldn't be th
 
 Open `dist/index.html` in a desktop browser (Chrome, Edge or Firefox). Play with headphones, in the dark.
 
-WASD move · Mouse look · E interact · F flashlight · Shift hurry · Esc pause
+WASD to move · Mouse to look around · E to interact · F to toggle flashlight · Shift to run · Esc to pause
 
 ## Build
 

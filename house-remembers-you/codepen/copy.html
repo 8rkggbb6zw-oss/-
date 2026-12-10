@@ -73,7 +73,7 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   &lt;label for="name"&gt;What did your mother call you?&lt;/label&gt;
   &lt;input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="your name"&gt;
   &lt;button id="begin"&gt;ENTER&lt;/button&gt;
-  &lt;div class="warn"&gt;Play with headphones, in the dark.&lt;br&gt;WASD move &amp;middot; Mouse look &amp;middot; E interact &amp;middot; F flashlight &amp;middot; Shift hurry &amp;middot; Esc pause&lt;br&gt;Contains psychological horror, flashing lights and sudden loud sounds.&lt;/div&gt;
+  &lt;div class="warn"&gt;Play with headphones, in the dark.&lt;br&gt;WASD to move &amp;middot; Mouse to look around &amp;middot; E to interact &amp;middot; F to toggle flashlight &amp;middot; Shift to run &amp;middot; Esc to pause&lt;br&gt;Contains psychological horror, flashing lights and sudden loud sounds.&lt;/div&gt;
 &lt;/div&gt;
 </textarea>
   </section>
@@ -3567,7 +3567,7 @@ var Story = class {
     g.lockMove = false;
     await g.wait(3);
     g.objective("The realtor left a note in the hall.");
-    g.say('&lt;span class="hint"&gt;WASD move \xB7 mouse look \xB7 E interact \xB7 F flashlight \xB7 Shift hurry&lt;/span&gt;', 6);
+    g.say('&lt;span class="hint"&gt;WASD to move \xB7 Mouse to look around \xB7 E to interact \xB7 F to toggle flashlight \xB7 Shift to run&lt;/span&gt;', 6);
   }
   cards(lines, each = 3.6) {
     return new Promise(async (res) =&gt; {
