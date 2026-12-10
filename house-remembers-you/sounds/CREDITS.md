@@ -46,3 +46,7 @@ The spoken lines were generated with the Kokoro-82M text-to-speech model (Apache
 https://github.com/hexgrad/kokoro), run through kokoro-onnx (MIT), then pitch-shifted, layered and
 levelled with ffmpeg. Lines and their speakers are listed in sounds/vo/index.json; tools/vo-lines.mjs
 lists the game's lines.
+Most lines were then re-voiced with emotion using Chatterbox TTS (Resemble AI, MIT License,
+https://github.com/resemble-ai/chatterbox), cloning each character from their Kokoro voice; the direction for
+each line (emotion, pacing) is in tools/vo-emote.py and the results in sounds/vo/emotion.json. Every take was
+checked against its script with a speech recogniser (faster-whisper).

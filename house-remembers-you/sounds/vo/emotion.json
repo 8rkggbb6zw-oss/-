@@ -1,0 +1,326 @@
+{
+ "82df48b1": {
+  "who": "Mom",
+  "text": "Back against the wall. Heels on the floor.",
+  "said": "Back against the wall! Heels on the floor.",
+  "emotion": 0.65
+ },
+ "ab3692e4": {
+  "who": "Mom",
+  "text": "Stand up straight,",
+  "said": "Stand up straight,",
+  "emotion": 0.6
+ },
+ "cf0b0496": {
+  "who": "Mom",
+  "text": "Look at that. Taller than last year.",
+  "said": "Look at that! Taller than last year!",
+  "emotion": 0.95
+ },
+ "dda29831": {
+  "who": "Mom",
+  "text": "Now your turn.",
+  "said": "Now your turn.",
+  "emotion": 0.6
+ },
+ "d3b31fdd": {
+  "who": "Mom",
+  "text": "Oh, sweetheart. You've grown so much.",
+  "said": "Oh, sweetheart... You've grown so much.",
+  "emotion": 0.85
+ },
+ "fd5d9ed2": {
+  "who": "Dad",
+  "text": "Happy birthday, kiddo!",
+  "said": "Happy birthday, kiddo!",
+  "emotion": 1.1
+ },
+ "59a9e0ab": {
+  "who": "Mom",
+  "text": "Make a wish,",
+  "said": "Make a wish,",
+  "emotion": 0.75
+ },
+ "1ccc4de3": {
+  "who": "Mom",
+  "text": "Go on. Both of you. Blow them out together.",
+  "said": "Go on! Both of you! Blow them out together!",
+  "emotion": 0.85
+ },
+ "dfcc90d0": {
+  "who": "Mom",
+  "text": "What did you wish for?",
+  "said": "What did you wish for?",
+  "emotion": 0.75
+ },
+ "2f0bee0a": {
+  "who": "???",
+  "text": "That there was only one of us.",
+  "said": "That there was only... one of us.",
+  "emotion": 0.35
+ },
+ "7bf6df09": {
+  "who": "Below",
+  "text": "are you awake?",
+  "said": "...are you awake?",
+  "emotion": 0.45
+ },
+ "3222f897": {
+  "who": "You",
+  "text": "Go to sleep.",
+  "said": "Go to sleep.",
+  "emotion": 0.75
+ },
+ "4a2270a5": {
+  "who": "Below",
+  "text": "Mom says when you're gone, I get your bed.",
+  "said": "Mom says when you're gone, I get your bed.",
+  "emotion": 0.65
+ },
+ "d052d386": {
+  "who": "You",
+  "text": "I'm not going anywhere.",
+  "said": "I'm not going anywhere!",
+  "emotion": 0.95
+ },
+ "bb223dbb": {
+  "who": "Below",
+  "text": "You will. She said she'd forget you. Like the others.",
+  "said": "You will. She said she'd forget you... Like the others.",
+  "emotion": 0.5
+ },
+ "a1211c80": {
+  "who": "Dad",
+  "text": "Pass me the sandpaper,",
+  "said": "Pass me the sandpaper,",
+  "emotion": 0.5
+ },
+ "a2211e13": {
+  "who": "Dad",
+  "text": "The fine one.",
+  "said": "The fine one.",
+  "emotion": 0.5
+ },
+ "2193e254": {
+  "who": "You",
+  "text": "What are you making?",
+  "said": "What are you making?",
+  "emotion": 0.65
+ },
+ "a2ba7705": {
+  "who": "Dad",
+  "text": "Your mother wants the little room ready.",
+  "said": "Your mother wants the little room ready.",
+  "emotion": 0.4
+ },
+ "d3fdaf31": {
+  "who": "You",
+  "text": "Is there going to be a baby?",
+  "said": "Is there going to be a baby?!",
+  "emotion": 1.0
+ },
+ "3876c68b": {
+  "who": "Dad",
+  "text": "There already is.",
+  "said": "There... already is.",
+  "emotion": 0.3
+ },
+ "54d38d6d": {
+  "who": "Dad",
+  "text": "Don't tell your mother you've seen him. She thinks only she can.",
+  "said": "Don't tell your mother you've seen him... She thinks only she can.",
+  "emotion": 0.55
+ },
+ "8cf69b7d": {
+  "who": "Mom",
+  "text": "Just the winter things, for now.",
+  "said": "Just the winter things, for now.",
+  "emotion": 0.45
+ },
+ "d3435b89": {
+  "who": "You",
+  "text": "But I still wear those.",
+  "said": "But I still wear those!",
+  "emotion": 1.05
+ },
+ "a7d4fa4b": {
+  "who": "Mom",
+  "text": "Not for much longer, sweetheart.",
+  "said": "Not for much longer, sweetheart.",
+  "emotion": 0.35
+ },
+ "ca846d3e": {
+  "who": "Mom",
+  "text": "There. See? It fits him perfectly.",
+  "said": "There! See? It fits him perfectly!",
+  "emotion": 0.95
+ },
+ "bf1d2679": {
+  "who": "Mom",
+  "text": "Higher? Higher!",
+  "said": "Higher? Higher!",
+  "emotion": 1.25
+ },
+ "c30f20ee": {
+  "who": "You",
+  "text": "Mom, can I have a turn?",
+  "said": "Mom, can I have a turn?",
+  "emotion": 0.8
+ },
+ "2fd39110": {
+  "who": "Mom",
+  "text": "Hold on tight, sweetheart!",
+  "said": "Hold on tight, sweetheart!",
+  "emotion": 1.15
+ },
+ "295f7e35": {
+  "who": "You",
+  "text": "Mom?",
+  "said": "Mom...?",
+  "emotion": 0.8
+ },
+ "1eff156b": {
+  "who": "Mom",
+  "text": "go inside. It's getting cold.",
+  "said": "go inside. It's getting cold.",
+  "emotion": 0.4
+ },
+ "bb66a8fd": {
+  "who": "???",
+  "text": "She doesn't hear you anymore.",
+  "said": "She doesn't hear you... anymore.",
+  "emotion": 0.35
+ },
+ "58bbeb87": {
+  "who": "Phone",
+  "text": "You're in my house.",
+  "said": "You're in my house.",
+  "emotion": 0.55
+ },
+ "7bbf145e": {
+  "who": "Phone",
+  "text": "She doesn't remember you. Why do you remember her?",
+  "said": "She doesn't remember you. Why do you remember her?",
+  "emotion": 0.6
+ },
+ "f2b10e9f": {
+  "who": "Phone",
+  "text": "Let's play hide and seek. The key is in the music box.",
+  "said": "Let's play hide and seek! The key is in the music box.",
+  "emotion": 0.75
+ },
+ "8b1f3913": {
+  "who": "Phone",
+  "text": "If I find you, I get to keep you.",
+  "said": "If I find you... I get to keep you.",
+  "emotion": 0.7
+ },
+ "6fea1a8a": {
+  "who": "Mom",
+  "text": "Shh. There you are. There you are.",
+  "said": "Shh... There you are. There you are.",
+  "emotion": 0.75
+ },
+ "86a836b5": {
+  "who": "Mom",
+  "text": "My sweet one. My real one.",
+  "said": "My sweet one... My real one.",
+  "emotion": 0.85
+ },
+ "b572bf3a": {
+  "who": "Mom",
+  "text": "Go back to bed,",
+  "said": "Go back to bed,",
+  "emotion": 0.3
+ },
+ "0baabf9d": {
+  "who": "Mom",
+  "text": "We don't need you anymore.",
+  "said": "We don't need you anymore.",
+  "emotion": 0.4
+ },
+ "45d72c85": {
+  "who": "Mom",
+  "text": "In you get.",
+  "said": "In you get.",
+  "emotion": 0.4
+ },
+ "13bb3176": {
+  "who": "Dad",
+  "text": "Big day tomorrow. Lots of new things.",
+  "said": "Big day tomorrow! Lots of new things.",
+  "emotion": 0.65
+ },
+ "67cb16d8": {
+  "who": "Mom",
+  "text": "Goodnight,",
+  "said": "Goodnight,",
+  "emotion": 0.3
+ },
+ "97c4c26a": {
+  "who": "Dad",
+  "text": "Sleep tight,",
+  "said": "Sleep tight,",
+  "emotion": 0.4
+ },
+ "d2d45ff1": {
+  "who": "You",
+  "text": "Goodnight, Mom. Goodnight, Dad.",
+  "said": "Goodnight, Mom... Goodnight, Dad.",
+  "emotion": 0.85
+ },
+ "7df5aa7a": {
+  "who": "Ellis",
+  "text": "It's my turn to remember you.",
+  "said": "It's my turn to remember you.",
+  "emotion": 0.6
+ },
+ "6619f0f1": {
+  "who": "Ellis",
+  "text": "Say it again.",
+  "said": "Say it... again.",
+  "emotion": 0.8
+ },
+ "a4bd4707": {
+  "who": "Mom",
+  "text": "Ellis. My Ellis. Six pounds, two ounces.",
+  "said": "Ellis... My Ellis... Six pounds, two ounces.",
+  "emotion": 1.25
+ },
+ "fd652aa6": {
+  "who": "Mom",
+  "text": "I counted your fingers four times so I would remember.",
+  "said": "I counted your fingers four times... so I would remember.",
+  "emotion": 1.2
+ },
+ "e972d318": {
+  "who": "Mom",
+  "text": "I remember",
+  "said": "I remember",
+  "emotion": 1.2
+ },
+ "ec72d7d1": {
+  "who": "Mom",
+  "text": "too. I'm so sorry.",
+  "said": "too... I'm so sorry.",
+  "emotion": 1.3
+ },
+ "cfb304d2": {
+  "who": "Hunter",
+  "text": "ready or not",
+  "said": "Ready or not!",
+  "emotion": 0.9
+ },
+ "20889eca": {
+  "who": "Hunter",
+  "text": "found you",
+  "said": "Found you.",
+  "emotion": 0.8
+ },
+ "826935af": {
+  "who": "Hunter",
+  "text": "where are you",
+  "said": "Where are you?",
+  "emotion": 0.8
+ }
+}
