@@ -61,7 +61,7 @@ export class Story {
       prompt: () => R.drawer.target === 0 ? 'Open the drawer' : 'Close the drawer',
       act: () => {
         const d = R.drawer;
-        if (d.target === 0) { d.target = 1; this.s.creak(V(9.6, 0.9, 10.0), 0.4, 0.4); setTimeout(() => g.say('Old receipts. A hospital bracelet, cut off, with no name on it. A red hair ribbon. Not yours.'), 500); }
+        if (d.target === 0) { d.target = 1; if (!this.s.fx('drawer', V(9.6, 0.6, 10.0), { vol: 0.9, dur: 1.2 })) this.s.creak(V(9.6, 0.9, 10.0), 0.4, 0.4); setTimeout(() => g.say('Old receipts. A hospital bracelet, cut off, with no name on it. A red hair ribbon. Not yours.'), 500); }
         else { d.target = 0; this.s.thud(V(9.6, 0.9, 10.0), 0.2); }
       },
     });
@@ -80,7 +80,7 @@ export class Story {
     h.interact(R.breaker.group, { prompt: () => g.power ? 'The main switch' : 'Pull the main switch', act: () => this.breaker() });
     h.interact(R.pole, { prompt: () => 'Take the hooked pole', act: () => { R.pole.visible = false; st.items.pole = true; this.s.click(); g.say('A long wooden pole with a brass hook on the end. For the hatch in the hall ceiling.'); this.items(); if (st.wantPole) g.objective('Open the attic hatch in the hall ceiling.'); }, enabled: () => R.pole.visible });
     h.interact(R.workbench, { prompt: () => st.mem.bench ? 'The unfinished crib' : 'Touch the crib rails', act: () => st.mem.bench ? g.say('Crib rails, sanded smooth and never put together. Somebody started on the little room long before there was a baby to put in it.', 6) : this.memBench(), enabled: free });
-    h.interact(R.freezer.hit, { prompt: () => 'The freezer', act: () => g.say('It\'s humming, though the power is off. Inside, only frost. And small handprints on the inside of the lid.', 6) });
+    h.interact(R.freezer.hit, { prompt: () => 'The freezer', act: () => { this.s.fx('freezer', R.freezer.hit.getWorldPosition(new THREE.Vector3()), { vol: 0.8, dur: 2.2 }); g.say('It\'s humming, though the power is off. Inside, only frost. And small handprints on the inside of the lid.', 6); } });
     h.interact(R.crawl.hit, { prompt: () => 'Look into the crawlspace', act: () => this.crawl() });
     // ---- the hall hatch and the attic
     this.makeHatch();
@@ -183,7 +183,7 @@ export class Story {
   async enter({ light, color = 0xffc68a, power = 9, rain = 0.012 }) {
     const g = this.g; g.busy = true; g.lockMove = true;
     this.hunter.pause(true);
-    this.s.memoryIn();
+    this.s.memoryIn(); this.s.fx('kids', null, { dur: 9, offset: 'rand', lp: 1400, wet: 0.9, fadeIn: 2.5, fadeOut: 3, vol: 0.35 });
     await g.tween(g.G.flash, 'value', 0.9, 1.5);
     this.h.present.forEach(o => (o.visible = false)); this.h.past.forEach(o => (o.visible = true));
     g.memLight.position.copy(light); g.memLight.color.set(color); g.memLight.intensity = power;
@@ -535,7 +535,8 @@ export class Story {
     }
     if (MB.lid.rotation.x < -0.5) { MB.lid.rotation.x = 0; this.s.click(MB.pos); return; }
     MB.lid.rotation.x = -1.6; MB.dancer.visible = true;
-    this.s.musicBox(LULLABY.slice(0, 8), { tempo: 0.5, detune: 0.6, pos: MB.pos, vol: 0.13 });
+    const w = this.s.fx('wind', MB.pos, { vol: 0.9, dur: 1.6 });
+    setTimeout(() => this.s.musicBox(LULLABY.slice(0, 8), { tempo: 0.5, detune: 0.6, pos: MB.pos, vol: 0.13 }), w ? 1500 : 0);
     g.say(st.phoned ? '' : 'It plays the lullaby, slow and out of tune. The little velvet tray is empty.', 5);
   }
 
@@ -549,7 +550,7 @@ export class Story {
     const g = this.g; if (g.codeOpen) return;
     g.say('A number padlock. Four dials.');
     this.openCode(code => {
-      if (code === CODE) { this.R.shedDoor.locked = false; this.R.padlock.visible = false; this.s.click(this.R.shedDoor.pos); this.s.thud(this.R.shedDoor.pos, 0.3); g.say('The lock drops open.'); return true; }
+      if (code === CODE) { this.R.shedDoor.locked = false; this.R.padlock.visible = false; if (!this.s.fx('clasp', this.R.shedDoor.pos, { vol: 1, dur: 1.6 })) { this.s.click(this.R.shedDoor.pos); this.s.thud(this.R.shedDoor.pos, 0.3); } g.say('The lock drops open.'); return true; }
       this.s.click(this.R.shedDoor.pos); this.st.codeTries = (this.st.codeTries || 0) + 1; g.say(this.st.codeTries > 2 ? 'It won\'t open. A date, maybe. Something that mattered to this family.' : 'It won\'t open.'); return false;
     });
   }
@@ -573,7 +574,8 @@ export class Story {
     if (!st.items.shovel) { g.say(st.knowsGrave ? 'A small mound under the oak. The cross has an <i>E.</i> scratched into it. You need something to dig with.' : 'A small mound of earth under the tree. A cross made of two sticks, with an <i>E.</i> scratched into it.', 6); if (!st.wantShovel) { st.wantShovel = true; g.objective('Something to dig with. The shed?'); } return; }
     g.busy = true; g.lockMove = true;
     await g.tween(g.G.fade, 'value', 0.85, 0.6);
-    for (let i = 0; i < 7; i++) { this.s.footstep('grass', G.pos, 1.2); this.s.thud(G.pos, 0.25); await g.wait(0.65); }
+    for (let i = 0; i < 7; i++) { if (!this.s.fx('dig', G.pos, { vol: 1.0, rate: 0.9 + Math.random() * 0.2 })) { this.s.footstep('grass', G.pos, 1.2); this.s.thud(G.pos, 0.25); } await g.wait(0.75); }
+    this.s.fx('clink', G.pos, { vol: 0.8 });
     G.dug = true; G.mound.visible = false; G.hole.visible = true; this.R.tin.visible = true; this.R.tin.position.y = -0.04;
     await g.tween(g.G.fade, 'value', 0, 0.8);
     g.busy = false; g.lockMove = false;
@@ -581,7 +583,7 @@ export class Story {
   }
   openTin() {
     const g = this.g, st = this.st;
-    st.items.tin = true; this.R.tin.visible = false; this.s.click(); this.items();
+    st.items.tin = true; this.R.tin.visible = false; if (!this.s.fx('tin', null, { vol: 0.8, dur: 1.5 })) this.s.click(); this.items();
     g.showNote(`<p>Inside the tin, wrapped in a baby blanket gone grey:</p><p>A hospital bracelet, small enough to fit around two of your fingers. <b>ELLIS</b>. March 17.</p><p>A lock of fine dark hair, tied with red thread.</p><p>A photograph of a woman in a hospital bed. She is holding something very small and looking at the camera as if daring it to take him away.</p>`);
     g._noteCb = () => { g.say('He had a name. Nobody has said it out loud in this house for a very long time.', 6); this.dread = Math.max(this.dread, 0.5); };
   }
@@ -828,7 +830,7 @@ export class Story {
     if (g.level === 0) {
       if (st.hallGhost === 'armed' && g.room === 'hall' && g.pos.x > 6 && fwd.x < -0.9 && this.hunter.state === 'off') { st.hallGhost = 'done'; this.hallGhost(); }
       if (st.mirrorGhost === 'armed' && g.room === 'bath' && g.pos.z < 9.8 && g.pos.x < 1.9 && fwd.x < -0.85) { st.mirrorGhost = 'done'; this.mirrorGhost(); }
-      if (!st.nurseryEntered && g.room === 'nursery') { st.nurseryEntered = true; st.nurseryOpened = true; this.items(); this.s.musicBox(LULLABY, { tempo: 0.62, detune: 0.5, pos: V(-2.0, 1.2, 4.5), vol: 0.13 }); g.objective(''); setTimeout(() => g.say('The mobile above the crib is turning. There is no draught.'), 2500); }
+      if (!st.nurseryEntered && g.room === 'nursery') { st.nurseryEntered = true; st.nurseryOpened = true; this.items(); this.s.fx('baby', V(-2.0, 1.0, 4.5), { vol: 0.25, delay: 6, dur: 3.5, offset: 'rand', lp: 2500, wet: 0.7, fadeIn: 0.4, fadeOut: 1.2 }); this.s.musicBox(LULLABY, { tempo: 0.62, detune: 0.5, pos: V(-2.0, 1.2, 4.5), vol: 0.13 }); g.objective(''); setTimeout(() => g.say('The mobile above the crib is turning. There is no draught.'), 2500); }
       if (st.bearTurn === 'armed' && g.room !== 'child' && g.room) { st.bearTurn = 'done'; R.bear.rotation.y = Math.PI * 0.95; R.bear.position.set(6.4, 0, 11.6); }
       if (!st.gardenSeen && g.outdoors && g.room !== 'porch') { st.gardenSeen = true; g.say('The back garden. Smaller than you remember. The old oak is still there, and the swing.', 5); }
     }

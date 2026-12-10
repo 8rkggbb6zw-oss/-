@@ -3508,10 +3508,117 @@ var House = class {
   }
 };
 
+// src/sounds.js
+var SND = { "bell": 2, "breath": 1, "clasp": 2, "click": 3, "clink": 1, "clock": 1, "creak": 9, "door_close": 3, "door_open": 2, "drawer": 2, "giggle": 6, "glass": 1, "night": 1, "page": 1, "rain_in": 1, "rain_out": 1, "step_carpet": 5, "step_concrete": 5, "step_grass": 5, "step_wood": 5, "thud": 5, "thunder": 4, "tin": 1, "tine": 2 };
+var SND_BASES = [
+  ...globalThis.HRY_SOUND_BASE ? [globalThis.HRY_SOUND_BASE] : [],
+  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/05e02ad0d318d8246191b16e62b10a7774f5e9fa/house-remembers-you/sounds/",
+  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@05e02ad0d318d8246191b16e62b10a7774f5e9fa/house-remembers-you/sounds/"
+];
+
 // src/audio.js
+var rawBank = {};
+var fetchOne = async (f) => {
+  for (const b of SND_BASES) {
+    try {
+      const r = await fetch(b + f);
+      if (r.ok) return await r.arrayBuffer();
+    } catch (e) {
+    }
+  }
+  return null;
+};
+function prefetchSounds() {
+  for (const k in SND) for (let i = 0; i < SND[k]; i++) {
+    const f = `${k}_${i}.mp3`;
+    if (!rawBank[f]) rawBank[f] = fetchOne(f);
+  }
+}
 var Sound = class {
   constructor() {
     this.ctx = null;
+    this.bank = {};
+    this.last = {};
+    this.loaded = 0;
+    this.total = 0;
+  }
+  // decode everything that downloaded; resolves when done (never rejects)
+  loadBank(onProgress) {
+    prefetchSounds();
+    const ctx = this.ctx;
+    const jobs2 = [];
+    const decode = (ab) => new Promise((res) => {
+      try {
+        const p = ctx.decodeAudioData(ab, res, () => res(null));
+        if (p && p.catch) p.catch(() => res(null));
+      } catch (e) {
+        res(null);
+      }
+    });
+    for (const k in SND) for (let i = 0; i < SND[k]; i++) {
+      this.total++;
+      jobs2.push(rawBank[`${k}_${i}.mp3`].then((ab) => ab ? decode(ab.slice(0)) : null).then((buf) => {
+        this.loaded++;
+        if (onProgress) onProgress(this.loaded / this.total);
+        if (buf) {
+          (this.bank[k] = this.bank[k] || [])[i] = buf;
+        }
+      }));
+    }
+    return Promise.all(jobs2).then(() => {
+      for (const k in this.bank) this.bank[k] = this.bank[k].filter(Boolean);
+      this.onBank();
+      return Object.keys(this.bank).length;
+    });
+  }
+  has(k) {
+    return !!(this.bank[k] && this.bank[k].length);
+  }
+  // play a recording. o: {vol, rate, vary, wet, lp, hp, delay, offset, dur, loop, i, fadeIn, fadeOut}
+  play(k, pos, o = {}) {
+    if (!this.ctx || !this.has(k)) return null;
+    const arr = this.bank[k];
+    let i = o.i;
+    if (i == null) {
+      i = Math.random() * arr.length | 0;
+      if (arr.length > 1 && i === this.last[k]) i = (i + 1) % arr.length;
+      this.last[k] = i;
+    }
+    const buf = arr[i % arr.length], ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = !!o.loop;
+    src.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.vary == null ? 0.08 : o.vary));
+    let node = src;
+    if (o.lp) {
+      const f = this.filt("lowpass", o.lp, 0.7);
+      node.connect(f);
+      node = f;
+    }
+    if (o.hp) {
+      const f = this.filt("highpass", o.hp, 0.7);
+      node.connect(f);
+      node = f;
+    }
+    const g = this.out(pos, o.wet == null ? this.wetBase : o.wet);
+    node.connect(g);
+    const t = this.now + (o.delay || 0), v = o.vol == null ? 1 : o.vol;
+    if (o.fadeIn) {
+      g.gain.setValueAtTime(1e-4, t);
+      g.gain.linearRampToValueAtTime(v, t + o.fadeIn);
+    } else g.gain.setValueAtTime(v, t);
+    let off = o.offset;
+    if (off === "rand") off = Math.random() * Math.max(0, buf.duration - (o.dur || 0) - 0.1);
+    const dur = o.dur ? Math.min(o.dur, buf.duration - (off || 0)) : void 0;
+    if (dur && !o.loop) {
+      const fo = o.fadeOut || Math.min(0.08, dur * 0.3);
+      g.gain.setValueAtTime(v, t + Math.max(0, dur - fo));
+      g.gain.linearRampToValueAtTime(1e-4, t + dur);
+    }
+    if (o.loop) src.start(t, off || 0);
+    else if (dur) src.start(t, off || 0, dur);
+    else src.start(t, off || 0);
+    return { src, g, dur: dur || buf.duration / src.playbackRate.value };
   }
   init() {
     if (this.ctx) {
@@ -3530,6 +3637,7 @@ var Sound = class {
     comp.connect(ctx.destination);
     this.verb = ctx.createConvolver();
     this.verb.buffer = this.impulse(2.4, 2.6);
+    this.wetBase = 0.3;
     this.verbIn = ctx.createGain();
     this.verbIn.gain.value = 0.55;
     this.verbIn.connect(this.verb);
@@ -3561,6 +3669,7 @@ var Sound = class {
   setListener(pos, fwd) {
     if (!this.ctx) return;
     const l = this.ctx.listener, t = this.now;
+    this.listener = { x: pos.x, y: pos.y, z: pos.z };
     if (l.positionX) {
       l.positionX.setTargetAtTime(pos.x, t, 0.02);
       l.positionY.setTargetAtTime(pos.y, t, 0.02);
@@ -3581,6 +3690,12 @@ var Sound = class {
     const g = this.ctx.createGain();
     let head = g;
     if (pos) {
+      const m = this.muffle ? this.muffle(pos) : 0;
+      if (m) {
+        const f = this.filt("lowpass", m, 0.6);
+        g.connect(f);
+        head = f;
+      }
       const p = this.ctx.createPanner();
       p.panningModel = "HRTF";
       p.distanceModel = "inverse";
@@ -3591,7 +3706,7 @@ var Sound = class {
         p.positionY.value = pos.y;
         p.positionZ.value = pos.z;
       } else p.setPosition(pos.x, pos.y, pos.z);
-      g.connect(p);
+      head.connect(p);
       head = p;
     }
     head.connect(this.master);
@@ -3627,12 +3742,14 @@ var Sound = class {
     this.rainG = ctx.createGain();
     this.rainG.gain.value = 0;
     this.rainG.connect(this.master);
+    this.rainSynth = ctx.createGain();
+    this.rainSynth.connect(this.rainG);
     const r1 = this.noiseSrc();
     const hp = this.filt("highpass", 900);
     const lp = this.filt("lowpass", 7e3);
     r1.connect(hp);
     hp.connect(lp);
-    lp.connect(this.rainG);
+    lp.connect(this.rainSynth);
     r1.start();
     const r2 = this.noiseSrc(true);
     const lp2 = this.filt("lowpass", 400);
@@ -3640,7 +3757,7 @@ var Sound = class {
     g2.gain.value = 0.5;
     r2.connect(lp2);
     lp2.connect(g2);
-    g2.connect(this.rainG);
+    g2.connect(this.rainSynth);
     r2.start();
     this.rainG.gain.setTargetAtTime(0.06, this.now, 3);
     const wn = this.noiseSrc(true);
@@ -3665,6 +3782,7 @@ var Sound = class {
     bp.connect(wg);
     wg.connect(this.master);
     wn.start();
+    this.windG = wg;
     this.drone = ctx.createGain();
     this.drone.gain.value = 0;
     this.drone.connect(this.master);
@@ -3682,10 +3800,77 @@ var Sound = class {
     dlp.connect(this.drone);
     this.setDread(0.15);
     const drip = () => {
-      if (Math.random() < 0.7) this.drip();
+      if (Math.random() < 0.7 && !this.outdoors) this.drip();
       setTimeout(drip, 300 + Math.random() * 2200);
     };
     drip();
+  }
+  // called once the recordings are decoded: swap in real ambience beds
+  onBank() {
+    const ctx = this.ctx;
+    if (this.has("rain_in") && this.has("rain_out")) {
+      this.rainSynth.gain.setTargetAtTime(0, this.now, 0.5);
+      this.rainInG = ctx.createGain();
+      this.rainInLP = this.filt("lowpass", 2600, 0.5);
+      this.rainInLP.connect(this.rainInG);
+      this.rainInG.connect(this.rainG);
+      const a = ctx.createBufferSource();
+      a.buffer = this.bank.rain_in[0];
+      a.loop = true;
+      a.connect(this.rainInLP);
+      a.start(0, Math.random() * 5);
+      this.rainOutG = ctx.createGain();
+      this.rainOutG.gain.value = 0;
+      this.rainOutG.connect(this.rainG);
+      const b = ctx.createBufferSource();
+      b.buffer = this.bank.rain_out[0];
+      b.loop = true;
+      b.connect(this.rainOutG);
+      b.start(0, Math.random() * 5);
+      this.rainInG.gain.value = 3.2;
+      this.setOutdoors(!!this.outdoors);
+    }
+    if (this.has("night")) {
+      this.nightG = ctx.createGain();
+      this.nightG.gain.value = 0;
+      this.nightG.connect(this.master);
+      const n = ctx.createBufferSource();
+      n.buffer = this.bank.night[0];
+      n.loop = true;
+      const lp = this.filt("lowpass", 6e3);
+      n.connect(lp);
+      lp.connect(this.nightG);
+      n.start();
+      this.setOutdoors(!!this.outdoors);
+    }
+    if (this.windG) this.windG.gain.value = 0.11;
+    const settle = () => {
+      if (this.ctx && !this.outdoors && this.listener && this.has("creak")) {
+        const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 5, L = this.listener;
+        this.play("creak", { x: L.x + Math.cos(a) * r, y: L.y + (Math.random() < 0.4 ? 1.4 : -0.6), z: L.z + Math.sin(a) * r }, { vol: 0.16 + Math.random() * 0.2, rate: 0.7 + Math.random() * 0.4, wet: 0.7, dur: 0.6 + Math.random() * 0.8, offset: "rand" });
+      }
+      setTimeout(settle, 6e3 + Math.random() * 16e3);
+    };
+    setTimeout(settle, 8e3);
+  }
+  // indoors/outdoors: rain opens up, crickets appear, reverb dries out
+  setOutdoors(out) {
+    this.outdoors = out;
+    if (!this.ctx) return;
+    const t = this.now;
+    if (this.rainInG) {
+      this.rainInG.gain.setTargetAtTime(out ? 0 : 3.2, t, 0.6);
+      this.rainOutG.gain.setTargetAtTime(out ? 1 : 0, t, 0.6);
+    }
+    if (this.nightG) this.nightG.gain.setTargetAtTime(out ? 0.35 : 0.02, t, 0.8);
+  }
+  // room acoustics: how much reverb a sound gets, by space
+  setRoom(kind) {
+    if (!this.ctx || kind === this._room) return;
+    this._room = kind;
+    const w = { outside: 0.06, basement: 0.55, attic: 0.38, bath: 0.6, hall: 0.4, shed: 0.25 }[kind];
+    this.wetBase = w == null ? 0.3 : w;
+    this.verbIn.gain.setTargetAtTime(kind === "outside" ? 0.2 : kind === "basement" || kind === "bath" ? 0.8 : 0.55, this.now, 0.3);
   }
   setDread(v) {
     if (this.drone) this.drone.gain.setTargetAtTime(0.02 + v * 0.18, this.now, 1.5);
@@ -3708,6 +3893,13 @@ var Sound = class {
   footstep(surface, pos, vol = 1) {
     if (!this.ctx) return;
     const t = this.now;
+    const map = { wood: ["step_wood", 1, 0], rug: ["step_carpet", 1, 0], tile: ["step_concrete", 1.12, 0], concrete: ["step_concrete", 0.95, 0], grass: ["step_grass", 1, 0] }[surface] || ["step_wood", 1, 0];
+    if (this.has(map[0])) {
+      this.play(map[0], pos, { vol: 0.55 * vol, rate: map[1], vary: 0.1, wet: surface === "grass" ? 0.04 : this.wetBase * 0.6 });
+      if (surface === "wood" && Math.random() < 0.16) this.creak(pos, 0.35 * vol, 0.3 + Math.random() * 0.4);
+      if (surface === "grass" && this.outdoors && Math.random() < 0.5 && this.has("step_grass")) this.play("step_grass", pos, { vol: 0.15 * vol, rate: 1.3, delay: 0.05, hp: 2e3, wet: 0 });
+      return;
+    }
     const s = this.noiseSrc();
     const f = surface === "tile" ? this.filt("bandpass", 2200, 1.2) : surface === "concrete" ? this.filt("bandpass", 1500, 0.9) : surface === "grass" ? this.filt("bandpass", 3200, 0.6) : surface === "rug" ? this.filt("lowpass", 500) : this.filt("lowpass", 900);
     const g = this.out(pos, 0.25);
@@ -3750,6 +3942,10 @@ var Sound = class {
     }
   }
   breathOnce(vol, len) {
+    if (this.has("breath")) {
+      this.play("breath", null, { vol: vol * 6, wet: 0.04, rate: len > 0.8 ? 0.92 : 1.05, dur: len * 1.6, offset: "rand", fadeIn: 0.15 });
+      return;
+    }
     const t = this.now;
     const s = this.noiseSrc();
     const f = this.filt("bandpass", 900 + Math.random() * 300, 1.2);
@@ -3780,9 +3976,17 @@ var Sound = class {
       });
     }
     this._hum.gain.setTargetAtTime(on ? 0.012 : 0, this.now, 0.3);
+    if (this.has("hum")) {
+      if (on && !this._humS) this._humS = this.play("hum", null, { vol: 1e-4, loop: true, vary: 0, lp: 900, wet: 0.2 });
+      if (this._humS) this._humS.g.gain.setTargetAtTime(on ? 0.12 : 1e-4, this.now, 0.4);
+    }
   }
   creak(pos, vol = 1, dur = 0.8) {
     if (!this.ctx) return;
+    if (this.has("creak")) {
+      this.play("creak", pos, { vol: vol * 0.9, rate: 0.75 + Math.random() * 0.45, dur: Math.max(0.35, dur), offset: "rand", fadeIn: 0.04, fadeOut: Math.min(0.25, dur * 0.4) });
+      return;
+    }
     const t = this.now;
     const o = this.ctx.createOscillator();
     o.type = "sawtooth";
@@ -3812,11 +4016,24 @@ var Sound = class {
     l.stop(t + dur + 0.05);
   }
   door(pos, open = true) {
+    if (open && this.has("door_open")) {
+      this.play("door_open", pos, { vol: 0.8, rate: 0.85 + Math.random() * 0.2 });
+      return;
+    }
+    if (!open && this.has("door_close")) {
+      this.play("door_close", pos, { vol: 0.9 });
+      return;
+    }
     this.creak(pos, 0.9, open ? 1.1 : 0.6);
     if (!open) setTimeout(() => this.thud(pos, 0.5), 550);
   }
   thud(pos, vol = 1) {
     if (!this.ctx) return;
+    if (this.has("thud")) {
+      this.play("thud", pos, { vol: Math.min(1.4, vol * 1.1), rate: 0.85 + (1 - Math.min(1, vol)) * 0.3, lp: 2500 + vol * 4e3 });
+      if (vol > 0.7 && this.has("door_close")) this.play("door_close", pos, { vol: vol * 0.6 });
+      return;
+    }
     const t = this.now;
     const o = this.ctx.createOscillator();
     o.frequency.setValueAtTime(110, t);
@@ -3837,6 +4054,10 @@ var Sound = class {
   }
   click(pos) {
     if (!this.ctx) return;
+    if (this.has("click")) {
+      this.play("click", pos, { vol: 0.7, wet: this.wetBase * 0.5 });
+      return;
+    }
     const t = this.now;
     const s = this.noiseSrc();
     const f = this.filt("highpass", 2500);
@@ -3849,6 +4070,11 @@ var Sound = class {
   }
   thunder(delay = 1.5, vol = 1) {
     if (!this.ctx) return;
+    if (this.has("thunder")) {
+      this.play("thunder", null, { vol: vol * (this.outdoors ? 1.1 : 0.85), delay, lp: this.outdoors ? 16e3 : 900 + vol * 600, wet: this.outdoors ? 0.15 : 0.35, rate: 0.9 + Math.random() * 0.2 });
+      if (!this.outdoors && vol > 0.8) setTimeout(() => this.creak(null, 0.15, 0.6), (delay + 0.4) * 1e3);
+      return;
+    }
     const t = this.now + delay;
     const s = this.noiseSrc(true);
     const f = this.filt("lowpass", 220);
@@ -3872,6 +4098,10 @@ var Sound = class {
   }
   heartbeat(vol = 0.6) {
     if (!this.ctx) return;
+    if (this.has("heart")) {
+      this.play("heart", null, { vol: vol * 1.8, wet: 0, lp: 400, vary: 0.04 });
+      return;
+    }
     const t = this.now;
     [0, 0.22].forEach((d, i) => {
       const o = this.ctx.createOscillator();
@@ -3889,6 +4119,17 @@ var Sound = class {
     if (!this.ctx) return () => {
     };
     let alive = true;
+    if (this.has("bell")) {
+      const ringB = () => {
+        if (!alive) return;
+        for (const d of [0, 0.6]) this.play("bell", pos, { vol: 0.5, delay: d, dur: 0.42, rate: 1, vary: 0.01, offset: 0.05, fadeOut: 0.06, wet: 0.35 });
+        setTimeout(ringB, 3e3);
+      };
+      ringB();
+      return () => {
+        alive = false;
+      };
+    }
     const ring = () => {
       if (!alive) return;
       const t = this.now;
@@ -3914,6 +4155,19 @@ var Sound = class {
   musicBox(notes, { tempo = 0.42, detune = 0, pos = null, vol = 0.22 } = {}) {
     if (!this.ctx) return 0;
     const t0 = this.now + 0.05;
+    if (this.has("tine")) {
+      const bases = [78, 89];
+      notes.forEach((n, i) => {
+        if (n == null) return;
+        const t = i * tempo * (1 + (Math.random() - 0.5) * detune * 0.4);
+        const m = n + 12;
+        let k = Math.abs(m - bases[0]) <= Math.abs(m - bases[1]) ? 0 : 1;
+        if (k >= this.bank.tine.length) k = 0;
+        const r = Math.pow(2, (m - bases[k]) / 12) * (1 + (Math.random() - 0.5) * detune * 0.05);
+        this.play("tine", pos, { i: k, vol: vol * 3.2, rate: r, vary: 0, delay: 0.05 + t, wet: 0.45 });
+      });
+      return notes.length * tempo;
+    }
     notes.forEach((n, i) => {
       if (n == null) return;
       const t = t0 + i * tempo * (1 + (Math.random() - 0.5) * detune * 0.4);
@@ -3937,6 +4191,10 @@ var Sound = class {
   // Muffled, wordless voice (formant-filtered buzz) to sit under subtitles
   voice(text, { f0 = 200, pos = null, vol = 0.12, rate = 0.075, whisper = false } = {}) {
     if (!this.ctx) return;
+    if (/\b(hee|ha|hi)( (hee|ha|hi))+/i.test(text) && this.has("giggle")) {
+      const r = this.play("giggle", pos, { vol: vol * 4, rate: f0 > 300 ? 1.06 : 1, vary: 0.06 });
+      return r ? r.dur : 1;
+    }
     const syl = Math.max(2, Math.round(text.replace(/[^a-z]/gi, "").length / 2.6));
     const t0 = this.now + 0.05;
     const dur = syl * rate * 2.2;
@@ -3979,6 +4237,7 @@ var Sound = class {
   memoryIn() {
     if (!this.ctx) return;
     const t = this.now;
+    this.play("clock", null, { vol: 0.35, dur: 9, offset: "rand", fadeIn: 2, fadeOut: 3, wet: 0.5, lp: 4e3, vary: 0 });
     const s = this.noiseSrc();
     const f = this.filt("bandpass", 400, 0.7);
     const g = this.out(null, 0.9);
@@ -4048,6 +4307,10 @@ var Sound = class {
     s.stop(t + 1);
   }
   // Rhythmic creak of a rocking chair
+  // one-off real recordings used by the story
+  fx(k, pos, o = {}) {
+    return this.play(k, pos, o);
+  }
   rocking(pos, times = 8) {
     for (let i = 0; i < times; i++) setTimeout(() => this.creak(pos, 0.5, 0.5), i * 1300);
   }
@@ -4055,7 +4318,11 @@ var Sound = class {
   childSteps(from, to, n = 8) {
     for (let i = 0; i < n; i++) setTimeout(() => {
       const k = i / (n - 1);
-      this.footstep("wood", { x: from.x + (to.x - from.x) * k, y: 0.2, z: from.z + (to.z - from.z) * k }, 0.6);
+      {
+        const p = { x: from.x + (to.x - from.x) * k, y: 0.2, z: from.z + (to.z - from.z) * k };
+        if (this.has("step_wood")) this.play("step_wood", p, { vol: 0.32, rate: 1.3, vary: 0.12, lp: 3500 });
+        else this.footstep("wood", p, 0.6);
+      }
     }, i * 170);
   }
   silence(sec = 2) {
@@ -4758,7 +5025,7 @@ var Story = class {
         const d = R.drawer;
         if (d.target === 0) {
           d.target = 1;
-          this.s.creak(V2(9.6, 0.9, 10), 0.4, 0.4);
+          if (!this.s.fx("drawer", V2(9.6, 0.6, 10), { vol: 0.9, dur: 1.2 })) this.s.creak(V2(9.6, 0.9, 10), 0.4, 0.4);
           setTimeout(() => g.say("Old receipts. A hospital bracelet, cut off, with no name on it. A red hair ribbon. Not yours."), 500);
         } else {
           d.target = 0;
@@ -4794,7 +5061,10 @@ var Story = class {
       if (st.wantPole) g.objective("Open the attic hatch in the hall ceiling.");
     }, enabled: () => R.pole.visible });
     h.interact(R.workbench, { prompt: () => st.mem.bench ? "The unfinished crib" : "Touch the crib rails", act: () => st.mem.bench ? g.say("Crib rails, sanded smooth and never put together. Somebody started on the little room long before there was a baby to put in it.", 6) : this.memBench(), enabled: free });
-    h.interact(R.freezer.hit, { prompt: () => "The freezer", act: () => g.say("It's humming, though the power is off. Inside, only frost. And small handprints on the inside of the lid.", 6) });
+    h.interact(R.freezer.hit, { prompt: () => "The freezer", act: () => {
+      this.s.fx("freezer", R.freezer.hit.getWorldPosition(new THREE9.Vector3()), { vol: 0.8, dur: 2.2 });
+      g.say("It's humming, though the power is off. Inside, only frost. And small handprints on the inside of the lid.", 6);
+    } });
     h.interact(R.crawl.hit, { prompt: () => "Look into the crawlspace", act: () => this.crawl() });
     this.makeHatch();
     h.interact(R.atticHatch, { prompt: () => "Climb down the ladder", act: () => this.fromAttic(), enabled: () => !g.busy && g.level === 1 });
@@ -4939,6 +5209,7 @@ var Story = class {
     g.lockMove = true;
     this.hunter.pause(true);
     this.s.memoryIn();
+    this.s.fx("kids", null, { dur: 9, offset: "rand", lp: 1400, wet: 0.9, fadeIn: 2.5, fadeOut: 3, vol: 0.35 });
     await g.tween(g.G.flash, "value", 0.9, 1.5);
     this.h.present.forEach((o) => o.visible = false);
     this.h.past.forEach((o) => o.visible = true);
@@ -5506,7 +5777,8 @@ var Story = class {
     }
     MB.lid.rotation.x = -1.6;
     MB.dancer.visible = true;
-    this.s.musicBox(LULLABY.slice(0, 8), { tempo: 0.5, detune: 0.6, pos: MB.pos, vol: 0.13 });
+    const w = this.s.fx("wind", MB.pos, { vol: 0.9, dur: 1.6 });
+    setTimeout(() => this.s.musicBox(LULLABY.slice(0, 8), { tempo: 0.5, detune: 0.6, pos: MB.pos, vol: 0.13 }), w ? 1500 : 0);
     g.say(st.phoned ? "" : "It plays the lullaby, slow and out of tune. The little velvet tray is empty.", 5);
   }
   // ---------------------------------------------------------------- the garden & the shed
@@ -5529,8 +5801,10 @@ var Story = class {
       if (code === CODE) {
         this.R.shedDoor.locked = false;
         this.R.padlock.visible = false;
-        this.s.click(this.R.shedDoor.pos);
-        this.s.thud(this.R.shedDoor.pos, 0.3);
+        if (!this.s.fx("clasp", this.R.shedDoor.pos, { vol: 1, dur: 1.6 })) {
+          this.s.click(this.R.shedDoor.pos);
+          this.s.thud(this.R.shedDoor.pos, 0.3);
+        }
         g.say("The lock drops open.");
         return true;
       }
@@ -5601,10 +5875,13 @@ var Story = class {
     g.lockMove = true;
     await g.tween(g.G.fade, "value", 0.85, 0.6);
     for (let i = 0; i < 7; i++) {
-      this.s.footstep("grass", G.pos, 1.2);
-      this.s.thud(G.pos, 0.25);
-      await g.wait(0.65);
+      if (!this.s.fx("dig", G.pos, { vol: 1, rate: 0.9 + Math.random() * 0.2 })) {
+        this.s.footstep("grass", G.pos, 1.2);
+        this.s.thud(G.pos, 0.25);
+      }
+      await g.wait(0.75);
     }
+    this.s.fx("clink", G.pos, { vol: 0.8 });
     G.dug = true;
     G.mound.visible = false;
     G.hole.visible = true;
@@ -5619,7 +5896,7 @@ var Story = class {
     const g = this.g, st = this.st;
     st.items.tin = true;
     this.R.tin.visible = false;
-    this.s.click();
+    if (!this.s.fx("tin", null, { vol: 0.8, dur: 1.5 })) this.s.click();
     this.items();
     g.showNote(`<p>Inside the tin, wrapped in a baby blanket gone grey:</p><p>A hospital bracelet, small enough to fit around two of your fingers. <b>ELLIS</b>. March 17.</p><p>A lock of fine dark hair, tied with red thread.</p><p>A photograph of a woman in a hospital bed. She is holding something very small and looking at the camera as if daring it to take him away.</p>`);
     g._noteCb = () => {
@@ -6046,6 +6323,7 @@ var Story = class {
         st.nurseryEntered = true;
         st.nurseryOpened = true;
         this.items();
+        this.s.fx("baby", V2(-2, 1, 4.5), { vol: 0.25, delay: 6, dur: 3.5, offset: "rand", lp: 2500, wet: 0.7, fadeIn: 0.4, fadeOut: 1.2 });
         this.s.musicBox(LULLABY, { tempo: 0.62, detune: 0.5, pos: V2(-2, 1.2, 4.5), vol: 0.13 });
         g.objective("");
         setTimeout(() => g.say("The mobile above the crib is turning. There is no draught."), 2500);
@@ -6567,6 +6845,7 @@ var Game = class {
     }, 600);
   }
   showNote(html) {
+    this.sound.fx && this.sound.fx("page", null, { vol: 0.7, wet: 0.1 });
     this.noteOpen = true;
     $3("noteText").innerHTML = html;
     $3("note").classList.remove("hidden");
@@ -6602,9 +6881,18 @@ var Game = class {
     this.house = new House(this.scene, name);
     this.vol = new Volumetrics(this.scene, this.house, this.moon);
     const lp = document.querySelector("#loading p");
-    const res = await applyPhotos(this.renderer, (f) => {
-      lp.textContent = `Unpacking the house\u2026 ${Math.round(f * 100)}%`;
-    });
+    let pf = 0, sf = 0;
+    const show = () => {
+      lp.textContent = `Unpacking the house\u2026 ${Math.round((pf * 0.7 + sf * 0.3) * 100)}%`;
+    };
+    const snd = this.sound.ctx ? Promise.race([this.sound.loadBank((f) => {
+      sf = f;
+      show();
+    }), new Promise((r) => setTimeout(r, 4e4))]) : Promise.resolve();
+    const [res] = await Promise.all([applyPhotos(this.renderer, (f) => {
+      pf = f;
+      show();
+    }), snd]);
     this.photoResult = res;
     this.renderer.compile(this.scene, this.camera);
     this.story = new Story(this);
@@ -6725,6 +7013,12 @@ var Game = class {
     cam.updateMatrixWorld();
     const fwd = new THREE10.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.sound.setListener(cam.position, fwd);
+    if (!this.sound.muffle && this.house) this.sound.muffle = (p) => {
+      const lv = p.y < -0.4 ? -1 : p.y > 2.75 ? 1 : 0;
+      if (lv !== this.level) return 650;
+      const r = this.house.roomAt(p.x, p.z, lv);
+      return r === this.room ? 0 : !r || !this.room ? 1100 : 1700;
+    };
     this.flashDir.lerp(fwd, 1 - Math.exp(-dt * 14)).normalize();
     const handOff = new THREE10.Vector3(0.16, -0.18, 0.05).applyQuaternion(cam.quaternion);
     this.flash.position.copy(cam.position).add(handOff);
@@ -6762,8 +7056,10 @@ var Game = class {
     this.rainU.time.value = this.time;
     this.rainU.center.value.copy(cam.position);
     if (this.house.grassTime) this.house.grassTime.value = this.time;
+    this.sound.setRoom && this.sound.setRoom(this.outdoors ? "outside" : this.level === -1 ? "basement" : this.level === 1 ? "attic" : room || "hall");
     if (this.outdoors !== this._wasOut) {
       this._wasOut = this.outdoors;
+      this.sound.setOutdoors && this.sound.setOutdoors(this.outdoors);
       this.sound.setRain(this.outdoors ? 0.22 : this.G.memory.value ? 0.012 : 0.06);
     }
     this.updatePool();
@@ -6851,6 +7147,7 @@ Game.prototype.goLevel = async function(lv, x, z, yaw, { steps = 8, surface = "w
 };
 var game = new Game();
 window.__game = game;
+prefetchSounds();
 prefetch([
   ["wood_floor_worn"],
   ["old_linoleum_flooring_01"],

@@ -8,7 +8,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Volumetrics } from './volumetrics.js';
 import { House } from './house.js';
-import { Sound } from './audio.js';
+import { Sound, prefetchSounds } from './audio.js';
 import { setAnisotropy, flashlightCookie } from './textures.js';
 import { Story } from './story.js';
 import { applyPhotos, prefetch, coarse } from './photo.js';
@@ -229,7 +229,7 @@ class Game {
     await this.wait(opts.gap ?? 0.35);
   }
   objective(text) { const el = $('obj'); el.classList.remove('show'); setTimeout(() => { el.textContent = text; if (text) el.classList.add('show'); }, 600); }
-  showNote(html) { this.noteOpen = true; $('noteText').innerHTML = html; $('note').classList.remove('hidden'); }
+  showNote(html) { this.sound.fx && this.sound.fx('page', null, { vol: 0.7, wet: 0.1 }); this.noteOpen = true; $('noteText').innerHTML = html; $('note').classList.remove('hidden'); }
   closeNote() { this.noteOpen = false; $('note').classList.add('hidden'); if (this._noteCb) { const cb = this._noteCb; this._noteCb = null; cb(); } }
 
   async lightning(strength = 1) {
@@ -248,7 +248,9 @@ class Game {
     this.house = new House(this.scene, name);
     this.vol = new Volumetrics(this.scene, this.house, this.moon);
     const lp = document.querySelector('#loading p');
-    const res = await applyPhotos(this.renderer, f => { lp.textContent = `Unpacking the house\u2026 ${Math.round(f * 100)}%`; });
+    let pf = 0, sf = 0; const show = () => { lp.textContent = `Unpacking the house\u2026 ${Math.round((pf * 0.7 + sf * 0.3) * 100)}%`; };
+    const snd = this.sound.ctx ? Promise.race([this.sound.loadBank(f => { sf = f; show(); }), new Promise(r => setTimeout(r, 40000))]) : Promise.resolve();
+    const [res] = await Promise.all([applyPhotos(this.renderer, f => { pf = f; show(); }), snd]);
     this.photoResult = res;
     this.renderer.compile(this.scene, this.camera);
     this.story = new Story(this);
@@ -334,6 +336,12 @@ class Game {
     cam.updateMatrixWorld();
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.sound.setListener(cam.position, fwd);
+    if (!this.sound.muffle && this.house) this.sound.muffle = p => {
+      const lv = p.y < -0.4 ? -1 : p.y > 2.75 ? 1 : 0;
+      if (lv !== this.level) return 650;
+      const r = this.house.roomAt(p.x, p.z, lv);
+      return r === this.room ? 0 : (!r || !this.room) ? 1100 : 1700;
+    };
 
     // flashlight follows the view with a slight, hand-held lag
     this.flashDir.lerp(fwd, 1 - Math.exp(-dt * 14)).normalize();
@@ -361,7 +369,8 @@ class Game {
     this.house.refs.mirror.visible = this.level === 0 && (room === 'bath' || (room === 'hall' && this.pos.x < 3.2));
     this.rain.visible = this.outdoors && !this.camOverride; this.rainU.time.value = this.time; this.rainU.center.value.copy(cam.position);
     if (this.house.grassTime) this.house.grassTime.value = this.time;
-    if (this.outdoors !== this._wasOut) { this._wasOut = this.outdoors; this.sound.setRain(this.outdoors ? 0.22 : (this.G.memory.value ? 0.012 : 0.06)); }
+    this.sound.setRoom && this.sound.setRoom(this.outdoors ? 'outside' : this.level === -1 ? 'basement' : this.level === 1 ? 'attic' : room || 'hall');
+    if (this.outdoors !== this._wasOut) { this._wasOut = this.outdoors; this.sound.setOutdoors && this.sound.setOutdoors(this.outdoors); this.sound.setRain(this.outdoors ? 0.22 : (this.G.memory.value ? 0.012 : 0.06)); }
     this.updatePool();
     this.house.rainMat.map.offset.y += dt * 0.25;
 
@@ -419,6 +428,7 @@ Game.prototype.goLevel = async function (lv, x, z, yaw, { steps = 8, surface = '
 const game = new Game();
 window.__game = game;
 // start downloading the photographed surfaces while the title screen is up
+prefetchSounds();
 prefetch([['wood_floor_worn'], ['old_linoleum_flooring_01'], ['long_white_tiles'], ['worn_tile_floor'], ['decrepit_wallpaper'], ['painted_plaster_wall'], ['ceiling_interior'], ['wood_table_worn'], ['wood_cabinet_worn_long'], ['red_brick_03'], ['rough_linen', false], ['dirty_carpet', false], ['waffle_pique_cotton', false], ['white_plaster_02', false], ['curly_teddy_natural', false],
   ['weathered_plank_siding'], ['grey_roof_tiles'], ['roof_planks'], ['old_planks_02'], ['raw_plank_wall'], ['concrete_floor_worn_001'], ['concrete_block_wall'], ['leafy_grass'], ['worn_brick_path'], ['brown_mud_leaves_01'], ['bark_willow'], ['weathered_planks'], ['rough_pine_door'], ['rusty_metal_02']]);
 $('begin').addEventListener('click', start);
