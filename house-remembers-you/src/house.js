@@ -6,6 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import * as T from './textures.js';
 import { addDetails } from './details.js';
+import { photo } from './photo.js';
+import { buildAreas, areaMaterials } from './areas.js';
 
 export const CEIL = 2.7;
 const WT = 0.07; // half wall thickness (each room owns one layer)
@@ -30,7 +32,8 @@ export class House {
     this.statics = new Map(); // material -> geometries[]
     this.present = []; this.past = []; // objects shown only now / only in memories
     this.refs = {};
-    this.floorZones = [];
+    this.floorZones = []; this.fixtures = [];
+    this.lv = 0; this.Y = 0; // level being built (0 ground, -1 basement, 1 attic) and its floor height
     this.makeMaterials();
     this.build();
     this.flush();
@@ -54,6 +57,27 @@ export class House {
     M.glass = new THREE.MeshPhysicalMaterial({ color: 0x9fb0c0, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
     M.screen = new THREE.MeshPhysicalMaterial({ color: 0x0e1210, roughness: 0.15, clearcoat: 1 });
     M.lampshade = new THREE.MeshStandardMaterial({ color: 0xd8c8a0, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
+    M.bathFloor = T.tiles(32);
+    areaMaterials(M);
+    // photographed surfaces replace the code-made ones when they arrive
+    const WALL = [1.35, CEIL];
+    photo(M.wood, 'wood_floor_worn', { uv: 2, tint: 0xd8d0c8 });
+    photo(M.vinyl, 'old_linoleum_flooring_01', { uv: 1, tint: 0xc8c0b4 });
+    photo(M.tile, 'long_white_tiles', { uv: 0.9, tint: 0xd8d4c8 });
+    photo(M.bathFloor, 'worn_tile_floor', { uv: 0.6 });
+    photo(M.hall, 'decrepit_wallpaper', { uv: WALL, tint: 0xcfc4b0 });
+    photo(M.kitchenW, 'painted_plaster_wall', { uv: WALL, tint: 0xd8cfae });
+    for (const k of ['living', 'child', 'nursery', 'parents']) photo(M[k], 'decrepit_wallpaper', { uv: WALL, color: false, normal: 1.2 });
+    photo(M.ceil, 'ceiling_interior', { uv: 2, tint: 0xd0ccc4 });
+    photo(M.dark, 'wood_table_worn', { uv: 1 });
+    photo(M.oak, 'wood_cabinet_worn_long', { uv: 1 });
+    photo(M.brick, 'red_brick_03', { uv: 1.2 });
+    photo(M.sheet, 'rough_linen', { uv: 3, color: false, normal: 0.8 });
+    photo(M.rug, 'dirty_carpet', { uv: [3.6, 2.7], color: false });
+    photo(M.runner, 'dirty_carpet', { uv: [11.5, 0.9], color: false });
+    photo(M.blanket, 'waffle_pique_cotton', { uv: 1, color: false });
+    photo(M.blanketBlue, 'waffle_pique_cotton', { uv: 1, color: false });
+    for (const k of ['paint', 'paintGreen', 'paintBlue']) photo(M[k], 'white_plaster_02', { uv: 1, color: false, normal: 0.5 });
   }
 
   // ---------- static geometry helpers ----------
@@ -72,7 +96,7 @@ export class House {
     const g = new RoundedBoxGeometry(sx, sy, sz, 2, r).translate(cx, cy, cz);
     this.addStatic(g, mat, opt);
   }
-  collide(x0, z0, x1, z1) { this.colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), on: true }); return this.colliders[this.colliders.length - 1]; }
+  collide(x0, z0, x1, z1, lv = this.lv) { this.colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), on: true, lv }); return this.colliders[this.colliders.length - 1]; }
   flush() {
     for (const [mat, list] of this.statics) {
       const g = mergeGeometries(list, false);
@@ -86,12 +110,18 @@ export class House {
 
   // ---------- rooms ----------
   // openings: { n:[{c,w,type,sill,top}], s:[], e:[], w:[] }  c = absolute coordinate along that wall
-  room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings = {}, surface = 'wood', wsu = 1 / 1.35, wsv = 1 / CEIL) {
-    this.floorZones.push({ x0, z0, x1, z1, surface, name });
+  room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings = {}, surface = 'wood', wsu = 1 / 1.35, wsv = 1 / CEIL, opt = {}) {
+    const Y = this.Y, box0 = this.box;
+    this.box = (a, b, c, d, e, f, m, o) => box0.call(this, a, b + Y, c, d, e + Y, f, m, o);
+    try { this._room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings, surface, wsu, wsv, opt); } finally { this.box = box0; }
+  }
+  _room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings, surface, wsu, wsv, opt) {
+    const Y = this.Y, ext = opt.ext || [], H = opt.h ?? CEIL;
+    this.floorZones.push({ x0, z0, x1, z1, surface, name, lv: this.lv });
     // floor & ceiling
-    const fl = new THREE.BoxGeometry(x1 - x0, 0.05, z1 - z0).translate((x0 + x1) / 2, -0.025, (z0 + z1) / 2);
+    const fl = new THREE.BoxGeometry(x1 - x0, 0.05, z1 - z0).translate((x0 + x1) / 2, -0.025 + Y, (z0 + z1) / 2);
     this.addStatic(fl, floorMat, { su: 1 / floorScale });
-    this.box(x0, CEIL, z0, x1, CEIL + 0.08, z1, this.M.ceil, { su: 0.5 });
+    if (opt.ceil !== false) this.box(x0, H, z0, x1, H + 0.08, z1, opt.ceilMat || this.M.ceil, { su: 0.5 });
     const walls = {
       n: { a0: x0, a1: x1, fixed: z0, inward: 1, along: 'x' },
       s: { a0: x0, a1: x1, fixed: z1, inward: -1, along: 'x' },
@@ -105,6 +135,12 @@ export class House {
         if (a1 - a0 < 0.001 || y1 - y0 < 0.001) return;
         if (W.along === 'x') { this.box(a0, y0, Math.min(f0, f1), a1, y1, Math.max(f0, f1), wallMat, { su: wsu, sv: wsv }); if (collide) this.collide(a0, f0, a1, f1); }
         else { this.box(Math.min(f0, f1), y0, a0, Math.max(f0, f1), y1, a1, wallMat, { su: wsu, sv: wsv }); if (collide) this.collide(f0, a0, f1, a1); }
+        if (ext.includes(side)) { // weatherboard on the outside face
+          const e0 = f0 - W.inward * 0.055, ya = y0 <= 0.001 ? -0.35 : y0, yb = y1 >= H - 0.001 ? (opt.extTop ?? H + 0.25) : y1;
+          const xa = a0 - (a0 <= W.a0 + 0.001 ? 0.055 : 0), xb = a1 + (a1 >= W.a1 - 0.001 ? 0.055 : 0);
+          if (W.along === 'x') this.box(xa, ya, Math.min(f0, e0), xb, yb, Math.max(f0, e0), this.M.siding, { su: 1 });
+          else this.box(Math.min(f0, e0), ya, xa, Math.max(f0, e0), yb, xb, this.M.siding, { su: 1 });
+        }
       };
       // trim strip along the inner face
       const trim = (a0, a1, y0, y1, depth) => {
@@ -115,33 +151,33 @@ export class House {
       let a = W.a0; const baseRuns = [];
       for (const o of ops) {
         const b0 = o.c - o.w / 2, b1 = o.c + o.w / 2;
-        seg(a, b0, 0, CEIL, true); baseRuns.push([a, b0]);
+        seg(a, b0, 0, H, true); baseRuns.push([a, b0]);
         const top = o.top ?? 2.1;
-        if (o.type === 'door') { seg(b0, b1, top, CEIL, false); }
-        else { const sill = o.sill ?? 0.9; seg(b0, b1, 0, sill, true); seg(b0, b1, top, CEIL, false); baseRuns.push([b0, b1]); this.window(W, o, f0, sill, top); }
+        if (o.type === 'door') { seg(b0, b1, top, H, false); }
+        else { const sill = o.sill ?? 0.9; seg(b0, b1, 0, sill, true); seg(b0, b1, top, H, false); baseRuns.push([b0, b1]); this.window(W, o, f0, sill, top, opt.frameMat); }
         // casing around the opening on this side
         const cw = 0.075, cd = 0.022;
-        trim(b0 - cw, b0, 0, top + cw, cd); trim(b1, b1 + cw, 0, top + cw, cd); trim(b0 - cw, b1 + cw, top, top + cw, cd);
+        if (opt.trim !== false) { trim(b0 - cw, b0, 0, top + cw, cd); trim(b1, b1 + cw, 0, top + cw, cd); trim(b0 - cw, b1 + cw, top, top + cw, cd); }
         // jamb lining inside the opening
+        if (opt.trim === false) { a = b1; continue; }
         if (W.along === 'x') { this.box(b0, 0, Math.min(f0, f1), b0 + 0.02, top, Math.max(f0, f1), this.M.paint); this.box(b1 - 0.02, 0, Math.min(f0, f1), b1, top, Math.max(f0, f1), this.M.paint); }
         else { this.box(Math.min(f0, f1), 0, b0, Math.max(f0, f1), top, b0 + 0.02, this.M.paint); this.box(Math.min(f0, f1), 0, b1 - 0.02, Math.max(f0, f1), top, b1, this.M.paint); }
         a = b1;
       }
-      seg(a, W.a1, 0, CEIL, true); baseRuns.push([a, W.a1]);
+      seg(a, W.a1, 0, H, true); baseRuns.push([a, W.a1]);
       // baseboard and crown moulding
-      for (const [r0, r1] of baseRuns) trim(r0, r1, 0, 0.13, 0.018);
-      trim(W.a0, W.a1, CEIL - 0.09, CEIL, 0.03);
+      if (opt.trim !== false) { for (const [r0, r1] of baseRuns) trim(r0, r1, 0, 0.13, 0.018); trim(W.a0, W.a1, H - 0.09, H, 0.03); }
     }
   }
 
-  window(W, o, f0, sill, top) {
-    this.windows.push({ W, o, sill, top });
+  window(W, o, f0, sill, top, frameMat) {
+    this.windows.push({ W, o, sill: sill + this.Y, top: top + this.Y, lv: this.lv });
     const M = this.M, b0 = o.c - o.w / 2, b1 = o.c + o.w / 2, mid = W.fixed; // glass sits in the wall plane
-    const g = new THREE.Group(); this.scene.add(g);
+    const g = new THREE.Group(); g.position.y = this.Y; this.scene.add(g);
     const along = W.along === 'x';
     const place = (m, a, y, d, sa, sy, sd) => { if (along) { m.position.set(a, y, d); m.scale.set(sa, sy, sd); } else { m.position.set(d, y, a); m.scale.set(sd, sy, sa); } };
     const unit = new THREE.BoxGeometry(1, 1, 1);
-    const fr = (a, y, sa, sy, depth = 0.09) => { const m = new THREE.Mesh(unit, M.paint); place(m, a, y, mid, sa, sy, depth); m.castShadow = true; m.receiveShadow = true; g.add(m); };
+    const fr = (a, y, sa, sy, depth = 0.09) => { const m = new THREE.Mesh(unit, frameMat || M.paint); place(m, a, y, mid, sa, sy, depth); m.castShadow = true; m.receiveShadow = true; g.add(m); };
     fr(b0 + 0.03, (sill + top) / 2, 0.06, top - sill); fr(b1 - 0.03, (sill + top) / 2, 0.06, top - sill);
     fr(o.c, top - 0.03, o.w, 0.06); fr(o.c, sill + 0.03, o.w, 0.06); fr(o.c, (sill + top) / 2, o.w, 0.04, 0.05); fr(o.c, (sill + top) / 2, 0.035, top - sill, 0.05);
     // sill board on the inside
@@ -157,10 +193,10 @@ export class House {
   }
 
   // ---------- doors ----------
-  door({ x, z, axis, w = 0.86, hinge = -1, swing = 1, open = 0, locked = false, mat, label = 'door', onLocked }) {
+  door({ x, z, axis, w = 0.86, hinge = -1, swing = 1, open = 0, locked = false, mat, label = 'door', onLocked, y = this.Y }) {
     const M = this.M; const pivot = new THREE.Group();
     const hingeA = (axis === 'x' ? x : z) + hinge * (w / 2);
-    if (axis === 'x') pivot.position.set(hingeA, 0, z); else pivot.position.set(x, 0, hingeA);
+    if (axis === 'x') pivot.position.set(hingeA, y, z); else pivot.position.set(x, y, hingeA);
     let base; if (axis === 'x') base = hinge < 0 ? 0 : Math.PI; else base = hinge < 0 ? -Math.PI / 2 : Math.PI / 2;
     const leaf = new THREE.Group(); pivot.add(leaf);
     const pw = w - 0.03, ph = 2.06;
@@ -173,7 +209,7 @@ export class House {
     for (const s of [-1, 1]) { const k = this.mesh(new THREE.SphereGeometry(0.028, 16, 12), M.brass, pw - 0.06, 1.0, s * 0.055, { parent: leaf }); const st = this.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05), M.brass, pw - 0.06, 1.0, s * 0.03, { parent: leaf }); st.rotation.x = Math.PI / 2; }
     this.scene.add(pivot);
     const col = axis === 'x' ? this.collide(x - w / 2, z - 0.06, x + w / 2, z + 0.06) : this.collide(x - 0.06, z - w / 2, x + 0.06, z + w / 2);
-    const d = { pivot, base, swing, amt: open, target: open, locked, col, label, w, onLocked, pos: new THREE.Vector3(axis === 'x' ? x : x, 1.0, axis === 'x' ? z : z), slam: false };
+    const d = { pivot, base, swing, amt: open, target: open, locked, col, label, w, onLocked, pos: new THREE.Vector3(x, y + 1.0, z), slam: false };
     d.update = (dt) => {
       const sp = d.slam ? 6 : 1.4;
       d.amt += Math.sign(d.target - d.amt) * Math.min(Math.abs(d.target - d.amt), dt * sp);
@@ -239,27 +275,30 @@ export class House {
   build() {
     const M = this.M;
     // ---- rooms ----
+    const X = (...ext) => ({ ext, extTop: 3.02 }), W = 1 / 1.35, WV = 1 / CEIL;
     this.room('kitchen', 0, 0, 5, 5, M.kitchenW, M.vinyl, 1, {
       n: [{ c: 2.5, w: 1.2, type: 'window' }], w: [{ c: 3.2, w: 1.0, type: 'window' }],
-      s: [{ c: 3.0, w: 0.9, type: 'door' }], e: [{ c: 2.5, w: 1.0, type: 'door' }],
-    }, 'vinyl');
+      s: [{ c: 1.0, w: 0.82, type: 'door' }, { c: 3.0, w: 0.9, type: 'door' }], e: [{ c: 2.5, w: 1.0, type: 'door' }],
+    }, 'vinyl', W, WV, X('n', 'w'));
     this.room('living', 5, 0, 14, 5, M.living, M.wood, 2, {
-      n: [{ c: 7.5, w: 1.25, type: 'window' }, { c: 11.3, w: 1.25, type: 'window' }],
+      n: [{ c: 7.5, w: 1.25, type: 'window' }, { c: 10.0, w: 0.9, type: 'door' }, { c: 11.3, w: 1.25, type: 'window' }],
       w: [{ c: 2.5, w: 1.0, type: 'door' }], s: [{ c: 9.5, w: 1.6, type: 'door' }],
-    });
+    }, 'wood', W, WV, X('n', 'e'));
     this.room('hall', 0, 5, 14, 7, M.hall, M.wood, 2, {
       n: [{ c: 3.0, w: 0.9, type: 'door' }, { c: 9.5, w: 1.6, type: 'door' }],
       s: [{ c: 2.0, w: 0.86, type: 'door' }, { c: 6.5, w: 0.86, type: 'door' }, { c: 11.5, w: 0.86, type: 'door' }],
       w: [{ c: 6.0, w: 0.86, type: 'door' }], e: [{ c: 6.0, w: 0.96, type: 'door', top: 2.15 }],
-    });
-    this.room('bath', 0, 7, 4, 12, M.tile, M.tile, 0.6, { n: [{ c: 2.0, w: 0.86, type: 'door' }], s: [{ c: 2.4, w: 0.7, type: 'window', sill: 1.35, top: 2.0 }] }, 'tile', 1 / 0.9, 1 / 0.9);
-    this.room('child', 4, 7, 9, 12, M.child, M.wood, 2, { n: [{ c: 6.5, w: 0.86, type: 'door' }], s: [{ c: 6.8, w: 1.2, type: 'window' }] });
-    this.room('parents', 9, 7, 14, 12, M.parents, M.wood, 2, { n: [{ c: 11.5, w: 0.86, type: 'door' }], s: [{ c: 11.0, w: 1.2, type: 'window' }], e: [{ c: 11.0, w: 0.9, type: 'window' }] });
-    this.room('nursery', -4, 4, 0, 8, M.nursery, M.wood, 2, { e: [{ c: 6.0, w: 0.86, type: 'door' }], w: [{ c: 6.0, w: 0.9, type: 'window' }] });
+    }, 'wood', W, WV, X('e'));
+    this.room('bath', 0, 7, 4, 12, M.tile, M.bathFloor, 0.6, { n: [{ c: 2.0, w: 0.86, type: 'door' }], s: [{ c: 2.4, w: 0.7, type: 'window', sill: 1.35, top: 2.0 }] }, 'tile', 1 / 0.9, 1 / 0.9, X('w', 's'));
+    this.room('child', 4, 7, 9, 12, M.child, M.wood, 2, { n: [{ c: 6.5, w: 0.86, type: 'door' }], s: [{ c: 6.8, w: 1.2, type: 'window' }] }, 'wood', W, WV, X('s'));
+    this.room('parents', 9, 7, 14, 12, M.parents, M.wood, 2, { n: [{ c: 11.5, w: 0.86, type: 'door' }], s: [{ c: 11.0, w: 1.2, type: 'window' }], e: [{ c: 11.0, w: 0.9, type: 'window' }] }, 'wood', W, WV, X('s', 'e'));
+    this.room('nursery', -4, 4, 0, 8, M.nursery, M.wood, 2, { e: [{ c: 6.0, w: 0.86, type: 'door' }], w: [{ c: 6.0, w: 0.9, type: 'window' }] }, 'wood', W, WV, { ext: ['n', 'w', 's'], extTop: 2.88 });
 
     this.kitchen(); this.living(); this.hall(); this.bath(); this.childRoom(); this.parentsRoom(); this.nursery();
     this.outside();
     addDetails(this);
+    buildAreas(this);
+    for (const [x, z] of [[2.5, 2.5], [3.5, 6.0], [10.5, 6.0], [2.0, 9.6], [6.5, 9.6], [9.6, 2.5], [11.5, 9.6], [-2.0, 6.0]]) this.fixtures.push({ pos: new THREE.Vector3(x, 2.3, z), lv: 0, color: 0xffcf9a, power: 5, range: 8, needsPower: true });
 
     // ---- doors ----
     const D = this.refs;
@@ -267,7 +306,12 @@ export class House {
     D.childDoor = this.door({ x: 6.5, z: 7.0, axis: 'x', hinge: 1, swing: 1, open: 0.0, label: 'bedroom door' });
     D.parentsDoor = this.door({ x: 11.5, z: 7.0, axis: 'x', hinge: -1, swing: -1, open: 0.8, label: 'bedroom door' });
     D.nurseryDoor = this.door({ x: 0, z: 6.0, axis: 'z', hinge: -1, swing: -1, open: 0, locked: true, label: 'small door', mat: M.paintGreen,
-      onLocked: g => g.say(g.state.hasKey ? '' : (g.state.noteRead ? 'Locked. The realtor said the key might be in the main bedroom.' : 'Locked. You don\'t remember this door.')) });
+      onLocked: g => g.say(g.state.hasKey ? '' : (g.state.phoned ? 'Locked. It said the key was in the music box.' : 'Locked. You don\'t remember this door.')) });
+    // the basement door in the kitchen (darkness behind it) and the back door to the garden
+    { const v = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 2.1), new THREE.MeshBasicMaterial({ color: 0x000000 })); v.position.set(1.0, 1.05, 4.995); v.rotation.y = Math.PI; this.scene.add(v); }
+    D.basementDoor = this.door({ x: 1.0, z: 4.955, axis: 'x', w: 0.8, hinge: -1, swing: -1, open: 0, label: 'basement door', mat: M.paint });
+    D.basementDoor.col.on = false; D.basementDoor.update = function () {}; // opened by script
+    D.backDoor = this.door({ x: 10.0, z: 0.0, axis: 'x', w: 0.86, hinge: 1, swing: 1, open: 0, locked: true, label: 'back door', mat: M.oak, onLocked: g => g.story.backDoor() });
     D.frontDoor = this.door({ x: 14, z: 6.0, axis: 'z', w: 0.96, hinge: -1, swing: 1, open: 0, locked: true, label: 'front door', mat: M.oak,
       onLocked: g => g.frontDoorLocked() });
   }
@@ -303,7 +347,7 @@ export class House {
     this.chair(tx - 0.3, tz - 0.65, 0); this.chair(tx + 0.3, tz + 0.65, Math.PI);
     const fallen = this.chair(tx + 0.95, tz + 0.2, -Math.PI / 2, true); fallen.rotation.z = Math.PI / 2; fallen.position.y = 0.21;
     // calendar
-    this.frame(1.2, 1.55, 4.925, 0.26, 0.36, Math.PI, T.calendar(), M.paint).children[0].visible = false;
+    this.refs.calendar = this.frame(4.925, 1.55, 4.1, 0.26, 0.36, -Math.PI / 2, T.calendar(), M.paint); this.refs.calendar.children[0].visible = false;
     // height marks on the wall next to the doorway into the hall
     const hm = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 2.1), T.heightMarks(this.name)); hm.position.set(3.68, 1.05, 4.926); hm.rotation.y = Math.PI; this.scene.add(hm);
     this.refs.heightMarks = hm;
@@ -477,7 +521,7 @@ export class House {
     for (let i = 0; i < 7; i++) { const b = this.mesh(new RoundedBoxGeometry(0.07, 0.07, 0.07, 2, 0.008), blockMats[i % 4], 6.2 + Math.random() * 0.6, 0.035, 10.2 + Math.random() * 0.6); b.rotation.y = Math.random() * 3; }
     // a teddy bear sitting against the wall, facing the bed
     const bear = new THREE.Group(); bear.position.set(6.0, 0, 11.75); bear.rotation.y = Math.PI + 0.6; this.scene.add(bear);
-    const fur = T.fabric(49, [120, 86, 56]);
+    const fur = photo(T.fabric(49, [120, 86, 56]), 'curly_teddy_natural', { uv: 0.4, color: false, normal: 1.5 });
     this.mesh(new THREE.SphereGeometry(0.11, 16, 12), fur, 0, 0.12, 0, { parent: bear }).scale.set(1, 1.15, 0.9);
     this.mesh(new THREE.SphereGeometry(0.08, 16, 12), fur, 0, 0.3, 0.02, { parent: bear });
     for (const s of [-1, 1]) { this.mesh(new THREE.SphereGeometry(0.03, 10, 8), fur, s * 0.06, 0.37, 0.02, { parent: bear }); this.mesh(new THREE.SphereGeometry(0.04, 10, 8), fur, s * 0.1, 0.06, 0.07, { parent: bear }); this.mesh(new THREE.SphereGeometry(0.012, 8, 6), M.black, s * 0.028, 0.32, 0.09, { parent: bear }); }
@@ -559,19 +603,16 @@ export class House {
   }
 
   outside() {
-    // ground, a ring of night backdrop, a fence line: seen through windows
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x141a14, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(5, -0.08, 6); ground.receiveShadow = true; this.scene.add(ground);
+    // the night sky ring and the front fence line, seen through the windows
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 24, 48, 1, true), new THREE.MeshBasicMaterial({ map: T.nightBackdrop(), side: THREE.BackSide, color: 0x9aa4b4, fog: false }));
     ring.material.map.wrapS = THREE.RepeatWrapping; ring.material.map.repeat.x = 4;
     ring.position.set(5, 10, 6); this.scene.add(ring); this.refs.sky = ring;
-    const fm = T.darkWood(53, [60, 55, 50]);
-    for (let i = -10; i < 22; i += 0.4) { this.box(i - 0.05, 0, -4.52, i + 0.05, 1.1, -4.49, fm); this.box(i - 0.05, 0, 15.99, i + 0.05, 1.1, 16.02, fm); }
-    this.box(-10, 0.75, -4.55, 22, 0.85, -4.52, fm);
-    for (let i = 0; i < 24; i++) { const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 12; this.addStatic(new THREE.CylinderGeometry(0.15, 0.3, 9, 8).translate(5 + Math.cos(a) * r, 4.5, 6 + Math.sin(a) * r), fm); }
+    const fm = this.M.fence;
+    for (let i = -10; i < 22; i += 0.4) this.box(i - 0.05, 0, 15.99, i + 0.05, 1.1, 16.02, fm);
+    this.box(-10, 0.75, 15.95, 22, 0.85, 15.99, fm);
   }
 
   // which floor are we standing on?
-  surfaceAt(x, z) { for (const f of this.floorZones) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.surface; return 'wood'; }
-  roomAt(x, z) { for (const f of this.floorZones) if (f.name && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.name; return null; }
+  surfaceAt(x, z, lv = 0) { for (const f of this.floorZones) if ((f.lv || 0) === lv && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.surface; return lv === 0 ? 'grass' : 'wood'; }
+  roomAt(x, z, lv = 0) { for (const f of this.floorZones) if (f.name && (f.lv || 0) === lv && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.name; return null; }
 }

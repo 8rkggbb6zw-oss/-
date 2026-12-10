@@ -552,10 +552,11 @@ export function notePaper(lines) {
 
 export function calendar() {
   const w = 256, h = 360; const c = paperBase(w, h, [240, 236, 226]); const x = c.getContext('2d');
-  x.fillStyle = '#7a2020'; x.font = 'bold 28px Georgia'; x.fillText('OCTOBER', 60, 160);
+  x.fillStyle = '#7a2020'; x.font = 'bold 28px Georgia'; x.fillText('MARCH', 76, 160);
   x.fillStyle = '#555'; x.font = '12px Georgia';
   for (let r = 0; r < 5; r++) for (let k = 0; k < 7; k++) { const d = r * 7 + k + 1; if (d > 31) continue; x.strokeStyle = '#bbb'; x.strokeRect(14 + k * 33, 180 + r * 34, 33, 34); x.fillText(String(d), 18 + k * 33, 193 + r * 34); }
-  x.strokeStyle = '#b02020'; x.lineWidth = 3; x.beginPath(); x.arc(14 + 3 * 33 + 16, 180 + 2 * 34 + 17, 16, 0, 7); x.stroke();
+  x.strokeStyle = '#b02020'; x.lineWidth = 3; x.beginPath(); x.arc(14 + 2 * 33 + 16, 180 + 2 * 34 + 17, 16, 0, 7); x.stroke();
+  x.fillStyle = '#902020'; x.font = 'italic bold 15px Georgia'; x.fillText('E.', 14 + 2 * 33 + 13, 180 + 2 * 34 + 30);
   x.fillStyle = '#6a8aa0'; x.fillRect(14, 14, w - 28, 120);
   x.fillStyle = '#4a6a50'; x.beginPath(); x.moveTo(14, 134); x.lineTo(80, 60); x.lineTo(150, 134); x.fill();
   return simpleMat(c, 0.9);
@@ -725,4 +726,13 @@ export function ticking() {
   const W = 256; const p = paint(W, W, (u, v, x, y, o) => { const s = (x % 32) < 5 ? 0.62 : 1; const n = fbm(u * 6, v * 6, 6, 6, 3), f = noise(u * 128, v * 128, 128, 128); const k = s * (0.85 + n * 0.2 + f * 0.05); o[0] = 214 * k; o[1] = 206 * k * (s < 1 ? 0.95 : 1); o[2] = 188 * k * (s < 1 ? 1.15 : 1); o[3] = 0.5 + f * 0.1 + (x % 32 < 5 ? 0.05 : 0); o[4] = 0.95; });
   age(p, { yellow: 0.5, stains: 1, bottomDirt: 0, seed: 88 });
   return pbr(p, { normal: 1.5 });
+}
+
+// Handwritten label / tag / page: lines of text on aged paper (or card)
+export function label(lines, { w = 256, h = 128, font = '28px "Comic Sans MS", "Marker Felt", cursive', color = 'rgba(30,25,20,.85)', tone = [214, 200, 168], align = 'center', lh, rough = 0.9 } = {}) {
+  const c = paperBase(w, h, tone), x = c.getContext('2d');
+  x.fillStyle = color; x.font = font; x.textAlign = align; x.textBaseline = 'middle';
+  const step = lh || h / (lines.length + 1);
+  lines.forEach((l, i) => x.fillText(l, align === 'center' ? w / 2 : 16, step * (i + 1)));
+  return simpleMat(c, rough);
 }

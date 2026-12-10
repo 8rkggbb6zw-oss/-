@@ -10,7 +10,8 @@ const FACE = { '+z': 0, '-z': PI, '+x': PI / 2, '-x': -PI / 2 };
 export function addDetails(h) {
   const M = h.M, S = h.scene;
   const plastic = new THREE.MeshStandardMaterial({ color: 0xd9d1bb, roughness: 0.45 });
-  const frosted = new THREE.MeshPhysicalMaterial({ color: 0xf2eee4, roughness: 0.55, transmission: 0, transparent: true, opacity: 0.82, clearcoat: 0.5 });
+  const frosted = new THREE.MeshPhysicalMaterial({ color: 0xf2eee4, roughness: 0.55, transmission: 0, transparent: true, opacity: 0.82, clearcoat: 0.5, emissive: 0xffc890, emissiveIntensity: 0 });
+  frosted.userData.glow = 1.2; M.lampshade.emissive.set(0xffb060); M.lampshade.userData.glow = 0.5;
   const glassClear = new THREE.MeshPhysicalMaterial({ color: 0xc8d4d0, roughness: 0.08, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false });
   const ceramicBlue = new THREE.MeshPhysicalMaterial({ color: 0x6f8aa8, roughness: 0.3, clearcoat: 0.6 });
   const ceramicCream = new THREE.MeshPhysicalMaterial({ color: 0xe6dcc4, roughness: 0.3, clearcoat: 0.6 });
@@ -28,7 +29,7 @@ export function addDetails(h) {
   };
   [[2.32, 1.2, 4.93, '-z'], [5.07, 1.2, 1.7, '+x'], [8.45, 1.2, 5.07, '+z'], [1.33, 1.2, 6.93, '-z'], [5.88, 1.2, 6.93, '-z'], [12.12, 1.2, 6.93, '-z'], [13.93, 1.2, 5.35, '-x'],
    [2.62, 1.2, 7.07, '+z'], [7.12, 1.2, 7.07, '+z'], [10.88, 1.2, 7.07, '+z'], [-0.07, 1.2, 6.68, '-x']].forEach(p => plate(...p));
-  [[1.0, 0.3, 4.93, '-z'], [3.4, 1.05, 0.07, '+z'], [5.07, 0.3, 0.8, '+x'], [11.0, 0.3, 0.07, '+z'], [6.9, 0.3, 4.93, '-z'], [3.0, 0.3, 6.93, '-z'], [9.0, 0.3, 5.07, '+z'],
+  [[0.35, 0.3, 4.93, '-z'], [3.4, 1.05, 0.07, '+z'], [5.07, 0.3, 0.8, '+x'], [11.0, 0.3, 0.07, '+z'], [6.9, 0.3, 4.93, '-z'], [3.0, 0.3, 6.93, '-z'], [9.0, 0.3, 5.07, '+z'],
    [3.93, 0.3, 8.2, '-x'], [4.07, 0.3, 11.75, '+x'], [8.93, 0.3, 10.0, '-x'], [13.93, 0.3, 10.5, '-x'], [-3.93, 0.3, 7.4, '+x']].forEach(p => plate(...p, 'outlet'));
 
   const dome = (x, z) => {
@@ -160,7 +161,7 @@ export function addDetails(h) {
   m(new THREE.CylinderGeometry(0.1, 0.12, 0.02, 16), M.black, 0, 0.01, 0, ft); m(new THREE.CylinderGeometry(0.008, 0.008, 0.72), M.black, 0, 0.36, 0, ft);
   for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; const t = m(new THREE.CylinderGeometry(0.006, 0.006, 0.65), M.black, Math.cos(a) * 0.05, 0.38, Math.sin(a) * 0.05, ft); t.rotation.z = Math.cos(a) * 0.06; m(new THREE.SphereGeometry(0.014, 8, 6), M.brass, Math.cos(a) * 0.05, 0.72, Math.sin(a) * 0.05, ft); }
   // painting between the windows
-  h.frame(9.4, 1.62, 0.085, 0.66, 0.5, 0, T.painting(), M.brass);
+  h.frame(8.95, 1.62, 0.085, 0.6, 0.46, 0, T.painting(), M.brass);
   // side table with a lamp next to the armchair
   h.box(11.25, 0.55, 4.2, 11.65, 0.58, 4.6, M.dark); for (const [x, z] of [[11.28, 4.23], [11.62, 4.23], [11.28, 4.57], [11.62, 4.57]]) h.box(x - 0.015, 0, z - 0.015, x + 0.015, 0.55, z + 0.015, M.dark);
   h.collide(11.25, 4.2, 11.65, 4.6);

@@ -82,12 +82,26 @@ export class Sound {
   // ---------------- one-shots ----------------
   footstep(surface, pos, vol = 1) {
     if (!this.ctx) return; const t = this.now;
-    const s = this.noiseSrc(); const f = surface === 'tile' ? this.filt('bandpass', 2200, 1.2) : surface === 'rug' ? this.filt('lowpass', 500) : this.filt('lowpass', 900);
+    const s = this.noiseSrc(); const f = surface === 'tile' ? this.filt('bandpass', 2200, 1.2) : surface === 'concrete' ? this.filt('bandpass', 1500, 0.9) : surface === 'grass' ? this.filt('bandpass', 3200, 0.6) : surface === 'rug' ? this.filt('lowpass', 500) : this.filt('lowpass', 900);
     const g = this.out(pos, 0.25); this.env(g, t, 0.004, (surface === 'rug' ? 0.12 : 0.22) * vol, surface === 'tile' ? 0.05 : 0.09);
     s.connect(f); f.connect(g); s.start(t, Math.random() * 2); s.stop(t + 0.2);
     const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(surface === 'tile' ? 160 : 90, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.08);
     const g2 = this.out(pos, 0.2); this.env(g2, t, 0.003, 0.25 * vol, 0.08); o.connect(g2); o.start(t); o.stop(t + 0.12);
     if (surface === 'wood' && Math.random() < 0.18) this.creak(pos, 0.5 * vol, 0.35 + Math.random() * 0.4);
+    if (surface === 'grass') { const s2 = this.noiseSrc(); const f2 = this.filt('highpass', 4000); const g3 = this.out(pos, 0.1); this.env(g3, t + 0.02, 0.02, 0.08 * vol, 0.18); s2.connect(f2); f2.connect(g3); s2.start(t, Math.random()); s2.stop(t + 0.3); }
+  }
+  // your own breathing: held and shaky while hiding, ragged when out of breath
+  breath(on) {
+    if (!this.ctx) return;
+    if (on === undefined) { for (let i = 0; i < 4; i++) setTimeout(() => this.breathOnce(0.09, 0.5), i * 650); return; }
+    clearInterval(this._br); if (on) { this._br = setInterval(() => this.breathOnce(0.045, 1.1), 2100); this.breathOnce(0.05, 1.1); }
+  }
+  breathOnce(vol, len) { const t = this.now; const s = this.noiseSrc(); const f = this.filt('bandpass', 900 + Math.random() * 300, 1.2); const g = this.out(null, 0.05); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f); f.connect(g); s.start(t, Math.random() * 2); s.stop(t + len + 0.05); }
+  // mains hum while the power is on
+  hum(on) {
+    if (!this.ctx) return;
+    if (!this._hum) { this._hum = this.ctx.createGain(); this._hum.gain.value = 0; this._hum.connect(this.master); [60, 120, 180].forEach((f, i) => { const o = this.ctx.createOscillator(); o.frequency.value = f; const g = this.ctx.createGain(); g.gain.value = [0.5, 0.3, 0.12][i]; o.connect(g); g.connect(this._hum); o.start(); }); }
+    this._hum.gain.setTargetAtTime(on ? 0.012 : 0, this.now, 0.3);
   }
   creak(pos, vol = 1, dur = 0.8) {
     if (!this.ctx) return; const t = this.now; const o = this.ctx.createOscillator(); o.type = 'sawtooth';

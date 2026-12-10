@@ -1,19 +1,24 @@
 // Memory "echoes": translucent, light-made people with a simple joint rig.
 import * as THREE from 'three';
-import { otherFace } from './textures.js';
+import { otherFace, fabric } from './textures.js';
+import { photo } from './photo.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const KINDS = {
   warm: { color: 0xffd9a8, emissive: 0xffa860, ei: 0.55, opacity: 0.42 },
   cold: { color: 0x1a1e26, emissive: 0x0d1420, ei: 0.25, opacity: 0.9 },
+  other: { color: 0xb9b3aa, emissive: 0x000000, ei: 0, opacity: 1 },
 };
 
 export function makeFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
   const k = KINDS[kind];
-  const mat = new THREE.MeshStandardMaterial({ color: k.color, emissive: k.emissive, emissiveIntensity: k.ei, roughness: 0.9, transparent: true, opacity: k.opacity, depthWrite: kind === 'cold' });
+  const solid = kind === 'other';
+  const mat = solid ? new THREE.MeshPhysicalMaterial({ color: k.color, roughness: 0.55, sheen: 0.4, sheenColor: 0x9a8a8a, sheenRoughness: 0.6 })
+    : new THREE.MeshStandardMaterial({ color: k.color, emissive: k.emissive, emissiveIntensity: k.ei, roughness: 0.9, transparent: true, opacity: k.opacity, depthWrite: kind === 'cold' });
   const root = new THREE.Group();
   const s = h / 1.72;
   const body = new THREE.Group(); body.scale.setScalar(s); root.add(body);
-  const add = (parent, geo, y, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.scale.set(sx, 1, sz); m.castShadow = kind === 'cold'; parent.add(m); return m; };
+  const add = (parent, geo, y, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.scale.set(sx, 1, sz); m.castShadow = kind !== 'warm'; parent.add(m); return m; };
   const g = (parent, x, y, z = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
 
   const hips = g(body, 0, 0.92);
@@ -46,6 +51,7 @@ export function makeFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
   const J = { hips, torso, neck, head, shL: aL.sh, elL: aL.el, shR: aR.sh, elR: aR.el, hpL: lL.hp, knL: lL.kn, hpR: lR.hp, knR: lR.kn };
 
   let faceMesh = null;
+  if (solid) dressOther({ torso, head, hs, hair, J });
   const fig = {
     root, J, mat, kind, target: {}, opacity: 0, targetOpacity: 1,
     showFace() {
@@ -67,14 +73,48 @@ export function makeFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
       body.position.y += ((fig.targetY || 0) - body.position.y) * a;
       fig.opacity += (fig.targetOpacity - fig.opacity) * (1 - Math.exp(-dt * 2.5));
       const flick = kind === 'warm' ? 0.85 + Math.sin(t * 13 + root.id) * 0.05 + (Math.random() < 0.02 ? -0.4 : 0) : 1;
-      mat.opacity = k.opacity * fig.opacity * flick;
+      if (!solid) mat.opacity = k.opacity * fig.opacity * flick;
       root.visible = fig.opacity > 0.01;
       // breathing
       J.torso.scale.y = 1 + Math.sin(t * 1.6 + root.id) * 0.01;
     },
   };
   fig.pose(POSES.stand, true);
+  if (solid) fig.showFace();
   return fig;
+}
+
+// The other child: a dirty nightgown, bare grey limbs, long wet hair hanging over the face.
+let gownMat, hairMat;
+function dressOther({ torso, head, hs, hair }) {
+  gownMat = gownMat || photo(fabric(60, [186, 178, 160]), 'rough_linen', { uv: 1.2, color: false, normal: 1.2 });
+  gownMat.side = THREE.DoubleSide;
+  hairMat = hairMat || new THREE.MeshPhysicalMaterial({ color: 0x0a0807, roughness: 0.35, sheen: 1, sheenColor: 0x302a26 });
+  // gown: a lathe from the shoulders to below the knees, with an uneven hem
+  const prof = [[0.05, 0.6], [0.11, 0.57], [0.185, 0.5], [0.17, 0.3], [0.16, 0.12], [0.2, -0.05], [0.25, -0.35], [0.29, -0.62]].map(p => new THREE.Vector2(p[0], p[1]));
+  const g = new THREE.LatheGeometry(prof, 40, 0, Math.PI * 2);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), x = pos.getX(i), z = pos.getZ(i), a = Math.atan2(z, x);
+    const fold = Math.sin(a * 9) * 0.012 * Math.max(0, -y) + Math.sin(a * 23) * 0.004;
+    const r = Math.hypot(x, z) + fold; pos.setXYZ(i, Math.cos(a) * r, y + (y < -0.55 ? Math.sin(a * 5) * 0.03 : 0), Math.sin(a) * r * 0.72); }
+  g.computeVertexNormals();
+  const gown = new THREE.Mesh(g, gownMat); gown.castShadow = true; gown.receiveShadow = true; torso.add(gown);
+  hair.visible = false;
+  // hair: a cap plus long strands, some hanging in front of the face
+  const strands = [];
+  const cap = new THREE.SphereGeometry(0.118 * hs, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62); cap.rotateX(-0.3); cap.translate(0, 0.035, -0.005); strands.push(cap);
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, front = Math.cos(a) > 0.55 ? Math.random() < 0.7 : false;
+    if (Math.cos(a) > 0.3 && !front) continue; // the face is only covered by the front strands
+    const r = 0.1 * hs, L = front ? 0.34 + Math.random() * 0.16 : 0.42 + Math.random() * 0.25;
+    const c = new THREE.CylinderGeometry(0.006, 0.002, L, 4, 6); const p = c.attributes.position;
+    for (let j = 0; j < p.count; j++) { const yy = p.getY(j), t = 0.5 - yy / L; p.setX(j, p.getX(j) + Math.sin(t * 3 + i) * 0.01); p.setZ(j, p.getZ(j) + t * t * 0.05); }
+    c.translate(0, -L / 2, 0);
+    const hx = Math.sin(a) * r, hz = Math.cos(a) * r;
+    c.rotateY(a); c.translate(hx, 0.08 * hs, hz * 1.02 + (front ? 0.02 : 0));
+    strands.push(c.toNonIndexed());
+  }
+  const hm = new THREE.Mesh(mergeGeometries(strands.map(x => x.index ? x.toNonIndexed() : x), false), hairMat); hm.castShadow = true; head.add(hm);
 }
 
 const P = Math.PI;

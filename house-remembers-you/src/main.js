@@ -11,6 +11,9 @@ import { House } from './house.js';
 import { Sound } from './audio.js';
 import { setAnisotropy, flashlightCookie } from './textures.js';
 import { Story } from './story.js';
+import { applyPhotos, prefetch, coarse } from './photo.js';
+import { LEVEL_Y } from './areas.js';
+import { Touch } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const EYE = 1.62;
@@ -54,6 +57,7 @@ class Game {
     this.lockMove = false; this.lockLook = false; this.camOverride = null;
     this.waits = []; this.tweens = []; this.updaters = [];
     this.flashOn = true; this.state = {};
+    this.level = 0; this.power = false; this.stamina = 1; this.hidden = null; this.caught = 0;
     this.sound = new Sound();
     this.setupRenderer();
     this.setupInput();
@@ -77,9 +81,9 @@ class Game {
 
     this.hemi = new THREE.HemisphereLight(0x4a5878, 0x120e0a, 0.2); s.add(this.hemi);
     const moon = this.moon = new THREE.DirectionalLight(0xa8bce0, 1.6);
-    moon.position.set(-9, 13, -11); moon.target.position.set(6, 0, 6); s.add(moon.target);
+    moon.position.set(-9, 13, -17); moon.target.position.set(6, 0, 0); s.add(moon.target);
     moon.castShadow = true; moon.shadow.mapSize.set(4096, 4096);
-    Object.assign(moon.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 50 });
+    Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 });
     moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true;
     moon.shadow.radius = 3; s.add(moon); this.moonBase = 1.6;
 
@@ -97,6 +101,19 @@ class Game {
     const pm = new THREE.PMREMGenerator(r);
     s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.012;
     this.memLight = new THREE.PointLight(0xffc68a, 0, 12, 1.6); this.memLight.position.set(0, 2.3, 0); s.add(this.memLight);
+    // two lights that follow the nearest working ceiling lights once the power is back
+    this.pool = [0, 1].map(() => { const l = new THREE.PointLight(0xffcf9a, 0, 8, 2); l.castShadow = false; s.add(l); return l; });
+    // rain that falls only when you are outdoors
+    { const N = coarse ? 1200 : 2400, p = new Float32Array(N * 6);
+      for (let i = 0; i < N; i++) { const x = Math.random() * 16 - 8, y = Math.random() * 10, z = Math.random() * 16 - 8; p.set([x, y, z, x + 0.02, y - 0.35, z + 0.01], i * 6); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      this.rainU = { time: { value: 0 }, center: { value: new THREE.Vector3() } };
+      const m = new THREE.ShaderMaterial({ uniforms: this.rainU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `uniform float time; uniform vec3 center; varying float vA; void main(){ vec3 p = position; float top = floor(float(gl_VertexID)/2.0);
+          float sp = 9.0 + fract(top*0.618)*3.0; p.y = mod(p.y - time*sp, 10.0) - 2.0; p.xz = mod(p.xz - center.xz + 8.0, 16.0) - 8.0 + center.xz;
+          vA = 0.1 * smoothstep(9.0, 1.0, length(p.xz - center.xz)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.0); }`,
+        fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(0.7,0.78,0.9, vA); }` });
+      this.rain = new THREE.LineSegments(g, m); this.rain.frustumCulled = false; this.rain.visible = false; s.add(this.rain); }
 
     // post
     const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { samples: 4, type: THREE.HalfFloatType });
@@ -109,7 +126,7 @@ class Game {
     ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     ao.blendIntensity = 1.0;
     const aoRender = ao.render.bind(ao);
-    ao.render = (...a) => { const hide = [this.dust, ...(this.vol ? this.vol.all : [])]; hide.forEach(o => (o._v = o.visible, o.visible = false)); aoRender(...a); hide.forEach(o => (o.visible = o._v)); };
+    ao.render = (...a) => { const hide = [this.dust, this.rain, ...(this.vol ? this.vol.all : [])]; hide.forEach(o => (o._v = o.visible, o.visible = false)); aoRender(...a); hide.forEach(o => (o.visible = o._v)); };
     comp.addPass(ao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.82); comp.addPass(this.bloom);
     comp.addPass(new OutputPass());
@@ -121,12 +138,12 @@ class Game {
     const N = 900, pos = new Float32Array(N * 3), seed = new Float32Array(N);
     for (let i = 0; i < N; i++) { pos[i * 3] = Math.random() * 8 - 4; pos[i * 3 + 1] = Math.random() * 2.6; pos[i * 3 + 2] = Math.random() * 8 - 4; seed[i] = Math.random(); }
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); dg.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
-    this.dustU = { time: { value: 0 }, center: { value: new THREE.Vector3() }, lpos: { value: new THREE.Vector3() }, ldir: { value: new THREE.Vector3() }, on: { value: 1 } };
+    this.dustU = { time: { value: 0 }, base: { value: 0 }, center: { value: new THREE.Vector3() }, lpos: { value: new THREE.Vector3() }, ldir: { value: new THREE.Vector3() }, on: { value: 1 } };
     const dm = new THREE.ShaderMaterial({
       uniforms: this.dustU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute float seed; uniform float time; uniform vec3 center, lpos, ldir; uniform float on; varying float vA;
+      vertexShader: `attribute float seed; uniform float time, base; uniform vec3 center, lpos, ldir; uniform float on; varying float vA;
         void main(){ vec3 p = position; p.x += sin(time*0.11 + seed*40.0)*0.4; p.y += sin(time*0.07 + seed*17.0)*0.25; p.z += cos(time*0.09 + seed*23.0)*0.4;
-          p.xz = mod(p.xz - center.xz + 4.0, 8.0) - 4.0 + center.xz; p.y = mod(p.y, 2.6);
+          p.xz = mod(p.xz - center.xz + 4.0, 8.0) - 4.0 + center.xz; p.y = mod(p.y, 2.6) + base;
           vec3 tl = p - lpos; float dist = length(tl); float cosA = dot(tl/dist, ldir);
           vA = on * smoothstep(0.86, 0.95, cosA) * smoothstep(9.0, 0.5, dist) * (0.4 + 0.6*fract(seed*91.0));
           vec4 mv = modelViewMatrix * vec4(p,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (0.8 + seed*1.4) * (2.2 / -mv.z); }`,
@@ -182,7 +199,8 @@ class Game {
       }
     };
     el.addEventListener('touchend', tEnd); el.addEventListener('touchcancel', tEnd);
-    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.started && !this.paused && !this.ending) this.pause(); });
+    this.touch = new Touch(this);
+    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.started && !this.paused && !this.ending && !this.codeOpen) this.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.started && !this.paused) this.pause(); });
     $('pause').addEventListener('click', () => this.resume());
     $('noteClose').addEventListener('click', () => this.closeNote());
@@ -229,6 +247,9 @@ class Game {
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     this.house = new House(this.scene, name);
     this.vol = new Volumetrics(this.scene, this.house, this.moon);
+    const lp = document.querySelector('#loading p');
+    const res = await applyPhotos(this.renderer, f => { lp.textContent = `Unpacking the house\u2026 ${Math.round(f * 100)}%`; });
+    this.photoResult = res;
     this.renderer.compile(this.scene, this.camera);
     this.story = new Story(this);
     $('loading').classList.add('hidden');
@@ -247,9 +268,9 @@ class Game {
     this.composer.render();
   }
 
-  collide(x, z, r) {
+  collide(x, z, r, lv = this.level) {
     for (const c of this.house.colliders) {
-      if (!c.on) continue;
+      if (!c.on || (c.lv || 0) !== lv) continue;
       const nx = Math.max(c.x0, Math.min(x, c.x1)), nz = Math.max(c.z0, Math.min(z, c.z1));
       const dx = x - nx, dz = z - nz, d2 = dx * dx + dz * dz;
       if (d2 < r * r) {
@@ -276,13 +297,19 @@ class Game {
 
     // movement
     let mx = 0, mz = 0;
-    if (!this.lockMove && !this.noteOpen) {
-      const f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
+    if (!this.lockMove && !this.noteOpen && !this.hidden) {
+      let f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
+      if (this.touch.active) { f += this.touch.move.y; s += this.touch.move.x; }
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
       mx = -sy * f + cy * s; mz = -cy * f - sy * s;
       const l = Math.hypot(mx, mz); if (l > 0) { mx /= l; mz /= l; }
     }
-    const speed = (K.ShiftLeft || K.ShiftRight) ? 2.5 : 1.45;
+    const wantRun = (K.ShiftLeft || K.ShiftRight || this.touch.run) && (mx || mz);
+    if (wantRun && this.stamina > 0 && !this.exhausted) this.stamina = Math.max(0, this.stamina - dt / 6); else this.stamina = Math.min(1, this.stamina + dt / (this.exhausted ? 9 : 5));
+    if (this.stamina <= 0) { if (!this.exhausted) this.sound.breath && this.sound.breath(); this.exhausted = true; } if (this.stamina > 0.35) this.exhausted = false;
+    this.running = wantRun && !this.exhausted && this.stamina > 0;
+    const speed = this.running ? 2.5 : 1.45;
+    $('stam').style.opacity = this.stamina < 0.98 ? 1 : 0; $('stamFill').style.transform = `scaleX(${this.stamina})`; $('stam').classList.toggle('tired', !!this.exhausted);
     const acc = 1 - Math.exp(-dt * 9);
     this.vel.x += (mx * speed - this.vel.x) * acc; this.vel.y += (mz * speed - this.vel.y) * acc;
     let [nx, nz] = this.collide(this.pos.x + this.vel.x * dt, this.pos.z + this.vel.y * dt, 0.24);
@@ -292,14 +319,14 @@ class Game {
     this.bobAmt += ((sp > 0.2 ? Math.min(1, sp / 2) : 0) - this.bobAmt) * (1 - Math.exp(-dt * 6));
     this.bob += sp * dt * 5.6;
     const sgn = Math.sign(Math.sin(this.bob));
-    if (sgn !== this.lastStepSign && this.bobAmt > 0.25) { this.lastStepSign = sgn; this.sound.footstep(this.house.surfaceAt(this.pos.x, this.pos.z), { x: this.pos.x, y: 0.1, z: this.pos.z }, 0.6 + this.bobAmt * 0.5); }
+    if (sgn !== this.lastStepSign && this.bobAmt > 0.25) { this.lastStepSign = sgn; this.sound.footstep(this.house.surfaceAt(this.pos.x, this.pos.z, this.level), { x: this.pos.x, y: this.floorY + 0.1, z: this.pos.z }, 0.6 + this.bobAmt * 0.5); }
 
     // camera
     const cam = this.camera;
     if (this.camOverride) { cam.position.copy(this.camOverride.pos); }
     else {
       const breathe = Math.sin(this.time * 1.4) * 0.006;
-      cam.position.set(this.pos.x, EYE + Math.abs(Math.sin(this.bob)) * 0.035 * this.bobAmt - 0.017 * this.bobAmt + breathe, this.pos.z);
+      cam.position.set(this.pos.x, this.floorY + EYE + Math.abs(Math.sin(this.bob)) * 0.035 * this.bobAmt - 0.017 * this.bobAmt + breathe, this.pos.z);
     }
     cam.rotation.y = this.yaw + Math.sin(this.time * 0.6) * 0.003;
     cam.rotation.x = this.pitch + Math.sin(this.time * 0.8) * 0.002;
@@ -320,7 +347,7 @@ class Game {
     this.flash.intensity = 34 * on;
     this.bounce.intensity = 0.55 * on;
     this.bounce.position.copy(cam.position).addScaledVector(fwd, 1.0);
-    this.dustU.time.value = this.time; this.dustU.center.value.copy(cam.position); this.dustU.lpos.value.copy(this.flash.position); this.dustU.ldir.value.copy(this.flashDir); this.dustU.on.value = on;
+    this.dustU.time.value = this.time; this.dustU.base.value = this.floorY; this.dustU.center.value.copy(cam.position); this.dustU.lpos.value.copy(this.flash.position); this.dustU.ldir.value.copy(this.flashDir); this.dustU.on.value = on;
     this.vol.update(this.time, this.flash.position, this.flashDir, on, this.moon.intensity / this.moonBase, this.G.memory.value);
     this.scene.environmentIntensity = 0.012 + this.G.memory.value * 0.12;
 
@@ -329,9 +356,13 @@ class Game {
     for (const d of this.house.doors) { const before = d.amt; d.update(dt); if (d.amt !== before) doorsMoving = true; }
     if (doorsMoving || this.time - (this._shadowT || 0) > 1) { this.moon.shadow.needsUpdate = true; this._shadowT = this.time; }
     // only render the bathroom mirror when we can be in it
-    const room = this.house.roomAt(this.pos.x, this.pos.z);
-    this.room = room;
-    this.house.refs.mirror.visible = room === 'bath' || (room === 'hall' && this.pos.x < 3.2);
+    const room = this.house.roomAt(this.pos.x, this.pos.z, this.level);
+    this.room = room; this.outdoors = this.level === 0 && (!room || room === 'porch');
+    this.house.refs.mirror.visible = this.level === 0 && (room === 'bath' || (room === 'hall' && this.pos.x < 3.2));
+    this.rain.visible = this.outdoors && !this.camOverride; this.rainU.time.value = this.time; this.rainU.center.value.copy(cam.position);
+    if (this.house.grassTime) this.house.grassTime.value = this.time;
+    if (this.outdoors !== this._wasOut) { this._wasOut = this.outdoors; this.sound.setRain(this.outdoors ? 0.22 : (this.G.memory.value ? 0.012 : 0.06)); }
+    this.updatePool();
     this.house.rainMat.map.offset.y += dt * 0.25;
 
     // interaction prompt
@@ -342,21 +373,54 @@ class Game {
       for (const h of hits) { const ia = h.object.userData.ia; if (ia && (!ia.enabled || ia.enabled(this))) { this.target = ia; break; } }
     }
     const pr = $('prompt');
-    if (this.target) { pr.innerHTML = `<b>E</b> ${this.target.prompt(this)}`; pr.classList.add('show'); } else pr.classList.remove('show');
+    if (this.hidden) { pr.innerHTML = `<b>${this.touch.active ? 'USE' : 'E'}</b> Come out`; pr.classList.add('show'); }
+    else if (this.target) { pr.innerHTML = `<b>${this.touch.active ? 'USE' : 'E'}</b> ${this.target.prompt(this)}`; pr.classList.add('show'); } else pr.classList.remove('show');
+    this.touch.update();
 
     this.story.update(dt);
     this.G.time.value = this.time;
   }
 
   use() {
+    if (this.choiceCb) { this.choiceCb(); return; }
     if (this.noteOpen) { this.closeNote(); return; }
+    if (this.codeOpen) return;
+    if (this.hidden) { if (!this.lockMove) this.story.unhide(); return; }
     if (this.target && !this.lockMove) this.target.act(this);
   }
 }
 
+Game.prototype.updatePool = function () {
+  const on = this.power && !this.G.memory.value;
+  const fx = this.house.fixtures, cp = this.camera.position;
+  const cand = on ? fx.filter(f => f.lv === this.level).sort((a, b) => a.pos.distanceToSquared(cp) - b.pos.distanceToSquared(cp)) : [];
+  this.pool.forEach((l, i) => {
+    const f = cand[i];
+    if (!f) { l.intensity = 0; return; }
+    l.position.copy(f.pos); l.color.set(f.color); l.distance = f.range;
+    const fl = this.powerFlicker > 0 ? (Math.random() < 0.5 ? 0.1 : 1) : 1;
+    l.intensity = f.power * (this.powerLevel ?? 1) * fl;
+  });
+  if (this.powerFlicker > 0) this.powerFlicker -= 0.016;
+};
+Object.defineProperty(Game.prototype, 'floorY', { get() { return LEVEL_Y[this.level]; } });
+// walk to another floor (basement stairs, attic ladder): a short fade with footsteps
+Game.prototype.goLevel = async function (lv, x, z, yaw, { steps = 8, surface = 'wood', climb = false } = {}) {
+  this.lockMove = true; this.busy = true;
+  await this.tween(this.G.fade, 'value', 1, 0.6);
+  for (let i = 0; i < steps; i++) { this.sound.footstep(surface, null, 0.7); if (climb && i % 2) this.sound.creak(null, 0.25, 0.3); await this.wait(climb ? 0.42 : 0.34); }
+  this.level = lv; this.pos.set(x, 0, z); this.vel.set(0, 0); this.yaw = yaw; this.pitch = 0;
+  this.moon.shadow.needsUpdate = true;
+  await this.tween(this.G.fade, 'value', 0, 0.7);
+  this.lockMove = false; this.busy = false;
+};
+
 // ---------------- title screen ----------------
 const game = new Game();
 window.__game = game;
+// start downloading the photographed surfaces while the title screen is up
+prefetch([['wood_floor_worn'], ['old_linoleum_flooring_01'], ['long_white_tiles'], ['worn_tile_floor'], ['decrepit_wallpaper'], ['painted_plaster_wall'], ['ceiling_interior'], ['wood_table_worn'], ['wood_cabinet_worn_long'], ['red_brick_03'], ['rough_linen', false], ['dirty_carpet', false], ['waffle_pique_cotton', false], ['white_plaster_02', false], ['curly_teddy_natural', false],
+  ['weathered_plank_siding'], ['grey_roof_tiles'], ['roof_planks'], ['old_planks_02'], ['raw_plank_wall'], ['concrete_floor_worn_001'], ['concrete_block_wall'], ['leafy_grass'], ['worn_brick_path'], ['brown_mud_leaves_01'], ['bark_willow'], ['weathered_planks'], ['rough_pine_door'], ['rusty_metal_02']]);
 $('begin').addEventListener('click', start);
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
 function start() {
