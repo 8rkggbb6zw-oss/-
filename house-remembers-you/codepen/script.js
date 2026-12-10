@@ -1,6 +1,6 @@
 // The House Remembers You: this goes in script.js
 // src/main.js
-import * as THREE10 from "three";
+import * as THREE11 from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -1818,11 +1818,11 @@ function addDetails(h) {
   const clp = cl.attributes.position;
   for (let i = 0; i < clp.count; i++) clp.setZ(i, Math.sin(clp.getX(i) * 14) * 0.02 + Math.cos(clp.getY(i) * 8) * 0.01);
   cl.computeVertexNormals();
-  const cloth = new THREE3.Mesh(cl, fabric(57, [60, 60, 80]));
-  cloth.position.set(10.85, 0.75, 10.55);
-  cloth.rotation.set(-0.4, PI * 0.8, 0);
-  cloth.castShadow = true;
-  S.add(cloth);
+  const cloth2 = new THREE3.Mesh(cl, fabric(57, [60, 60, 80]));
+  cloth2.position.set(10.85, 0.75, 10.55);
+  cloth2.rotation.set(-0.4, PI * 0.8, 0);
+  cloth2.castShadow = true;
+  S.add(cloth2);
   shoe(13.1, 10.6, 1.2, new THREE3.MeshStandardMaterial({ color: 1710618, roughness: 0.3 }));
   shoe(13.25, 10.7, 1.4, new THREE3.MeshStandardMaterial({ color: 1710618, roughness: 0.3 }));
   const wp = h.frame(9.35, 1.13, 9.4, 0.18, 0.24, PI / 2, familyPhoto(), M.brass);
@@ -3512,8 +3512,8 @@ var House = class {
 var SND = { "bell": 2, "breath": 1, "clasp": 2, "click": 3, "clink": 1, "clock": 1, "creak": 9, "door_close": 3, "door_open": 2, "drawer": 2, "giggle": 6, "glass": 1, "night": 1, "page": 1, "rain_in": 1, "rain_out": 1, "step_carpet": 5, "step_concrete": 5, "step_grass": 5, "step_wood": 5, "thud": 5, "thunder": 4, "tin": 1, "tine": 2 };
 var SND_BASES = [
   ...globalThis.HRY_SOUND_BASE ? [globalThis.HRY_SOUND_BASE] : [],
-  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/05e02ad0d318d8246191b16e62b10a7774f5e9fa/house-remembers-you/sounds/",
-  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@05e02ad0d318d8246191b16e62b10a7774f5e9fa/house-remembers-you/sounds/"
+  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/924a3ef1297a32ba5ca0b789711f2089bc85c01a/house-remembers-you/sounds/",
+  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@924a3ef1297a32ba5ca0b789711f2089bc85c01a/house-remembers-you/sounds/"
 ];
 
 // src/audio.js
@@ -4335,29 +4335,1008 @@ var Sound = class {
 var LULLABY = [76, 74, 72, 74, 76, 76, 76, null, 74, 74, 74, null, 76, 79, 79, null, 76, 74, 72, 74, 76, 76, 76, 76, 74, 74, 76, 74, 72];
 var BIRTHDAY = [67, 67, 69, 67, 72, 71, null, 67, 67, 69, 67, 74, 72, null, 67, 67, 79, 76, 72, 71, 69];
 
+// src/people.js
+import * as THREE7 from "three";
+var DATA = null;
+var loading = null;
+var geoCache = {};
+var peopleReady = () => !!DATA;
+function loadPeople() {
+  if (loading) return loading;
+  const bases = SND_BASES.map((b) => b.replace(/sounds\/$/, "models/"));
+  loading = (async () => {
+    for (const b of bases) {
+      try {
+        const r = await fetch(b + "people.bin");
+        if (r.ok) {
+          DATA = parse(await r.arrayBuffer());
+          warm();
+          return true;
+        }
+      } catch (e) {
+      }
+    }
+    return false;
+  })();
+  return loading;
+}
+function warm() {
+  const jobs2 = [["woman", "warm"], ["man", "warm"], ["child", "warm"], ["boy", "cold"], ["child", "other"], ["baby", "warm"]];
+  const next = () => {
+    const j = jobs2.shift();
+    if (!j) return;
+    try {
+      makePerson(j[0], j[1]);
+    } catch (e) {
+    }
+    setTimeout(next, 30);
+  };
+  setTimeout(next, 50);
+}
+function parse(buf) {
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 1348031048) throw new Error("bad people.bin");
+  const hl = dv.getUint32(4, true);
+  const H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)));
+  let o = 8 + hl;
+  const take = (T, n) => {
+    const a = new T(buf, o, n);
+    o += a.byteLength;
+    o += -o & 3;
+    return a;
+  };
+  const D = { H, orig: take(Uint16Array, H.nOut), uv: take(Uint16Array, H.nOut * 2), si: take(Uint8Array, H.nUsed * 4), sw: take(Uint8Array, H.nUsed * 4), parts: {}, chars: {} };
+  for (const k in H.parts) D.parts[k] = take(Uint16Array, H.parts[k]);
+  for (const k in H.chars) D.chars[k] = { P: take(Int16Array, H.nUsed * 3), J: take(Float32Array, H.bones.length * 3), ...H.chars[k] };
+  D.bi = Object.fromEntries(H.bones.map((b, i) => [b.replace("mixamorig:", ""), i]));
+  return D;
+}
+var REST = {
+  LeftForeArm: [0, -0.1, -0.1],
+  RightForeArm: [0, 0.1, 0.1],
+  LeftHand: [0, 0, -0.05],
+  RightHand: [0, 0, 0.05]
+};
+for (const s of ["Left", "Right"]) for (const f of ["Index", "Middle", "Ring", "Pinky"]) for (let k = 1; k <= 3; k++) REST[`${s}Hand${f}${k}`] = [0, 0, (s === "Left" ? -1 : 1) * (0.12 + k * 0.09)];
+for (const s of ["Left", "Right"]) REST[`${s}HandThumb2`] = [0.25, 0, 0];
+function restPose(name) {
+  const D = DATA, C = D.chars[name], nb = D.H.bones.length;
+  const Jw = [];
+  for (let i = 0; i < nb; i++) Jw.push(new THREE7.Vector3(C.J[i * 3], C.J[i * 3 + 1], C.J[i * 3 + 2]));
+  const par = D.H.parents.map((p) => p ? D.H.bones.indexOf(p) : -1);
+  const rest = { ...REST };
+  for (const [arm, fore, sgn] of [["LeftArm", "LeftForeArm", 1], ["RightArm", "RightForeArm", -1]]) {
+    const a = D.bi[arm], f = D.bi[fore], dx = (Jw[f].x - Jw[a].x) * sgn, dy = Jw[f].y - Jw[a].y;
+    const below = Math.atan2(-dy, dx);
+    rest[arm] = [0, 0, -sgn * (Math.PI / 2 - 0.14 - below)];
+  }
+  const world = [], newJ = [];
+  const solve = (i) => {
+    if (world[i]) return world[i];
+    const nm = D.H.bones[i].replace("mixamorig:", ""), r = rest[nm] || [0, 0, 0];
+    const local = new THREE7.Matrix4().makeRotationFromEuler(new THREE7.Euler(r[0], r[1], r[2]));
+    const p = par[i];
+    local.setPosition(p < 0 ? Jw[i].clone() : Jw[i].clone().sub(Jw[p]));
+    world[i] = p < 0 ? local : new THREE7.Matrix4().multiplyMatrices(solve(p), local);
+    newJ[i] = new THREE7.Vector3().setFromMatrixPosition(world[i]);
+    return world[i];
+  };
+  for (let i = 0; i < nb; i++) solve(i);
+  const skinM = world.map((w, i) => new THREE7.Matrix4().multiplyMatrices(w, new THREE7.Matrix4().makeTranslation(-Jw[i].x, -Jw[i].y, -Jw[i].z)));
+  const P2 = new Float32Array(D.H.nUsed * 3), v = new THREE7.Vector3(), acc = new THREE7.Vector3(), tmp = new THREE7.Vector3();
+  for (let i = 0; i < D.H.nUsed; i++) {
+    v.set(C.P[i * 3] * 1e-4, C.P[i * 3 + 1] * 1e-4, C.P[i * 3 + 2] * 1e-4);
+    acc.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) {
+      const w = D.sw[i * 4 + k] / 255;
+      if (!w) continue;
+      acc.addScaledVector(tmp.copy(v).applyMatrix4(skinM[D.si[i * 4 + k]]), w);
+    }
+    P2[i * 3] = acc.x;
+    P2[i * 3 + 1] = acc.y;
+    P2[i * 3 + 2] = acc.z;
+  }
+  return { P: P2, J: newJ, par };
+}
+function weldNormals(pos, index, orig, nUsed) {
+  const acc = new Float32Array(nUsed * 3), a = new THREE7.Vector3(), b = new THREE7.Vector3(), c = new THREE7.Vector3();
+  for (let t = 0; t < index.length; t += 3) {
+    const i0 = index[t], i1 = index[t + 1], i2 = index[t + 2];
+    a.fromArray(pos, i0 * 3);
+    b.fromArray(pos, i1 * 3);
+    c.fromArray(pos, i2 * 3);
+    const n = b.sub(a).cross(c.sub(a));
+    for (const i of [i0, i1, i2]) {
+      const o = orig[i] * 3;
+      acc[o] += n.x;
+      acc[o + 1] += n.y;
+      acc[o + 2] += n.z;
+    }
+  }
+  const out = new Float32Array(orig.length * 3);
+  for (let i = 0; i < orig.length; i++) {
+    const o = orig[i] * 3;
+    const l = Math.hypot(acc[o], acc[o + 1], acc[o + 2]);
+    if (l > 1e-12) {
+      out[i * 3] = acc[o] / l;
+      out[i * 3 + 1] = acc[o + 1] / l;
+      out[i * 3 + 2] = acc[o + 2] / l;
+    } else out[i * 3 + 1] = 1;
+  }
+  return out;
+}
+function charGeo(name) {
+  if (geoCache[name]) return geoCache[name];
+  const D = DATA, n = D.H.nOut, rp = restPose(name);
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const o = D.orig[i] * 3;
+    pos[i * 3] = rp.P[o];
+    pos[i * 3 + 1] = rp.P[o + 1];
+    pos[i * 3 + 2] = rp.P[o + 2];
+  }
+  const allIdx = new Uint32Array([...D.parts.body, ...D.parts.lashes]);
+  const nrm = weldNormals(pos, allIdx, D.orig, D.H.nUsed);
+  const clothN = weldNormals(pos, new Uint32Array([...D.parts.tights, ...D.parts.skirt, ...D.parts.hair]), D.orig, D.H.nUsed);
+  const uv = new Float32Array(n * 2);
+  for (let i = 0; i < n * 2; i++) uv[i] = D.uv[i] / 65535;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) {
+    si[i * 4 + k] = D.si[D.orig[i] * 4 + k];
+    sw[i * 4 + k] = D.sw[D.orig[i] * 4 + k] / 255;
+  }
+  const dom = new Uint8Array(n);
+  for (let i = 0; i < n; i++) dom[i] = si[i * 4];
+  const C = D.chars[name], eyes = C.eyes.map((e) => new THREE7.Vector3(...e));
+  const mouth = centroid(pos, D.parts.teeth);
+  const g = { name, pos, nrm, clothN, uv, si, sw, dom, J: rp.J, par: rp.par, eyes, eyeR: C.eyeR, mouth, height: C.height };
+  g.ao = bakeAO(g, allIdx);
+  g.colors = skinColors(g);
+  return geoCache[name] = g;
+}
+var DIRS = (() => {
+  const d = [], n = 26;
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+    d.push([Math.cos(a) * r, y, Math.sin(a) * r]);
+  }
+  return d;
+})();
+function bakeAO(g, idx) {
+  const P2 = g.pos, n = P2.length / 3, c = Math.max(35e-4, g.height * 45e-4);
+  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  for (let i = 0; i < n; i++) {
+    const x = P2[i * 3], y = P2[i * 3 + 1], z = P2[i * 3 + 2];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  const pad = 0.2;
+  x0 -= pad;
+  y0 -= pad;
+  z0 -= pad;
+  const nx = Math.ceil((x1 - x0 + pad) / c), ny = Math.ceil((y1 - y0 + pad) / c), nz = Math.ceil((z1 - z0 + pad) / c);
+  const grid = new Uint8Array(nx * ny * nz);
+  const mark = (x, y, z) => {
+    const i = (x - x0) / c | 0, j = (y - y0) / c | 0, k = (z - z0) / c | 0;
+    grid[(j * nz + k) * nx + i] = 1;
+  };
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3;
+    const e = Math.max(Math.hypot(P2[a] - P2[b], P2[a + 1] - P2[b + 1], P2[a + 2] - P2[b + 2]), Math.hypot(P2[a] - P2[d], P2[a + 1] - P2[d + 1], P2[a + 2] - P2[d + 2]), Math.hypot(P2[b] - P2[d], P2[b + 1] - P2[d + 1], P2[b + 2] - P2[d + 2]));
+    const s = Math.max(1, Math.ceil(e / (c * 0.6)));
+    for (let u = 0; u <= s; u++) for (let v = 0; v <= s - u; v++) {
+      const wu = u / s, wv = v / s, ww = 1 - wu - wv;
+      mark(P2[a] * ww + P2[b] * wu + P2[d] * wv, P2[a + 1] * ww + P2[b + 1] * wu + P2[d + 1] * wv, P2[a + 2] * ww + P2[b + 2] * wu + P2[d + 2] * wv);
+    }
+  }
+  const ao = new Float32Array(n), N = g.nrm, maxD = 0.16 * g.height / 1.7, step = c * 0.85, steps = Math.ceil(maxD / step);
+  for (let i = 0; i < n; i++) {
+    const px = P2[i * 3], py = P2[i * 3 + 1], pz = P2[i * 3 + 2], qx = N[i * 3], qy = N[i * 3 + 1], qz = N[i * 3 + 2];
+    let occ = 0, wsum = 0;
+    for (const d of DIRS) {
+      const cs = d[0] * qx + d[1] * qy + d[2] * qz;
+      if (cs < 0.1) continue;
+      wsum += cs;
+      let hit = 0;
+      for (let k = 2; k <= steps; k++) {
+        const r = k * step, x = (px + d[0] * r - x0) / c | 0, y = (py + d[1] * r - y0) / c | 0, z = (pz + d[2] * r - z0) / c | 0;
+        if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) break;
+        if (grid[(y * nz + z) * nx + x]) {
+          hit = 1 - r / maxD * 0.6;
+          break;
+        }
+      }
+      occ += hit * cs;
+    }
+    ao[i] = wsum ? 1 - occ / wsum : 1;
+  }
+  return ao;
+}
+function centroid(pos, idx) {
+  const c = new THREE7.Vector3();
+  for (const i of idx) {
+    c.x += pos[i * 3];
+    c.y += pos[i * 3 + 1];
+    c.z += pos[i * 3 + 2];
+  }
+  return c.multiplyScalar(1 / idx.length);
+}
+function skinColors(g) {
+  const n = g.pos.length / 3, col = new Float32Array(n * 3);
+  const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5), ed = g.eyes[0].distanceTo(g.eyes[1]);
+  const m = g.mouth.clone();
+  m.z += ed * 0.32;
+  m.y -= ed * 0.08;
+  const nose = em.clone();
+  nose.y -= ed * 0.55;
+  nose.z += ed * 0.75;
+  const p = new THREE7.Vector3();
+  const ell = (c, rx, ry, rz) => {
+    const dx = (p.x - c.x) / rx, dy = (p.y - c.y) / ry, dz = (p.z - c.z) / rz;
+    return Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz));
+  };
+  for (let i = 0; i < n; i++) {
+    p.fromArray(g.pos, i * 3);
+    let r = 0.74, gg = 0.5, b = 0.4;
+    const lip = Math.pow(ell(m, ed * 0.42, ed * 0.14, ed * 0.35), 0.45) * (p.z > m.z - ed * 0.25 ? 1 : 0);
+    const cheekL = ell(new THREE7.Vector3(em.x + ed * 0.62, em.y - ed * 0.5, em.z + ed * 0.25), ed * 0.38, ed * 0.3, ed * 0.4);
+    const cheekR = ell(new THREE7.Vector3(em.x - ed * 0.62, em.y - ed * 0.5, em.z + ed * 0.25), ed * 0.38, ed * 0.3, ed * 0.4);
+    const nz = ell(nose, ed * 0.22, ed * 0.3, ed * 0.3);
+    const under = Math.max(ell(new THREE7.Vector3(g.eyes[0].x, g.eyes[0].y - ed * 0.22, g.eyes[0].z), ed * 0.3, ed * 0.12, ed * 0.3), ell(new THREE7.Vector3(g.eyes[1].x, g.eyes[1].y - ed * 0.22, g.eyes[1].z), ed * 0.3, ed * 0.12, ed * 0.3));
+    const flush = Math.min(1, cheekL + cheekR + nz * 0.8);
+    const lipS = Math.min(1, lip * 1.6);
+    r += flush * 0.05 - lipS * 0.12;
+    gg -= lipS * 0.27 + flush * 0.08;
+    b -= lipS * 0.17 + flush * 0.05;
+    r -= under * 0.1;
+    gg -= under * 0.08;
+    b -= under * 0.02;
+    const lash = Math.max(...g.eyes.map((e) => {
+      const d = Math.hypot(p.x - e.x, (p.y - e.y) * 1.25, p.z - e.z) / g.eyeR;
+      return d < 1.55 ? 1 - Math.abs(d - 1.12) / 0.43 : 0;
+    }));
+    if (lash > 0) {
+      r -= lash * 0.3;
+      gg -= lash * 0.24;
+      b -= lash * 0.18;
+    }
+    if (g.name === "man") {
+      const jaw = ell(new THREE7.Vector3(m.x, m.y - ed * 0.35, m.z - ed * 0.55), ed * 1.15, ed * 0.75, ed * 1) * (p.y < em.y - ed * 0.75 ? 1 : 0) * (1 - lipS);
+      r -= jaw * 0.14;
+      gg -= jaw * 0.11;
+      b -= jaw * 0.06;
+    }
+    const bone = DATA.H.bones[g.dom[i]];
+    if (/Hand|Foot|Toe/.test(bone)) {
+      r += 0.02;
+      gg -= 0.04;
+      b -= 0.03;
+    }
+    if (/Spine|Hips/.test(bone)) {
+      r += 0.01;
+      gg += 0.01;
+      b += 0.01;
+    }
+    const s = Math.sin(p.x * 91 + p.y * 37) * Math.sin(p.z * 73 + p.y * 53) * 0.02;
+    const ao = Math.pow(g.ao[i], 1.4), red = (1 - g.ao[i]) * 0.12;
+    col[i * 3] = (r + s) * (ao + red);
+    col[i * 3 + 1] = (gg + s * 0.8) * ao;
+    col[i * 3 + 2] = (b + s * 0.6) * ao;
+  }
+  return col;
+}
+var COVER = {
+  pyjamas: /Spine|Hips|Arm|ForeArm|UpLeg|Leg$|Shoulder/,
+  dress: /Spine|Hips|Arm$|Shoulder|UpLeg/,
+  gown: /Spine|Hips|Shoulder|UpLeg|Arm$/,
+  shirt: /Spine|Hips|Arm|ForeArm|UpLeg|Leg$|Shoulder/
+};
+function partGeo(g, part, opts = {}) {
+  const key = g.name + "/" + part + "/" + (opts.key || "");
+  if (geoCache[key]) return geoCache[key];
+  const D = DATA;
+  let idx = D.parts[part];
+  if (opts.cover) {
+    const re = opts.cover, keep = [];
+    for (let t = 0; t < idx.length; t += 3) {
+      if ([0, 1, 2].every((k) => re.test(D.H.bones[g.dom[idx[t + k]]]))) continue;
+      keep.push(idx[t], idx[t + 1], idx[t + 2]);
+    }
+    idx = keep;
+  }
+  if (opts.drop) {
+    const re = opts.drop, keep = [];
+    for (let t = 0; t < idx.length; t += 3) {
+      if ([0, 1, 2].some((k) => re.test(D.H.bones[g.dom[idx[t + k]]]))) continue;
+      keep.push(idx[t], idx[t + 1], idx[t + 2]);
+    }
+    idx = keep;
+  }
+  const map = /* @__PURE__ */ new Map(), sel = [];
+  const index = [];
+  for (const i of idx) {
+    let j = map.get(i);
+    if (j === void 0) {
+      j = sel.length;
+      map.set(i, j);
+      sel.push(i);
+    }
+    index.push(j);
+  }
+  const N = sel.length, P2 = new Float32Array(N * 3), Nn = new Float32Array(N * 3), U = new Float32Array(N * 2), SI = new Uint16Array(N * 4), SW = new Float32Array(N * 4), CO = new Float32Array(N * 3);
+  const src = part === "body" || part === "lashes" ? g.nrm : g.clothN, push = opts.push || 0;
+  sel.forEach((i, j) => {
+    for (let k = 0; k < 3; k++) {
+      Nn[j * 3 + k] = src[i * 3 + k];
+      P2[j * 3 + k] = g.pos[i * 3 + k] + Nn[j * 3 + k] * push;
+      CO[j * 3 + k] = g.colors[i * 3 + k];
+    }
+    U[j * 2] = g.uv[i * 2];
+    U[j * 2 + 1] = g.uv[i * 2 + 1];
+    for (let k = 0; k < 4; k++) {
+      SI[j * 4 + k] = g.si[i * 4 + k];
+      SW[j * 4 + k] = g.sw[i * 4 + k];
+    }
+  });
+  const geo = new THREE7.BufferGeometry();
+  geo.setAttribute("position", new THREE7.BufferAttribute(P2, 3));
+  geo.setAttribute("normal", new THREE7.BufferAttribute(Nn, 3));
+  geo.setAttribute("uv", new THREE7.BufferAttribute(U, 2));
+  geo.setAttribute("skinIndex", new THREE7.Uint16BufferAttribute(SI, 4));
+  geo.setAttribute("skinWeight", new THREE7.BufferAttribute(SW, 4));
+  if (part !== "body") sel.forEach((i, j) => {
+    const a = 0.25 + 0.75 * Math.pow(g.ao[i], 1.2);
+    CO[j * 3] = CO[j * 3 + 1] = CO[j * 3 + 2] = a;
+  });
+  geo.setAttribute("color", new THREE7.BufferAttribute(CO, 3));
+  geo.setIndex(index);
+  geo.computeBoundingSphere();
+  geo.boundingSphere.radius *= 1.6;
+  return geoCache[key] = geo;
+}
+var pore = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d");
+  const id = x.createImageData(256, 256);
+  const h = new Float32Array(256 * 256);
+  for (let i = 0; i < h.length; i++) h[i] = Math.random();
+  for (let k = 0; k < 2; k++) {
+    const t2 = h.slice();
+    for (let y = 0; y < 256; y++) for (let xx = 0; xx < 256; xx++) {
+      let s = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += t2[(y + dy & 255) * 256 + (xx + dx & 255)];
+      h[y * 256 + xx] = s / 9;
+    }
+  }
+  for (let y = 0; y < 256; y++) for (let xx = 0; xx < 256; xx++) {
+    const dx = (h[y * 256 + (xx + 1 & 255)] - h[y * 256 + (xx - 1 & 255)]) * 6, dy = (h[(y + 1 & 255) * 256 + xx] - h[(y - 1 & 255) * 256 + xx]) * 6, l = Math.hypot(dx, dy, 1), i = (y * 256 + xx) * 4;
+    id.data[i] = (dx / l * 0.5 + 0.5) * 255;
+    id.data[i + 1] = (dy / l * 0.5 + 0.5) * 255;
+    id.data[i + 2] = (1 / l * 0.5 + 0.5) * 255;
+    id.data[i + 3] = 255;
+  }
+  x.putImageData(id, 0, 0);
+  const t = new THREE7.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE7.RepeatWrapping;
+  t.repeat.set(14, 14);
+  return t;
+})();
+var skinMap = (() => {
+  const S = 512, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const x = c.getContext("2d");
+  x.fillStyle = "rgb(236,236,236)";
+  x.fillRect(0, 0, S, S);
+  const dot = (px, py, r, col) => {
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r);
+      gr.addColorStop(0, col);
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gr;
+      x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2);
+    }
+  };
+  for (let i = 0; i < 260; i++) dot(Math.random() * S, Math.random() * S, 20 + Math.random() * 60, Math.random() < 0.5 ? "rgba(200,120,110,0.10)" : "rgba(255,245,235,0.12)");
+  for (let i = 0; i < 40; i++) {
+    x.strokeStyle = "rgba(120,130,170,0.07)";
+    x.lineWidth = 1 + Math.random() * 2;
+    x.beginPath();
+    let px = Math.random() * S, py = Math.random() * S, a = Math.random() * 6.28;
+    x.moveTo(px, py);
+    for (let k = 0; k < 12; k++) {
+      a += (Math.random() - 0.5) * 0.8;
+      px += Math.cos(a) * 12;
+      py += Math.sin(a) * 12;
+      x.lineTo(px, py);
+    }
+    x.stroke();
+  }
+  for (let i = 0; i < 1600; i++) dot(Math.random() * S, Math.random() * S, 1 + Math.random() * 2.2, `rgba(${120 + Math.random() * 40},${70 + Math.random() * 30},50,${0.08 + Math.random() * 0.18})`);
+  const id = x.getImageData(0, 0, S, S), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 10;
+    d[i] += n;
+    d[i + 1] += n;
+    d[i + 2] += n;
+  }
+  x.putImageData(id, 0, 0);
+  const t = new THREE7.CanvasTexture(c);
+  t.colorSpace = THREE7.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE7.RepeatWrapping;
+  t.repeat.set(5, 5);
+  return t;
+})();
+var SKIN = {
+  warm: { tone: [1, 0.95, 0.9], sheen: 16751226 },
+  cold: { tone: [0.66, 0.7, 0.78], sheen: 9412792 },
+  other: { tone: [0.62, 0.62, 0.62], sheen: 10129552 }
+};
+function skinMat(kind) {
+  const s = SKIN[kind];
+  const m = new THREE7.MeshPhysicalMaterial({
+    color: new THREE7.Color(...s.tone),
+    map: skinMap,
+    vertexColors: true,
+    roughness: 0.5,
+    normalMap: pore,
+    normalScale: new THREE7.Vector2(0.3, 0.3),
+    sheen: 0.35,
+    sheenRoughness: 0.55,
+    sheenColor: s.sheen,
+    clearcoat: 0.06,
+    clearcoatRoughness: 0.5
+  });
+  skinShader(m, kind);
+  return m;
+}
+var KNEE = `{ float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)); if (L > 0.55) outgoingLight *= (0.55 + 0.4 * (1.0 - exp(-(L - 0.55) / 0.4))) / L; }`;
+function skinShader(m, kind) {
+  m.userData.rim = { value: new THREE7.Color(kind === "warm" ? 16756848 : kind === "cold" ? 3162202 : 0) };
+  m.userData.rimAmt = { value: kind === "warm" ? 0.55 : kind === "cold" ? 0.35 : 0 };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.rimCol = m.userData.rim;
+    sh.uniforms.rimAmt = m.userData.rimAmt;
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rimCol; uniform float rimAmt;").replace("#include <opaque_fragment>", `
+        float nv = saturate(dot(normal, normalize(vViewPosition)));
+        outgoingLight += totalDiffuse * vec3(0.35, 0.06, 0.02) * (1.0 - nv * 0.6) + diffuseColor.rgb * vec3(0.012, 0.004, 0.002);
+        outgoingLight += rimCol * pow(1.0 - nv, 2.5) * rimAmt;
+        HRY_KNEE
+        #include <opaque_fragment>`.replace("HRY_KNEE", KNEE));
+  };
+}
+function eyeTex(kind, irisRGB) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const x = c.getContext("2d");
+  x.translate(128, 0);
+  x.fillStyle = kind === "other" ? "#1a1816" : "#e9e2da";
+  x.fillRect(-128, 0, 512, 256);
+  if (kind !== "other") {
+    x.strokeStyle = "rgba(170,60,50,0.25)";
+    x.lineWidth = 0.8;
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * 6.28;
+      let r2 = 120;
+      x.beginPath();
+      x.moveTo(128 + Math.cos(a) * r2, 128 + Math.sin(a) * r2);
+      for (let k = 0; k < 4; k++) {
+        r2 -= 10 + Math.random() * 8;
+        const b2 = a + (Math.random() - 0.5) * 0.4;
+        x.lineTo(128 + Math.cos(b2) * r2, 128 + Math.sin(b2) * r2);
+      }
+      x.stroke();
+    }
+    const ir = 40;
+    const gr = x.createRadialGradient(128, 128, 6, 128, 128, ir);
+    const [r, g, b] = irisRGB;
+    gr.addColorStop(0, `rgb(${r * 0.5},${g * 0.5},${b * 0.5})`);
+    gr.addColorStop(0.55, `rgb(${r},${g},${b})`);
+    gr.addColorStop(0.92, `rgb(${r * 0.6},${g * 0.6},${b * 0.6})`);
+    gr.addColorStop(1, "rgba(20,15,12,1)");
+    x.fillStyle = gr;
+    x.beginPath();
+    x.arc(128, 128, ir, 0, 6.28);
+    x.fill();
+    for (let i = 0; i < 160; i++) {
+      const a = Math.random() * 6.28, r0 = 12 + Math.random() * 6, r1 = 26 + Math.random() * 13;
+      x.strokeStyle = `rgba(${Math.random() < 0.5 ? "255,240,210" : "20,12,6"},${0.08 + Math.random() * 0.12})`;
+      x.lineWidth = 1;
+      x.beginPath();
+      x.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0);
+      x.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1);
+      x.stroke();
+    }
+    x.fillStyle = "#050403";
+    x.beginPath();
+    x.arc(128, 128, kind === "cold" ? 22 : 13, 0, 6.28);
+    x.fill();
+  } else {
+    x.fillStyle = "#000";
+    x.beginPath();
+    x.arc(128, 128, 44, 0, 6.28);
+    x.fill();
+  }
+  const t = new THREE7.CanvasTexture(c);
+  t.colorSpace = THREE7.SRGBColorSpace;
+  return t;
+}
+var CLOTH = {};
+function cloth(name, rgb, seed, scan) {
+  if (CLOTH[name]) return CLOTH[name];
+  const m = fabric(seed, rgb);
+  m.side = THREE7.DoubleSide;
+  m.vertexColors = true;
+  photo(m, scan, { uv: 0.6, color: false, normal: 1.4 });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", KNEE + "\n#include <opaque_fragment>");
+  };
+  m.customProgramCacheKey = () => "hry-cloth";
+  return CLOTH[name] = m;
+}
+function preparePeople() {
+  cloth("nightgown", [196, 188, 170], 401, "rough_linen");
+  cloth("dress", [118, 128, 150], 402, "rough_linen");
+  cloth("shirt", [150, 140, 120], 403, "waffle_pique_cotton");
+  cloth("trousers", [70, 66, 62], 404, "rough_linen");
+  cloth("pjBlue", [140, 162, 186], 405, "waffle_pique_cotton");
+  cloth("pjRed", [176, 120, 112], 406, "waffle_pique_cotton");
+  cloth("babygrow", [226, 220, 206], 407, "waffle_pique_cotton");
+}
+var hairCard = (() => {
+  const W = 128, H = 512, c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d");
+  x.clearRect(0, 0, W, H);
+  for (let i = 0; i < 150; i++) {
+    const px = Math.random() * W, end = H * (0.55 + Math.random() * 0.45), l = 140 + Math.random() * 115, a = 0.55 + Math.random() * 0.45;
+    const gr = x.createLinearGradient(0, 0, 0, end);
+    gr.addColorStop(0, `rgba(${l},${l},${l},${a})`);
+    gr.addColorStop(0.8, `rgba(${l},${l},${l},${a})`);
+    gr.addColorStop(1, `rgba(${l},${l},${l},0)`);
+    x.strokeStyle = gr;
+    x.lineWidth = 0.8 + Math.random() * 1.6;
+    x.beginPath();
+    x.moveTo(px, 0);
+    x.bezierCurveTo(px + (Math.random() - 0.5) * 10, end * 0.4, px + (Math.random() - 0.5) * 14, end * 0.7, px + (Math.random() - 0.5) * 16, end);
+    x.stroke();
+  }
+  const t = new THREE7.CanvasTexture(c);
+  t.colorSpace = THREE7.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+})();
+var hairCap = (() => {
+  const S = 256, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const x = c.getContext("2d");
+  x.fillStyle = "rgb(120,120,120)";
+  x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) {
+    const l = 70 + Math.random() * 150, px = Math.random() * S;
+    x.strokeStyle = `rgba(${l},${l},${l},0.5)`;
+    x.lineWidth = 0.6 + Math.random();
+    x.beginPath();
+    x.moveTo(px, -10);
+    x.quadraticCurveTo(px + (Math.random() - 0.5) * 20, S / 2, px + (Math.random() - 0.5) * 20, S + 10);
+    x.stroke();
+  }
+  const t = new THREE7.CanvasTexture(c);
+  t.colorSpace = THREE7.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE7.RepeatWrapping;
+  t.repeat.set(5, 1);
+  return t;
+})();
+var HAIR = {};
+function hairMat(rgb, card) {
+  const k = rgb.join() + card;
+  if (HAIR[k]) return HAIR[k];
+  const col = new THREE7.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255).convertSRGBToLinear().multiplyScalar(1.6);
+  const m = new THREE7.MeshPhysicalMaterial({
+    color: col,
+    map: card ? hairCard : hairCap,
+    alphaTest: card ? 0.45 : 0,
+    vertexColors: true,
+    roughness: 0.38,
+    sheen: 1,
+    sheenColor: col.clone().multiplyScalar(1.8),
+    sheenRoughness: 0.3,
+    specularIntensity: 0.6,
+    side: THREE7.DoubleSide
+  });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", KNEE + "\n#include <opaque_fragment>");
+  };
+  return HAIR[k] = m;
+}
+function hairStrands(g, style, headJ) {
+  const ed = g.eyes[0].distanceTo(g.eyes[1]);
+  const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const top = Math.max(...[...DATA.parts.hair].map((i) => g.pos[i * 3 + 1]));
+  const ctr = new THREE7.Vector3(em.x, em.y + ed * 0.35, em.z - ed * 1.05);
+  const R = top - ctr.y;
+  let backZ = 1e9, shY = -1e9;
+  const nk = g.J[DATA.bi.Neck], sh = g.J[DATA.bi.LeftArm];
+  shY = sh.y + R * 0.25;
+  for (const i of DATA.parts.body) {
+    const y = g.pos[i * 3 + 1];
+    if (y < shY - R * 0.6 && y > shY - R * 3.5 && Math.abs(g.pos[i * 3] - nk.x) < R * 1.3) backZ = Math.min(backZ, g.pos[i * 3 + 2]);
+  }
+  const P2 = [], U = [], C = [], I = [];
+  const N = style === "long" ? 480 : style === "wet" ? 300 : style === "bob" ? 360 : style === "short" ? 260 : style === "baby" ? 90 : 0;
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * Math.PI * 2, ca = Math.cos(a);
+    const front = ca > 0.35;
+    let el = (ca > 0 ? 0.25 : 0) + Math.random() * 0.9;
+    if (style !== "wet" && ca > 0.05) el = 0.75 + ca * 0.35 + Math.random() * 0.45;
+    const root = new THREE7.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el) + 0.05, ca * Math.cos(el)).multiplyScalar(R * 0.98).add(ctr);
+    const L = style === "long" ? R * (2.6 + Math.random() * 1.4) : style === "wet" ? R * (front ? 2.4 + Math.random() : 3 + Math.random() * 1.4) : style === "bob" ? R * (1.25 + Math.random() * 0.35) : style === "short" ? R * (0.5 + Math.random() * 0.3) : R * 0.3;
+    const seg = style === "short" || style === "baby" ? 4 : 10, w = R * (style === "baby" ? 0.12 : style === "short" ? 0.26 : 0.3) * (0.7 + Math.random() * 0.6);
+    const pts = [];
+    let p = root.clone(), d = root.clone().sub(ctr).normalize();
+    if (style !== "wet" && ca > 0.05) d.set(Math.sin(a) * 0.2, 0, -1).normalize();
+    const fall = style === "short" || style === "baby" ? new THREE7.Vector3(Math.sin(a) * 0.3, -0.5, -0.85).normalize() : style === "wet" && front ? new THREE7.Vector3(0, -1, 0.15).normalize() : new THREE7.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
+    for (let k = 0; k <= seg; k++) {
+      pts.push(p.clone());
+      const q = p.clone().sub(ctr);
+      const dist = q.length(), minR = R * (1.03 + k * 4e-3);
+      if (dist < minR) {
+        p.add(q.normalize().multiplyScalar(minR - dist));
+        pts[k].copy(p);
+      }
+      if (p.y < shY && !(style === "wet" && front)) {
+        const lim = backZ - R * 0.06;
+        if (p.z > lim) {
+          p.z += (lim - p.z) * (p.y < shY - R * 0.4 ? 1 : 0.6);
+          pts[k].copy(p);
+        }
+      }
+      if (style !== "short" && style !== "baby" && p.y < ctr.y && p.y > shY) {
+        const dx = p.x - ctr.x, lim = R * 1.08;
+        if (Math.abs(dx) > lim) {
+          p.x = ctr.x + Math.sign(dx) * lim;
+          pts[k].copy(p);
+        }
+      }
+      const fk = style !== "wet" && p.z > ctr.z - R * 0.25 && p.y > ctr.y - R * 0.2 ? new THREE7.Vector3(Math.sin(a) * 0.25, 0.05, -1).normalize() : fall;
+      d.lerp(fk, style === "short" ? 0.5 : 0.4).normalize();
+      const q2 = p.clone().sub(ctr);
+      if (q2.length() < R * 1.15) {
+        q2.normalize();
+        d.addScaledVector(q2, -d.dot(q2) * (style === "wet" && front ? 0.7 : 1)).normalize();
+      }
+      p = p.clone().addScaledVector(d, L / seg);
+      p.x += (Math.random() - 0.5) * R * 0.03;
+    }
+    const side = new THREE7.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(w);
+    const base = P2.length / 3, shade = 0.75 + Math.random() * 0.4;
+    pts.forEach((q, k) => {
+      const t = 1 - k / seg * 0.45;
+      P2.push(q.x - side.x * t - headJ.x, q.y - headJ.y, q.z - side.z * t - headJ.z, q.x + side.x * t - headJ.x, q.y - headJ.y, q.z + side.z * t - headJ.z);
+      U.push(0, 1 - k / seg, 1, 1 - k / seg);
+      const sh2 = shade * (0.55 + 0.45 * Math.min(1, k / 2));
+      C.push(sh2, sh2, sh2, sh2, sh2, sh2);
+      if (k) {
+        const b = base + (k - 1) * 2;
+        I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      }
+    });
+  }
+  if (!I.length) return null;
+  const gg = new THREE7.BufferGeometry();
+  gg.setAttribute("position", new THREE7.Float32BufferAttribute(P2, 3));
+  gg.setAttribute("uv", new THREE7.Float32BufferAttribute(U, 2));
+  gg.setAttribute("color", new THREE7.Float32BufferAttribute(C, 3));
+  gg.setIndex(I);
+  gg.computeVertexNormals();
+  const Nn = gg.attributes.normal.array;
+  for (let i = 0; i < Nn.length; i += 3) if (!(Math.abs(Nn[i]) + Math.abs(Nn[i + 1]) + Math.abs(Nn[i + 2]) > 1e-4)) Nn[i + 1] = 1;
+  return gg;
+}
+function scalpGeo(g, style) {
+  const key = g.name + "/scalp/" + style;
+  if (geoCache[key]) return geoCache[key];
+  const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const cz = em.z - ed * 1.05, hb = DATA.bi.Head;
+  const front = style === "short" ? 1 : 0.95, back = style === "short" ? -0.9 : -1.4;
+  const onScalp = (i) => {
+    const y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], x = g.pos[i * 3] - em.x;
+    if (g.dom[i] !== hb && !(y > em.y - ed * 1.6 && z < cz)) return false;
+    const t = Math.min(1, Math.max(0, (em.z - ed * 0.25 - z) / (ed * 1.4)));
+    let hl = em.y + ed * (front + (back - front) * t * t);
+    if (Math.abs(x) > ed * 1 && t > 0.35 && t < 0.85) hl += ed * 0.35;
+    return y > hl;
+  };
+  const body = DATA.parts.body, map = /* @__PURE__ */ new Map(), P2 = [], U = [], C = [], N = [], SI = [], SW = [], I = [];
+  for (let t = 0; t < body.length; t += 3) {
+    const tri = [body[t], body[t + 1], body[t + 2]];
+    if (!tri.every(onScalp)) continue;
+    for (const i of tri) {
+      const o = DATA.orig[i];
+      let j = map.get(o);
+      if (j === void 0) {
+        j = P2.length / 3;
+        map.set(o, j);
+        const px = g.pos[i * 3], py = g.pos[i * 3 + 1], pz = g.pos[i * 3 + 2], nx = g.nrm[i * 3], ny = g.nrm[i * 3 + 1], nz = g.nrm[i * 3 + 2], lift = 35e-4;
+        P2.push(px + nx * lift, py + ny * lift, pz + nz * lift);
+        N.push(nx, ny, nz);
+        U.push(Math.atan2(px - em.x, pz - cz) / (Math.PI * 2) + 0.5, (py - em.y) / (ed * 2.5));
+        const a = 0.35 + 0.65 * g.ao[i];
+        C.push(a, a, a);
+        for (let k = 0; k < 4; k++) {
+          SI.push(g.si[i * 4 + k]);
+          SW.push(g.sw[i * 4 + k]);
+        }
+      }
+      I.push(j);
+    }
+  }
+  const geo = new THREE7.BufferGeometry();
+  geo.setAttribute("position", new THREE7.Float32BufferAttribute(P2, 3));
+  geo.setAttribute("normal", new THREE7.Float32BufferAttribute(N, 3));
+  geo.setAttribute("uv", new THREE7.Float32BufferAttribute(U, 2));
+  geo.setAttribute("color", new THREE7.Float32BufferAttribute(C, 3));
+  geo.setAttribute("skinIndex", new THREE7.Uint16BufferAttribute(SI, 4));
+  geo.setAttribute("skinWeight", new THREE7.Float32BufferAttribute(SW, 4));
+  geo.setIndex(I);
+  geo.computeBoundingSphere();
+  geo.boundingSphere.radius *= 1.6;
+  return geoCache[key] = geo;
+}
+function eyebrows(g, headJ, man) {
+  const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const body = DATA.parts.body, P2 = [], C = [], I = [];
+  const surf = (x, y, zMin) => {
+    let best = -1, bd = 1e9;
+    for (const i of body) {
+      const z = g.pos[i * 3 + 2];
+      if (z < zMin) continue;
+      const d = (g.pos[i * 3] - x) ** 2 + (g.pos[i * 3 + 1] - y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return { p: new THREE7.Vector3().fromArray(g.pos, best * 3), n: new THREE7.Vector3().fromArray(g.nrm, best * 3) };
+  };
+  for (const e of g.eyes) {
+    const out = Math.sign(e.x - em.x) || 1;
+    const nh = man ? 120 : 90;
+    for (let k = 0; k < nh; k++) {
+      const t = Math.random();
+      const x = e.x + out * ed * (-0.32 + t * 0.72), y = e.y + ed * (0.27 + Math.sin(Math.min(1, t * 1.3) * 2.6) * 0.07) + (Math.random() - 0.5) * ed * (0.1 - t * 0.05) * (man ? 1.4 : 1);
+      const s = surf(x, y, e.z - g.eyeR * 0.5);
+      const root = s.p.addScaledVector(s.n, 4e-4);
+      const dir = new THREE7.Vector3(out * (0.3 + t * 0.9), t < 0.25 ? 1 : 0.35 - t * 0.4, 0);
+      dir.addScaledVector(s.n, -dir.dot(s.n)).normalize();
+      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.018 : 0.014);
+      const side = new THREE7.Vector3().crossVectors(s.n, dir).normalize().multiplyScalar(wid);
+      const tip = root.clone().addScaledVector(dir, len).addScaledVector(s.n, len * 0.15);
+      const b = P2.length / 3;
+      for (const q of [root.clone().sub(side), root.clone().add(side), tip]) P2.push(q.x - headJ.x, q.y - headJ.y, q.z - headJ.z);
+      const sh = 0.6 + Math.random() * 0.5;
+      C.push(sh, sh, sh, sh, sh, sh, sh, sh, sh);
+      I.push(b, b + 1, b + 2);
+    }
+  }
+  const gg = new THREE7.BufferGeometry();
+  gg.setAttribute("position", new THREE7.Float32BufferAttribute(P2, 3));
+  gg.setAttribute("color", new THREE7.Float32BufferAttribute(C, 3));
+  gg.setIndex(I);
+  gg.computeVertexNormals();
+  return gg;
+}
+var LOOK = {
+  // who wears what
+  woman: { hair: "long", hairRGB: [62, 40, 28], cloth: ["dress"], iris: [92, 120, 96] },
+  man: { hair: "short", hairRGB: [48, 36, 28], cloth: ["shirt", "trousers"], iris: [70, 92, 120] },
+  child: { hair: "bob", hairRGB: [92, 62, 40], cloth: ["pjBlue"], iris: [92, 120, 96] },
+  boy: { hair: "short", hairRGB: [40, 30, 24], cloth: ["pjRed"], iris: [70, 92, 120] },
+  baby: { hair: "baby", hairRGB: [120, 90, 60], cloth: ["babygrow"], iris: [70, 92, 120] }
+};
+function makePerson(charName, kind, { h, outfit } = {}) {
+  const g = charGeo(charName), D = DATA, L = LOOK[charName];
+  const root = new THREE7.Group();
+  const bones = D.H.bones.map((n) => {
+    const b = new THREE7.Bone();
+    b.name = n.replace("mixamorig:", "");
+    return b;
+  });
+  bones.forEach((b, i) => {
+    const p = g.par[i];
+    const pp = p < 0 ? new THREE7.Vector3() : g.J[p];
+    b.position.copy(g.J[i]).sub(pp);
+    if (p < 0) root.add(b);
+    else bones[p].add(b);
+  });
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE7.Skeleton(bones);
+  const mats = [];
+  const skin = skinMat(kind);
+  mats.push(skin);
+  const add = (geo, mat, shadow = true) => {
+    const m = new THREE7.SkinnedMesh(geo, mat);
+    m.bind(skeleton);
+    m.castShadow = shadow;
+    m.receiveShadow = true;
+    m.frustumCulled = false;
+    root.add(m);
+    if (!mats.includes(mat)) mats.push(mat);
+    return m;
+  };
+  let wear = L.cloth.slice();
+  if (kind === "other") wear = ["nightgown"];
+  const coverRe = wear.includes("nightgown") ? COVER.gown : wear.includes("dress") ? COVER.dress : wear.includes("shirt") ? COVER.shirt : COVER.pyjamas;
+  add(partGeo(g, "body", { cover: coverRe, key: coverRe.source }), skin);
+  for (const c of wear) {
+    const m = CLOTH[c] || cloth(c, [180, 170, 150], 409, "rough_linen");
+    if (c === "dress" || c === "nightgown") {
+      add(partGeo(g, "tights", { drop: c === "nightgown" ? /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/ : /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/, push: 4e-3, key: c }), m);
+      add(partGeo(g, "skirt", { push: 6e-3, key: c }), m);
+    } else if (c === "shirt") add(partGeo(g, "tights", { drop: /Hand|UpLeg|Leg$|Foot|Toe|Neck|Head/, push: 6e-3, key: "shirt" }), m);
+    else if (c === "trousers") add(partGeo(g, "tights", { drop: /Spine1|Spine2|Arm|Shoulder|Neck|Head|Hand|Foot|Toe/, push: 9e-3, key: "trousers" }), m);
+    else add(partGeo(g, "tights", { drop: /Hand|Foot|Toe|Neck|Head/, push: 6e-3, key: "pj" }), m);
+  }
+  const lashM = new THREE7.MeshStandardMaterial({ color: 1182728, roughness: 0.8, side: THREE7.DoubleSide });
+  mats.push(lashM);
+  add(partGeo(g, "lashes"), lashM, false);
+  const hRGB = kind === "other" ? [14, 11, 9] : L.hairRGB;
+  const style = kind === "other" ? "wet" : L.hair;
+  add(scalpGeo(g, style), hairMat(hRGB, false));
+  const head = bones[D.bi.Head], headJ = g.J[D.bi.Head];
+  const cardKey = charName + style;
+  if (!geoCache["strands/" + cardKey]) geoCache["strands/" + cardKey] = hairStrands(g, style, headJ) || 0;
+  if (geoCache["strands/" + cardKey]) {
+    const hm = hairMat(hRGB, true);
+    const sm = new THREE7.Mesh(geoCache["strands/" + cardKey], hm);
+    sm.castShadow = true;
+    head.add(sm);
+    if (!mats.includes(hm)) mats.push(hm);
+  }
+  if (charName !== "baby") {
+    if (!geoCache["brows/" + charName]) geoCache["brows/" + charName] = eyebrows(g, headJ, charName === "man");
+    const bm = hairMat(hRGB.map((v) => v * 0.8), false);
+    const bmc = bm.clone();
+    bmc.map = null;
+    bmc.sheen = 0.3;
+    const br = new THREE7.Mesh(geoCache["brows/" + charName], bmc);
+    head.add(br);
+    mats.push(bmc);
+  }
+  const eyeM = new THREE7.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.02 });
+  mats.push(eyeM);
+  for (const e of g.eyes) {
+    const geo = new THREE7.SphereGeometry(g.eyeR * 0.98, 24, 16);
+    geo.rotateY(-Math.PI / 2);
+    const s = new THREE7.Mesh(geo, eyeM);
+    s.position.copy(e).sub(headJ);
+    head.add(s);
+  }
+  if (kind === "other") skin.color.multiplyScalar(0.92);
+  const scale = (h || g.height) / g.height;
+  root.scale.setScalar(scale);
+  const J = {
+    hips: bones[D.bi.Hips],
+    torso: bones[D.bi.Spine],
+    neck: bones[D.bi.Neck],
+    head,
+    // the game's "L" side sits at -x, which is this rig's Right
+    shL: bones[D.bi.RightArm],
+    elL: bones[D.bi.RightForeArm],
+    shR: bones[D.bi.LeftArm],
+    elR: bones[D.bi.LeftForeArm],
+    hpL: bones[D.bi.RightUpLeg],
+    knL: bones[D.bi.RightLeg],
+    hpR: bones[D.bi.LeftUpLeg],
+    knR: bones[D.bi.LeftLeg]
+  };
+  return { root, J, mats, skin, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+}
+
 // src/story.js
-import * as THREE9 from "three";
+import * as THREE10 from "three";
 import { RoundedBoxGeometry as RoundedBoxGeometry4 } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 // src/figures.js
-import * as THREE7 from "three";
+import * as THREE8 from "three";
 import { mergeGeometries as mergeGeometries3 } from "three/addons/utils/BufferGeometryUtils.js";
 var KINDS = {
   warm: { color: 16767400, emissive: 16754784, ei: 0.55, opacity: 0.42 },
   cold: { color: 1711654, emissive: 857120, ei: 0.25, opacity: 0.9 },
   other: { color: 12170154, emissive: 0, ei: 0, opacity: 1 }
 };
-function makeFigure({ h = 1.72, kind = "warm", child = false } = {}) {
+function makeFigure(opts = {}) {
+  if (peopleReady()) {
+    try {
+      return makeRealFigure(opts);
+    } catch (e) {
+      console.warn("person failed", e);
+    }
+  }
+  return makeSimpleFigure(opts);
+}
+function makeRealFigure({ h = 1.72, kind = "warm", child = false } = {}) {
+  const who = h < 0.85 ? "baby" : child ? kind === "warm" ? "child" : "boy" : h >= 1.76 ? "man" : "woman";
+  const P2 = makePerson(who, kind, { h });
+  const root = new THREE8.Group(), body = new THREE8.Group();
+  root.add(body);
+  body.add(P2.root);
+  const J = P2.J, s = h / 1.72;
+  const mats = P2.mats;
+  const fig = {
+    root,
+    J,
+    mat: P2.skin,
+    kind,
+    target: {},
+    opacity: 0,
+    targetOpacity: 1,
+    real: true,
+    showFace() {
+    },
+    pose(p, instant = false) {
+      for (const j in J) {
+        const v = p[j] || [0, 0, 0];
+        fig.target[j] = v;
+        if (instant) J[j].rotation.set(v[0], v[1], v[2]);
+      }
+      if (p.y != null) {
+        fig.targetY = p.y * s;
+        if (instant) body.position.y = p.y * s;
+      } else {
+        fig.targetY = 0;
+        if (instant) body.position.y = 0;
+      }
+    },
+    update(dt, t) {
+      const a = 1 - Math.exp(-dt * 3);
+      for (const j in fig.target) {
+        const v = fig.target[j];
+        const r = J[j].rotation;
+        r.x += (v[0] - r.x) * a;
+        r.y += (v[1] - r.y) * a;
+        r.z += (v[2] - r.z) * a;
+      }
+      const tr = J.torso.rotation;
+      P2.spine[0].rotation.set(tr.x * 0.35, tr.y * 0.3, tr.z * 0.3);
+      P2.spine[1].rotation.set(tr.x * 0.25, tr.y * 0.3, tr.z * 0.2);
+      body.position.y += ((fig.targetY || 0) - body.position.y) * a;
+      fig.opacity += (fig.targetOpacity - fig.opacity) * (1 - Math.exp(-dt * 2.5));
+      const flick = kind === "warm" && Math.random() < 4e-3 ? 0.6 : 1;
+      const o = Math.min(1, fig.opacity * flick), tr2 = o < 0.985;
+      for (const m of mats) {
+        if (m.transparent !== tr2) {
+          m.transparent = tr2;
+          m.needsUpdate = true;
+        }
+        m.opacity = o;
+      }
+      if (kind === "warm" && P2.skin.userData.rimAmt) P2.skin.userData.rimAmt.value = 0.4 + Math.sin(t * 2.1 + root.id) * 0.08;
+      root.visible = fig.opacity > 0.01;
+      const b = Math.sin(t * 1.6 + root.id);
+      P2.spine[1].scale.set(1 + b * 8e-3, 1, 1 + b * 0.012);
+    }
+  };
+  fig.pose(POSES.stand, true);
+  return fig;
+}
+function makeSimpleFigure({ h = 1.72, kind = "warm", child = false } = {}) {
   const k = KINDS[kind];
   const solid = kind === "other";
-  const mat = solid ? new THREE7.MeshPhysicalMaterial({ color: k.color, roughness: 0.55, sheen: 0.4, sheenColor: 10128010, sheenRoughness: 0.6 }) : new THREE7.MeshStandardMaterial({ color: k.color, emissive: k.emissive, emissiveIntensity: k.ei, roughness: 0.9, transparent: true, opacity: k.opacity, depthWrite: kind === "cold" });
-  const root = new THREE7.Group();
+  const mat = solid ? new THREE8.MeshPhysicalMaterial({ color: k.color, roughness: 0.55, sheen: 0.4, sheenColor: 10128010, sheenRoughness: 0.6 }) : new THREE8.MeshStandardMaterial({ color: k.color, emissive: k.emissive, emissiveIntensity: k.ei, roughness: 0.9, transparent: true, opacity: k.opacity, depthWrite: kind === "cold" });
+  const root = new THREE8.Group();
   const s = h / 1.72;
-  const body = new THREE7.Group();
+  const body = new THREE8.Group();
   body.scale.setScalar(s);
   root.add(body);
   const add = (parent, geo, y, sx = 1, sz = 1) => {
-    const m = new THREE7.Mesh(geo, mat);
+    const m = new THREE8.Mesh(geo, mat);
     m.position.y = y;
     m.scale.set(sx, 1, sz);
     m.castShadow = kind !== "warm";
@@ -4365,35 +5344,35 @@ function makeFigure({ h = 1.72, kind = "warm", child = false } = {}) {
     return m;
   };
   const g = (parent, x, y, z = 0) => {
-    const o = new THREE7.Group();
+    const o = new THREE8.Group();
     o.position.set(x, y, z);
     parent.add(o);
     return o;
   };
   const hips = g(body, 0, 0.92);
   const torso = g(hips, 0, 0);
-  add(torso, new THREE7.CapsuleGeometry(0.14, 0.3, 6, 14), 0.27, 1.15, 0.68);
+  add(torso, new THREE8.CapsuleGeometry(0.14, 0.3, 6, 14), 0.27, 1.15, 0.68);
   const neck = g(torso, 0, 0.55);
   const head = g(neck, 0, 0.12);
   const hs = child ? 1.28 : 1;
-  const headMesh = add(head, new THREE7.SphereGeometry(0.105 * hs, 24, 18), 0.02, 0.92, 1.05);
+  const headMesh = add(head, new THREE8.SphereGeometry(0.105 * hs, 24, 18), 0.02, 0.92, 1.05);
   headMesh.scale.y = 1.12;
-  const hair = add(head, new THREE7.SphereGeometry(0.11 * hs, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), 0.04, 0.95, 1.08);
+  const hair = add(head, new THREE8.SphereGeometry(0.11 * hs, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), 0.04, 0.95, 1.08);
   hair.rotation.x = -0.25;
   const arm = (side) => {
     const sh = g(torso, side * 0.19, 0.48);
-    add(sh, new THREE7.CapsuleGeometry(0.045, 0.24, 4, 10), -0.15);
+    add(sh, new THREE8.CapsuleGeometry(0.045, 0.24, 4, 10), -0.15);
     const el = g(sh, 0, -0.31);
-    add(el, new THREE7.CapsuleGeometry(0.04, 0.22, 4, 10), -0.14);
-    const hand = add(el, new THREE7.SphereGeometry(0.045, 10, 8), -0.3, 0.8, 0.5);
+    add(el, new THREE8.CapsuleGeometry(0.04, 0.22, 4, 10), -0.14);
+    const hand = add(el, new THREE8.SphereGeometry(0.045, 10, 8), -0.3, 0.8, 0.5);
     return { sh, el };
   };
   const leg = (side) => {
     const hp = g(hips, side * 0.09, -0.02);
-    add(hp, new THREE7.CapsuleGeometry(0.07, 0.3, 4, 10), -0.22);
+    add(hp, new THREE8.CapsuleGeometry(0.07, 0.3, 4, 10), -0.22);
     const kn = g(hp, 0, -0.45);
-    add(kn, new THREE7.CapsuleGeometry(0.055, 0.32, 4, 10), -0.21);
-    add(kn, new THREE7.BoxGeometry(0.09, 0.06, 0.22), -0.44).position.z = 0.04;
+    add(kn, new THREE8.CapsuleGeometry(0.055, 0.32, 4, 10), -0.21);
+    add(kn, new THREE8.BoxGeometry(0.09, 0.06, 0.22), -0.44).position.z = 0.04;
     return { hp, kn };
   };
   const aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
@@ -4410,8 +5389,8 @@ function makeFigure({ h = 1.72, kind = "warm", child = false } = {}) {
     targetOpacity: 1,
     showFace() {
       if (faceMesh) return;
-      const fm = new THREE7.MeshStandardMaterial({ map: otherFace(), roughness: 0.8, emissive: 3353124, emissiveIntensity: 0.25 });
-      faceMesh = new THREE7.Mesh(new THREE7.SphereGeometry(0.107 * hs, 32, 24, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.18, Math.PI * 0.62), fm);
+      const fm = new THREE8.MeshStandardMaterial({ map: otherFace(), roughness: 0.8, emissive: 3353124, emissiveIntensity: 0.25 });
+      faceMesh = new THREE8.Mesh(new THREE8.SphereGeometry(0.107 * hs, 32, 24, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.18, Math.PI * 0.62), fm);
       faceMesh.scale.set(0.93, 1.13, 1.06);
       faceMesh.position.y = 0.02;
       head.add(faceMesh);
@@ -4453,13 +5432,13 @@ function makeFigure({ h = 1.72, kind = "warm", child = false } = {}) {
   return fig;
 }
 var gownMat;
-var hairMat;
+var hairMat2;
 function dressOther({ torso, head, hs, hair }) {
   gownMat = gownMat || photo(fabric(60, [186, 178, 160]), "rough_linen", { uv: 1.2, color: false, normal: 1.2 });
-  gownMat.side = THREE7.DoubleSide;
-  hairMat = hairMat || new THREE7.MeshPhysicalMaterial({ color: 657415, roughness: 0.35, sheen: 1, sheenColor: 3156518 });
-  const prof = [[0.05, 0.6], [0.11, 0.57], [0.185, 0.5], [0.17, 0.3], [0.16, 0.12], [0.2, -0.05], [0.25, -0.35], [0.29, -0.62]].map((p) => new THREE7.Vector2(p[0], p[1]));
-  const g = new THREE7.LatheGeometry(prof, 40, 0, Math.PI * 2);
+  gownMat.side = THREE8.DoubleSide;
+  hairMat2 = hairMat2 || new THREE8.MeshPhysicalMaterial({ color: 657415, roughness: 0.35, sheen: 1, sheenColor: 3156518 });
+  const prof = [[0.05, 0.6], [0.11, 0.57], [0.185, 0.5], [0.17, 0.3], [0.16, 0.12], [0.2, -0.05], [0.25, -0.35], [0.29, -0.62]].map((p) => new THREE8.Vector2(p[0], p[1]));
+  const g = new THREE8.LatheGeometry(prof, 40, 0, Math.PI * 2);
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i), x = pos.getX(i), z = pos.getZ(i), a = Math.atan2(z, x);
@@ -4468,13 +5447,13 @@ function dressOther({ torso, head, hs, hair }) {
     pos.setXYZ(i, Math.cos(a) * r, y + (y < -0.55 ? Math.sin(a * 5) * 0.03 : 0), Math.sin(a) * r * 0.72);
   }
   g.computeVertexNormals();
-  const gown = new THREE7.Mesh(g, gownMat);
+  const gown = new THREE8.Mesh(g, gownMat);
   gown.castShadow = true;
   gown.receiveShadow = true;
   torso.add(gown);
   hair.visible = false;
   const strands = [];
-  const cap = new THREE7.SphereGeometry(0.118 * hs, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  const cap = new THREE8.SphereGeometry(0.118 * hs, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
   cap.rotateX(-0.3);
   cap.translate(0, 0.035, -5e-3);
   strands.push(cap);
@@ -4482,7 +5461,7 @@ function dressOther({ torso, head, hs, hair }) {
     const a = Math.random() * Math.PI * 2, front = Math.cos(a) > 0.55 ? Math.random() < 0.7 : false;
     if (Math.cos(a) > 0.3 && !front) continue;
     const r = 0.1 * hs, L = front ? 0.34 + Math.random() * 0.16 : 0.42 + Math.random() * 0.25;
-    const c = new THREE7.CylinderGeometry(6e-3, 2e-3, L, 4, 6);
+    const c = new THREE8.CylinderGeometry(6e-3, 2e-3, L, 4, 6);
     const p = c.attributes.position;
     for (let j = 0; j < p.count; j++) {
       const yy = p.getY(j), t = 0.5 - yy / L;
@@ -4495,7 +5474,7 @@ function dressOther({ torso, head, hs, hair }) {
     c.translate(hx, 0.08 * hs, hz * 1.02 + (front ? 0.02 : 0));
     strands.push(c.toNonIndexed());
   }
-  const hm = new THREE7.Mesh(mergeGeometries3(strands.map((x) => x.index ? x.toNonIndexed() : x), false), hairMat);
+  const hm = new THREE8.Mesh(mergeGeometries3(strands.map((x) => x.index ? x.toNonIndexed() : x), false), hairMat2);
   hm.castShadow = true;
   head.add(hm);
 }
@@ -4505,7 +5484,7 @@ var POSES = {
   measure: { torso: [0.35, 0, 0], head: [0.25, 0, 0], shR: [-1.9, 0, -0.1], elR: [-0.2, 0, 0], shL: [-0.3, 0, 0.1], hpL: [-0.35, 0, 0], hpR: [-0.35, 0, 0], knL: [0.4, 0, 0], knR: [0.4, 0, 0], y: -0.06 },
   straight: { shL: [0, 0, 0.02], shR: [0, 0, -0.02], head: [-0.08, 0, 0] },
   sit: { hpL: [-P / 2, 0, 0.05], hpR: [-P / 2, 0, -0.05], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-0.5, 0, 0.1], shR: [-0.5, 0, -0.1], elL: [-0.6, 0, 0], elR: [-0.6, 0, 0], y: -0.46 },
-  sitHug: { torso: [0.2, 0, 0], head: [0.4, 0, 0], hpL: [-P / 2, 0, 0.1], hpR: [-P / 2, 0, -0.1], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-1.2, 0.5, 0.4], shR: [-1.2, -0.5, -0.4], elL: [-1.2, 0, 0], elR: [-1.2, 0, 0], y: -0.46 },
+  sitHug: { torso: [0.2, 0, 0], head: [0.45, 0, 0], hpL: [-P / 2, 0, 0.1], hpR: [-P / 2, 0, -0.1], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-0.55, 0.5, 0.12], shR: [-0.55, -0.5, -0.12], elL: [-1.25, 0, 0], elR: [-1.25, 0, 0], y: -0.46 },
   clap: { shL: [-1.1, 0, -0.35], shR: [-1.1, 0, 0.35], elL: [-0.9, 0, 0], elR: [-0.9, 0, 0] },
   lean: { torso: [0.6, 0, 0], head: [0.3, 0, 0], shL: [-1, 0, 0], shR: [-1, 0, 0], elL: [-0.5, 0, 0], elR: [-0.5, 0, 0] },
   lie: { shL: [0, 0, 0.1], shR: [0, 0, -0.1] },
@@ -4513,8 +5492,8 @@ var POSES = {
 };
 
 // src/hunter.js
-import * as THREE8 from "three";
-var V = (x, y, z) => new THREE8.Vector3(x, y, z);
+import * as THREE9 from "three";
+var V = (x, y, z) => new THREE9.Vector3(x, y, z);
 var NODES = {
   K1: [3.9, 1.6],
   K2: [3, 4.3],
@@ -4931,7 +5910,7 @@ var Hunter = class {
     g.lockMove = true;
     g.lockLook = true;
     const f = this.fig, J = f.J;
-    const cp = g.camera.position, fwd = new THREE8.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
+    const cp = g.camera.position, fwd = new THREE9.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
     fwd.y = 0;
     fwd.normalize();
     if (fromHide && g.hidden) {
@@ -4944,7 +5923,7 @@ var Hunter = class {
     J.torso.rotation.x = 0.35;
     J.shL.rotation.set(-1.4, 0, 0.2);
     J.shR.rotation.set(-1.4, 0, -0.2);
-    const toIt = new THREE8.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z);
+    const toIt = new THREE9.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z);
     g.yaw = Math.atan2(-toIt.x, -toIt.z);
     g.pitch = -0.08;
     g.flashOn = true;
@@ -4968,7 +5947,7 @@ var Hunter = class {
 
 // src/story.js
 var $ = (id) => document.getElementById(id);
-var V2 = (x, y, z) => new THREE9.Vector3(x, y, z);
+var V2 = (x, y, z) => new THREE10.Vector3(x, y, z);
 var CODE = "0317";
 var DIARY = [
   { at: [1.25, 0.906, 0.36], rot: 0.3, text: `<p><i>March 17.</i></p><p>Ellis. Six pounds, two ounces. He never opened his eyes.</p><p>They let me hold him for an hour. I counted his fingers four times. I wanted to be sure I would remember.</p>` },
@@ -5000,7 +5979,7 @@ var Story = class {
     const g = this.g, h = this.h, R = this.R, st = this.st, N = () => g.name;
     const free = () => !g.busy && this.hunter.state !== "chase";
     const hit = (w, hh, d, x, y, z) => {
-      const m = new THREE9.Mesh(new THREE9.BoxGeometry(w, hh, d), new THREE9.MeshBasicMaterial({ visible: false }));
+      const m = new THREE10.Mesh(new THREE10.BoxGeometry(w, hh, d), new THREE10.MeshBasicMaterial({ visible: false }));
       m.position.set(x, y, z);
       g.scene.add(m);
       return m;
@@ -5062,7 +6041,7 @@ var Story = class {
     }, enabled: () => R.pole.visible });
     h.interact(R.workbench, { prompt: () => st.mem.bench ? "The unfinished crib" : "Touch the crib rails", act: () => st.mem.bench ? g.say("Crib rails, sanded smooth and never put together. Somebody started on the little room long before there was a baby to put in it.", 6) : this.memBench(), enabled: free });
     h.interact(R.freezer.hit, { prompt: () => "The freezer", act: () => {
-      this.s.fx("freezer", R.freezer.hit.getWorldPosition(new THREE9.Vector3()), { vol: 0.8, dur: 2.2 });
+      this.s.fx("freezer", R.freezer.hit.getWorldPosition(new THREE10.Vector3()), { vol: 0.8, dur: 2.2 });
       g.say("It's humming, though the power is off. Inside, only frost. And small handprints on the inside of the lid.", 6);
     } });
     h.interact(R.crawl.hit, { prompt: () => "Look into the crawlspace", act: () => this.crawl() });
@@ -5107,7 +6086,7 @@ var Story = class {
       h.interact(hit(w, hh, d, x, y, z), { prompt: () => hd.prompt, act: () => this.hide(hd), enabled: () => !g.busy && !g.hidden && (hd.name !== "bunk" || st.mem.bunk && st.phase !== "finale") });
     }
     this.pageMeshes = DIARY.map((p, i) => {
-      const m = new THREE9.Mesh(new THREE9.PlaneGeometry(0.15, 0.2), label(["", "~~~~~~~~", "~~~~~~", "~~~~~~~~~", "~~~~~"], { w: 150, h: 200, font: "16px Georgia", color: "rgba(40,40,90,.6)", tone: [226, 216, 190] }));
+      const m = new THREE10.Mesh(new THREE10.PlaneGeometry(0.15, 0.2), label(["", "~~~~~~~~", "~~~~~~", "~~~~~~~~~", "~~~~~"], { w: 150, h: 200, font: "16px Georgia", color: "rgba(40,40,90,.6)", tone: [226, 216, 190] }));
       m.rotation.x = -Math.PI / 2;
       m.rotation.z = p.rot;
       m.position.set(...p.at);
@@ -5122,7 +6101,7 @@ var Story = class {
     this.g.scene.traverse((o) => {
       if (o.isMesh && o.material === this.R.tv.mat) m = o;
     });
-    return m || new THREE9.Object3D();
+    return m || new THREE10.Object3D();
   }
   items() {
     const st = this.st, it = [];
@@ -5272,7 +6251,7 @@ var Story = class {
     this.figs = [];
   }
   look(f, over = 1) {
-    const c = this.g.camera.position, p = new THREE9.Vector3();
+    const c = this.g.camera.position, p = new THREE10.Vector3();
     f.J.head.getWorldPosition(p);
     let a = Math.atan2(c.x - p.x, c.z - p.z) - f.root.rotation.y;
     while (a > Math.PI) a -= Math.PI * 2;
@@ -5303,7 +6282,7 @@ var Story = class {
     f.J.hpL.rotation.x = f.J.hpR.rotation.x = f.J.shL.rotation.x = f.J.shR.rotation.x = 0;
   }
   line(who, text, f0, fig, opts = {}) {
-    const p = new THREE9.Vector3();
+    const p = new THREE10.Vector3();
     if (fig) fig.J.head.getWorldPosition(p);
     return this.g.line(who, text, { f0, pos: fig ? p : null, vol: 0.12, ...opts });
   }
@@ -5695,28 +6674,28 @@ var Story = class {
   // ---------------------------------------------------------------- attic
   makeHatch() {
     const g = this.g, h = this.h, M = h.M;
-    const piv = new THREE9.Group();
+    const piv = new THREE10.Group();
     piv.position.set(8, 2.69, 5.69);
     g.scene.add(piv);
     const panel = h.mesh(new RoundedBoxGeometry4(0.62, 0.03, 0.62, 2, 6e-3), M.paint, 0, -0.015, 0.31, { parent: piv });
-    h.mesh(new THREE9.TorusGeometry(0.02, 4e-3, 6, 12), M.brass, 0, -0.04, 0.55, { parent: piv }).rotation.x = Math.PI / 2;
-    const hole = new THREE9.Mesh(new THREE9.PlaneGeometry(0.6, 0.6), new THREE9.MeshBasicMaterial({ color: 0 }));
+    h.mesh(new THREE10.TorusGeometry(0.02, 4e-3, 6, 12), M.brass, 0, -0.04, 0.55, { parent: piv }).rotation.x = Math.PI / 2;
+    const hole = new THREE10.Mesh(new THREE10.PlaneGeometry(0.6, 0.6), new THREE10.MeshBasicMaterial({ color: 0 }));
     hole.rotation.x = Math.PI / 2;
     hole.position.set(8, 2.695, 6);
     hole.visible = false;
     g.scene.add(hole);
-    const lad = new THREE9.Group();
+    const lad = new THREE10.Group();
     lad.position.set(8, 2.69, 5.75);
     lad.visible = false;
     g.scene.add(lad);
     const L = 2.95, ang = Math.atan2(1, 2.69);
     for (const dx of [-0.22, 0.22]) {
-      const r = h.mesh(new THREE9.BoxGeometry(0.05, L, 0.03), M.oak, dx, -L / 2, 0, { parent: lad });
+      const r = h.mesh(new THREE10.BoxGeometry(0.05, L, 0.03), M.oak, dx, -L / 2, 0, { parent: lad });
     }
-    for (let i = 1; i < 11; i++) h.mesh(new THREE9.BoxGeometry(0.44, 0.025, 0.07), M.oak, 0, -i * 0.27, 0, { parent: lad });
+    for (let i = 1; i < 11; i++) h.mesh(new THREE10.BoxGeometry(0.44, 0.025, 0.07), M.oak, 0, -i * 0.27, 0, { parent: lad });
     lad.rotation.x = -ang;
     this.hatch = { piv, hole, lad, open: false };
-    const hitM = new THREE9.Mesh(new THREE9.BoxGeometry(0.7, 0.3, 0.7), new THREE9.MeshBasicMaterial({ visible: false }));
+    const hitM = new THREE10.Mesh(new THREE10.BoxGeometry(0.7, 0.3, 0.7), new THREE10.MeshBasicMaterial({ visible: false }));
     hitM.position.set(8, 2.55, 6);
     g.scene.add(hitM);
     h.interact(hitM, {
@@ -6167,31 +7146,31 @@ var Story = class {
     });
   }
   makeHangingHead() {
-    const outer = new THREE9.Group();
+    const outer = new THREE10.Group();
     outer.rotation.y = -Math.PI / 2;
-    const inner = new THREE9.Group();
+    const inner = new THREE10.Group();
     inner.rotation.z = Math.PI;
     outer.add(inner);
-    const skin = new THREE9.MeshStandardMaterial({ color: 14209218, roughness: 0.75 });
-    const face = new THREE9.Mesh(new THREE9.SphereGeometry(0.11, 40, 30, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.12, Math.PI * 0.7), new THREE9.MeshStandardMaterial({ map: otherFace(), roughness: 0.7 }));
+    const skin = new THREE10.MeshStandardMaterial({ color: 14209218, roughness: 0.75 });
+    const face = new THREE10.Mesh(new THREE10.SphereGeometry(0.11, 40, 30, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.12, Math.PI * 0.7), new THREE10.MeshStandardMaterial({ map: otherFace(), roughness: 0.7 }));
     face.scale.set(0.9, 1.15, 1);
     inner.add(face);
-    const back = new THREE9.Mesh(new THREE9.SphereGeometry(0.108, 30, 20), skin);
+    const back = new THREE10.Mesh(new THREE10.SphereGeometry(0.108, 30, 20), skin);
     back.scale.set(0.9, 1.14, 0.98);
     inner.add(back);
-    const hairM = new THREE9.MeshStandardMaterial({ color: 722950, roughness: 0.6 });
-    const cap = new THREE9.Mesh(new THREE9.SphereGeometry(0.115, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
+    const hairM = new THREE10.MeshStandardMaterial({ color: 722950, roughness: 0.6 });
+    const cap = new THREE10.Mesh(new THREE10.SphereGeometry(0.115, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
     cap.position.set(0, 0.02, -0.01);
     cap.rotation.x = -0.35;
     inner.add(cap);
     for (let i = 0; i < 70; i++) {
       const a = Math.random() * Math.PI * 2, r = 0.06 + Math.random() * 0.05, l = 0.25 + Math.random() * 0.35;
-      const s = new THREE9.Mesh(new THREE9.CylinderGeometry(4e-3, 15e-4, l, 4), hairM);
+      const s = new THREE10.Mesh(new THREE10.CylinderGeometry(4e-3, 15e-4, l, 4), hairM);
       s.position.set(Math.cos(a) * r, 0.1 + l / 2, Math.sin(a) * r * 0.9 - 0.02);
       s.rotation.set((Math.random() - 0.5) * 0.2, 0, (Math.random() - 0.5) * 0.2);
       inner.add(s);
     }
-    const neck = new THREE9.Mesh(new THREE9.CylinderGeometry(0.04, 0.045, 0.5), new THREE9.MeshStandardMaterial({ color: 2106412, roughness: 0.9 }));
+    const neck = new THREE10.Mesh(new THREE10.CylinderGeometry(0.04, 0.045, 0.5), new THREE10.MeshStandardMaterial({ color: 2106412, roughness: 0.9 }));
     neck.position.y = -0.33;
     inner.add(neck);
     outer.traverse((o) => {
@@ -6293,7 +7272,7 @@ var Story = class {
   update(dt) {
     const g = this.g, st = this.st, R = this.R;
     if (g.busy) return;
-    const cam = g.camera, fwd = new THREE9.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const cam = g.camera, fwd = new THREE10.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.hintT -= dt;
     if (this.hintT <= 0 && st.noteRead) {
       this.hintT = 4 + Math.random() * 3;
@@ -6376,7 +7355,7 @@ var Story = class {
   }
   async mirrorGhost() {
     const g = this.g, M = this.R.mirror;
-    const fwd = new THREE9.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
+    const fwd = new THREE10.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
     fwd.y = 0;
     fwd.normalize();
     const f = makeFigure({ h: 1.18, kind: "cold", child: true });
@@ -6507,7 +7486,7 @@ var Touch = class {
 var $3 = (id) => document.getElementById(id);
 var EYE = 1.62;
 var GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, res: { value: new THREE10.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, res: { value: new THREE11.Vector2(1, 1) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float time, grain, vignette, memory, fade, flash, distort; uniform vec2 res; varying vec2 vUv;
@@ -6543,8 +7522,8 @@ var Game = class {
     this.keys = {};
     this.yaw = Math.PI / 2;
     this.pitch = 0;
-    this.pos = new THREE10.Vector3(13.2, 0, 6);
-    this.vel = new THREE10.Vector2();
+    this.pos = new THREE11.Vector3(13.2, 0, 6);
+    this.vel = new THREE11.Vector2();
     this.bob = 0;
     this.bobAmt = 0;
     this.lastStepSign = 1;
@@ -6566,25 +7545,25 @@ var Game = class {
     this.setupInput();
   }
   setupRenderer() {
-    const r = this.renderer = new THREE10.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+    const r = this.renderer = new THREE11.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
     r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     r.setSize(innerWidth, innerHeight);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE10.PCFShadowMap;
-    r.toneMapping = THREE10.ACESFilmicToneMapping;
+    r.shadowMap.type = THREE11.PCFShadowMap;
+    r.toneMapping = THREE11.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.1;
-    r.outputColorSpace = THREE10.SRGBColorSpace;
+    r.outputColorSpace = THREE11.SRGBColorSpace;
     $3("game").appendChild(r.domElement);
     setAnisotropy(Math.min(8, r.capabilities.getMaxAnisotropy()));
-    const s = this.scene = new THREE10.Scene();
-    s.background = new THREE10.Color(197638);
-    s.fog = new THREE10.FogExp2(329482, 0.045);
-    const c = this.camera = new THREE10.PerspectiveCamera(68, innerWidth / innerHeight, 0.03, 90);
+    const s = this.scene = new THREE11.Scene();
+    s.background = new THREE11.Color(197638);
+    s.fog = new THREE11.FogExp2(329482, 0.045);
+    const c = this.camera = new THREE11.PerspectiveCamera(68, innerWidth / innerHeight, 0.03, 90);
     c.rotation.order = "YXZ";
     s.add(c);
-    this.hemi = new THREE10.HemisphereLight(4872312, 1183242, 0.2);
+    this.hemi = new THREE11.HemisphereLight(4872312, 1183242, 0.2);
     s.add(this.hemi);
-    const moon = this.moon = new THREE10.DirectionalLight(11058400, 1.6);
+    const moon = this.moon = new THREE11.DirectionalLight(11058400, 1.6);
     moon.position.set(-9, 13, -17);
     moon.target.position.set(6, 0, 0);
     s.add(moon.target);
@@ -6598,7 +7577,7 @@ var Game = class {
     moon.shadow.radius = 3;
     s.add(moon);
     this.moonBase = 1.6;
-    const fl = this.flash = new THREE10.SpotLight(16773336, 22, 22, 0.52, 0.6, 2);
+    const fl = this.flash = new THREE11.SpotLight(16773336, 22, 22, 0.52, 0.6, 2);
     fl.map = flashlightCookie();
     fl.castShadow = true;
     fl.shadow.mapSize.set(2048, 2048);
@@ -6609,19 +7588,19 @@ var Game = class {
     fl.shadow.radius = 2;
     s.add(fl);
     s.add(fl.target);
-    this.flashDir = new THREE10.Vector3(0, 0, -1);
-    this.bounce = new THREE10.PointLight(16771276, 0.5, 5, 2);
+    this.flashDir = new THREE11.Vector3(0, 0, -1);
+    this.bounce = new THREE11.PointLight(16771276, 0.5, 5, 2);
     s.add(this.bounce);
     this.flashPower = 1;
     this.flicker = 0;
-    const pm = new THREE10.PMREMGenerator(r);
+    const pm = new THREE11.PMREMGenerator(r);
     s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     s.environmentIntensity = 0.012;
-    this.memLight = new THREE10.PointLight(16762506, 0, 12, 1.6);
+    this.memLight = new THREE11.PointLight(16762506, 0, 12, 1.6);
     this.memLight.position.set(0, 2.3, 0);
     s.add(this.memLight);
     this.pool = [0, 1].map(() => {
-      const l = new THREE10.PointLight(16764826, 0, 8, 2);
+      const l = new THREE11.PointLight(16764826, 0, 8, 2);
       l.castShadow = false;
       s.add(l);
       return l;
@@ -6632,25 +7611,25 @@ var Game = class {
         const x = Math.random() * 16 - 8, y = Math.random() * 10, z = Math.random() * 16 - 8;
         p.set([x, y, z, x + 0.02, y - 0.35, z + 0.01], i * 6);
       }
-      const g = new THREE10.BufferGeometry();
-      g.setAttribute("position", new THREE10.BufferAttribute(p, 3));
-      this.rainU = { time: { value: 0 }, center: { value: new THREE10.Vector3() } };
-      const m = new THREE10.ShaderMaterial({
+      const g = new THREE11.BufferGeometry();
+      g.setAttribute("position", new THREE11.BufferAttribute(p, 3));
+      this.rainU = { time: { value: 0 }, center: { value: new THREE11.Vector3() } };
+      const m = new THREE11.ShaderMaterial({
         uniforms: this.rainU,
         transparent: true,
         depthWrite: false,
-        blending: THREE10.AdditiveBlending,
+        blending: THREE11.AdditiveBlending,
         vertexShader: `uniform float time; uniform vec3 center; varying float vA; void main(){ vec3 p = position; float top = floor(float(gl_VertexID)/2.0);
           float sp = 9.0 + fract(top*0.618)*3.0; p.y = mod(p.y - time*sp, 10.0) - 2.0; p.xz = mod(p.xz - center.xz + 8.0, 16.0) - 8.0 + center.xz;
           vA = 0.1 * smoothstep(9.0, 1.0, length(p.xz - center.xz)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.0); }`,
         fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(0.7,0.78,0.9, vA); }`
       });
-      this.rain = new THREE10.LineSegments(g, m);
+      this.rain = new THREE11.LineSegments(g, m);
       this.rain.frustumCulled = false;
       this.rain.visible = false;
       s.add(this.rain);
     }
-    const rt = new THREE10.WebGLRenderTarget(innerWidth, innerHeight, { samples: 4, type: THREE10.HalfFloatType });
+    const rt = new THREE11.WebGLRenderTarget(innerWidth, innerHeight, { samples: 4, type: THREE11.HalfFloatType });
     const comp = this.composer = new EffectComposer(r, rt);
     comp.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     comp.addPass(new RenderPass(s, c));
@@ -6666,7 +7645,7 @@ var Game = class {
       hide.forEach((o) => o.visible = o._v);
     };
     comp.addPass(ao);
-    this.bloom = new UnrealBloomPass(new THREE10.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.82);
+    this.bloom = new UnrealBloomPass(new THREE11.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.82);
     comp.addPass(this.bloom);
     comp.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
@@ -6680,15 +7659,15 @@ var Game = class {
       pos[i * 3 + 2] = Math.random() * 8 - 4;
       seed[i] = Math.random();
     }
-    const dg = new THREE10.BufferGeometry();
-    dg.setAttribute("position", new THREE10.BufferAttribute(pos, 3));
-    dg.setAttribute("seed", new THREE10.BufferAttribute(seed, 1));
-    this.dustU = { time: { value: 0 }, base: { value: 0 }, center: { value: new THREE10.Vector3() }, lpos: { value: new THREE10.Vector3() }, ldir: { value: new THREE10.Vector3() }, on: { value: 1 } };
-    const dm = new THREE10.ShaderMaterial({
+    const dg = new THREE11.BufferGeometry();
+    dg.setAttribute("position", new THREE11.BufferAttribute(pos, 3));
+    dg.setAttribute("seed", new THREE11.BufferAttribute(seed, 1));
+    this.dustU = { time: { value: 0 }, base: { value: 0 }, center: { value: new THREE11.Vector3() }, lpos: { value: new THREE11.Vector3() }, ldir: { value: new THREE11.Vector3() }, on: { value: 1 } };
+    const dm = new THREE11.ShaderMaterial({
       uniforms: this.dustU,
       transparent: true,
       depthWrite: false,
-      blending: THREE10.AdditiveBlending,
+      blending: THREE11.AdditiveBlending,
       vertexShader: `attribute float seed; uniform float time, base; uniform vec3 center, lpos, ldir; uniform float on; varying float vA;
         void main(){ vec3 p = position; p.x += sin(time*0.11 + seed*40.0)*0.4; p.y += sin(time*0.07 + seed*17.0)*0.25; p.z += cos(time*0.09 + seed*23.0)*0.4;
           p.xz = mod(p.xz - center.xz + 4.0, 8.0) - 4.0 + center.xz; p.y = mod(p.y, 2.6) + base;
@@ -6697,10 +7676,10 @@ var Game = class {
           vec4 mv = modelViewMatrix * vec4(p,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (0.8 + seed*1.4) * (2.2 / -mv.z); }`,
       fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vec3(1.0,0.95,0.85), vA * (1.0 - d*2.0) * 0.35); }`
     });
-    this.dust = new THREE10.Points(dg, dm);
+    this.dust = new THREE11.Points(dg, dm);
     this.dust.frustumCulled = false;
     s.add(this.dust);
-    this.ray = new THREE10.Raycaster();
+    this.ray = new THREE11.Raycaster();
     this.ray.far = 2.1;
     addEventListener("resize", () => {
       c.aspect = innerWidth / innerHeight;
@@ -6879,6 +7858,7 @@ var Game = class {
     $3("loading").classList.remove("hidden");
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     this.house = new House(this.scene, name);
+    preparePeople();
     this.vol = new Volumetrics(this.scene, this.house, this.moon);
     const lp = document.querySelector("#loading p");
     let pf = 0, sf = 0;
@@ -6889,10 +7869,11 @@ var Game = class {
       sf = f;
       show();
     }), new Promise((r) => setTimeout(r, 4e4))]) : Promise.resolve();
+    const ppl = Promise.race([loadPeople().catch(() => false), new Promise((r) => setTimeout(r, 4e4))]);
     const [res] = await Promise.all([applyPhotos(this.renderer, (f) => {
       pf = f;
       show();
-    }), snd]);
+    }), snd, ppl]);
     this.photoResult = res;
     this.renderer.compile(this.scene, this.camera);
     this.story = new Story(this);
@@ -7011,7 +7992,7 @@ var Game = class {
     cam.rotation.x = this.pitch + Math.sin(this.time * 0.8) * 2e-3;
     cam.rotation.z = Math.sin(this.bob) * 7e-3 * this.bobAmt;
     cam.updateMatrixWorld();
-    const fwd = new THREE10.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const fwd = new THREE11.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.sound.setListener(cam.position, fwd);
     if (!this.sound.muffle && this.house) this.sound.muffle = (p) => {
       const lv = p.y < -0.4 ? -1 : p.y > 2.75 ? 1 : 0;
@@ -7020,7 +8001,7 @@ var Game = class {
       return r === this.room ? 0 : !r || !this.room ? 1100 : 1700;
     };
     this.flashDir.lerp(fwd, 1 - Math.exp(-dt * 14)).normalize();
-    const handOff = new THREE10.Vector3(0.16, -0.18, 0.05).applyQuaternion(cam.quaternion);
+    const handOff = new THREE11.Vector3(0.16, -0.18, 0.05).applyQuaternion(cam.quaternion);
     this.flash.position.copy(cam.position).add(handOff);
     this.flash.target.position.copy(this.flash.position).addScaledVector(this.flashDir, 5);
     this.flicker -= dt;
@@ -7148,6 +8129,7 @@ Game.prototype.goLevel = async function(lv, x, z, yaw, { steps = 8, surface = "w
 var game = new Game();
 window.__game = game;
 prefetchSounds();
+loadPeople();
 prefetch([
   ["wood_floor_worn"],
   ["old_linoleum_flooring_01"],

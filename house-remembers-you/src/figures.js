@@ -1,8 +1,9 @@
-// Memory "echoes": translucent, light-made people with a simple joint rig.
+// People: realistic CC0 bodies (people.js), with the old light-made echoes as a fallback.
 import * as THREE from 'three';
 import { otherFace, fabric } from './textures.js';
 import { photo } from './photo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makePerson, peopleReady } from './people.js';
 
 const KINDS = {
   warm: { color: 0xffd9a8, emissive: 0xffa860, ei: 0.55, opacity: 0.42 },
@@ -10,7 +11,49 @@ const KINDS = {
   other: { color: 0xb9b3aa, emissive: 0x000000, ei: 0, opacity: 1 },
 };
 
-export function makeFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
+// Real-looking people when the CC0 body data has loaded; otherwise the simple echoes below.
+export function makeFigure(opts = {}) {
+  if (peopleReady()) { try { return makeRealFigure(opts); } catch (e) { console.warn('person failed', e); } }
+  return makeSimpleFigure(opts);
+}
+
+function makeRealFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
+  const who = h < 0.85 ? 'baby' : child ? (kind === 'warm' ? 'child' : 'boy') : h >= 1.76 ? 'man' : 'woman';
+  const P = makePerson(who, kind, { h });
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(P.root);
+  const J = P.J, s = h / 1.72;
+  const mats = P.mats;
+  const fig = {
+    root, J, mat: P.skin, kind, target: {}, opacity: 0, targetOpacity: 1, real: true,
+    showFace() {},
+    pose(p, instant = false) {
+      for (const j in J) { const v = p[j] || [0, 0, 0]; fig.target[j] = v; if (instant) J[j].rotation.set(v[0], v[1], v[2]); }
+      if (p.y != null) { fig.targetY = p.y * s; if (instant) body.position.y = p.y * s; }
+      else { fig.targetY = 0; if (instant) body.position.y = 0; }
+    },
+    update(dt, t) {
+      const a = 1 - Math.exp(-dt * 3);
+      for (const j in fig.target) { const v = fig.target[j]; const r = J[j].rotation; r.x += (v[0] - r.x) * a; r.y += (v[1] - r.y) * a; r.z += (v[2] - r.z) * a; }
+      // spread the torso bend up the spine so the back curves instead of folding
+      const tr = J.torso.rotation; P.spine[0].rotation.set(tr.x * 0.35, tr.y * 0.3, tr.z * 0.3); P.spine[1].rotation.set(tr.x * 0.25, tr.y * 0.3, tr.z * 0.2);
+      body.position.y += ((fig.targetY || 0) - body.position.y) * a;
+      fig.opacity += (fig.targetOpacity - fig.opacity) * (1 - Math.exp(-dt * 2.5));
+      // memories shimmer faintly; everyone fades in and out through transparency
+      // (a memory only glitches very rarely; otherwise people are solid)
+      const flick = kind === 'warm' && Math.random() < 0.004 ? 0.6 : 1;
+      const o = Math.min(1, fig.opacity * flick), tr2 = o < 0.985;
+      for (const m of mats) { if (m.transparent !== tr2) { m.transparent = tr2; m.needsUpdate = true; } m.opacity = o; }
+      if (kind === 'warm' && P.skin.userData.rimAmt) P.skin.userData.rimAmt.value = 0.4 + Math.sin(t * 2.1 + root.id) * 0.08;
+      root.visible = fig.opacity > 0.01;
+      // breathing
+      const b = Math.sin(t * 1.6 + root.id); P.spine[1].scale.set(1 + b * 0.008, 1, 1 + b * 0.012);
+    },
+  };
+  fig.pose(POSES.stand, true);
+  return fig;
+}
+
+function makeSimpleFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
   const k = KINDS[kind];
   const solid = kind === 'other';
   const mat = solid ? new THREE.MeshPhysicalMaterial({ color: k.color, roughness: 0.55, sheen: 0.4, sheenColor: 0x9a8a8a, sheenRoughness: 0.6 })
@@ -123,7 +166,7 @@ export const POSES = {
   measure: { torso: [0.35, 0, 0], head: [0.25, 0, 0], shR: [-1.9, 0, -0.1], elR: [-0.2, 0, 0], shL: [-0.3, 0, 0.1], hpL: [-0.35, 0, 0], hpR: [-0.35, 0, 0], knL: [0.4, 0, 0], knR: [0.4, 0, 0], y: -0.06 },
   straight: { shL: [0, 0, 0.02], shR: [0, 0, -0.02], head: [-0.08, 0, 0] },
   sit: { hpL: [-P / 2, 0, 0.05], hpR: [-P / 2, 0, -0.05], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-0.5, 0, 0.1], shR: [-0.5, 0, -0.1], elL: [-0.6, 0, 0], elR: [-0.6, 0, 0], y: -0.46 },
-  sitHug: { torso: [0.2, 0, 0], head: [0.4, 0, 0], hpL: [-P / 2, 0, 0.1], hpR: [-P / 2, 0, -0.1], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-1.2, 0.5, 0.4], shR: [-1.2, -0.5, -0.4], elL: [-1.2, 0, 0], elR: [-1.2, 0, 0], y: -0.46 },
+  sitHug: { torso: [0.2, 0, 0], head: [0.45, 0, 0], hpL: [-P / 2, 0, 0.1], hpR: [-P / 2, 0, -0.1], knL: [P / 2, 0, 0], knR: [P / 2, 0, 0], shL: [-0.55, 0.5, 0.12], shR: [-0.55, -0.5, -0.12], elL: [-1.25, 0, 0], elR: [-1.25, 0, 0], y: -0.46 },
   clap: { shL: [-1.1, 0, -0.35], shR: [-1.1, 0, 0.35], elL: [-0.9, 0, 0], elR: [-0.9, 0, 0] },
   lean: { torso: [0.6, 0, 0], head: [0.3, 0, 0], shL: [-1.0, 0, 0], shR: [-1.0, 0, 0], elL: [-0.5, 0, 0], elR: [-0.5, 0, 0] },
   lie: { shL: [0, 0, 0.1], shR: [0, 0, -0.1] },

@@ -1,0 +1,576 @@
+// Realistic people built from CC0 MakeHuman bodies (see tools/bake_people.py).
+// One baked file holds a woman, a man, a child, a boy and a baby; each figure
+// is a skinned mesh with a Mixamo-named skeleton, re-posed with arms down so
+// the game's simple pose table drives the real bones directly.
+import * as THREE from 'three';
+import { SND_BASES } from './sounds.js';
+import { photo } from './photo.js';
+import { fabric } from './textures.js';
+
+let DATA = null, loading = null;
+const geoCache = {};
+
+export const peopleReady = () => !!DATA;
+export function loadPeople() {
+  if (loading) return loading;
+  const bases = SND_BASES.map(b => b.replace(/sounds\/$/, 'models/'));
+  loading = (async () => {
+    for (const b of bases) {
+      try { const r = await fetch(b + 'people.bin'); if (r.ok) { DATA = parse(await r.arrayBuffer()); warm(); return true; } } catch (e) { /* next */ }
+    }
+    return false;
+  })();
+  return loading;
+}
+
+// build every body (pose, shading, hair) a piece at a time in the background,
+// so nobody's first appearance stalls the game
+function warm() {
+  const jobs = [['woman', 'warm'], ['man', 'warm'], ['child', 'warm'], ['boy', 'cold'], ['child', 'other'], ['baby', 'warm']];
+  const next = () => { const j = jobs.shift(); if (!j) return; try { makePerson(j[0], j[1]); } catch (e) { /* built again on demand */ } setTimeout(next, 30); };
+  setTimeout(next, 50);
+}
+
+function parse(buf) {
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x50595248) throw new Error('bad people.bin');
+  const hl = dv.getUint32(4, true);
+  const H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)));
+  let o = 8 + hl;
+  const take = (T, n) => { const a = new T(buf, o, n); o += a.byteLength; o += (-o) & 3; return a; };
+  const D = { H, orig: take(Uint16Array, H.nOut), uv: take(Uint16Array, H.nOut * 2), si: take(Uint8Array, H.nUsed * 4), sw: take(Uint8Array, H.nUsed * 4), parts: {}, chars: {} };
+  for (const k in H.parts) D.parts[k] = take(Uint16Array, H.parts[k]);
+  for (const k in H.chars) D.chars[k] = { P: take(Int16Array, H.nUsed * 3), J: take(Float32Array, H.bones.length * 3), ...H.chars[k] };
+  D.bi = Object.fromEntries(H.bones.map((b, i) => [b.replace('mixamorig:', ''), i]));
+  return D;
+}
+
+// ----------------------------------------------------------------------------
+// Rest pose: arms lowered and fingers relaxed, baked into the vertices so all
+// bones have identity rotation at rest (the game's poses are rotations from it).
+const REST = {
+  LeftForeArm: [0, -0.1, -0.1], RightForeArm: [0, 0.1, 0.1],
+  LeftHand: [0, 0, -0.05], RightHand: [0, 0, 0.05],
+};
+for (const s of ['Left', 'Right']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let k = 1; k <= 3; k++) REST[`${s}Hand${f}${k}`] = [0, 0, (s === 'Left' ? -1 : 1) * (0.12 + k * 0.09)];
+for (const s of ['Left', 'Right']) REST[`${s}HandThumb2`] = [0.25, 0, 0];
+
+function restPose(name) {
+  const D = DATA, C = D.chars[name], nb = D.H.bones.length;
+  // bind-space bone matrices from joint positions (translation only)
+  const Jw = []; for (let i = 0; i < nb; i++) Jw.push(new THREE.Vector3(C.J[i * 3], C.J[i * 3 + 1], C.J[i * 3 + 2]));
+  const par = D.H.parents.map(p => p ? D.H.bones.indexOf(p) : -1);
+  // the base mesh stands in an A-pose: lower each upper arm to hang about 8 degrees out from the body
+  const rest = { ...REST };
+  for (const [arm, fore, sgn] of [['LeftArm', 'LeftForeArm', 1], ['RightArm', 'RightForeArm', -1]]) {
+    const a = D.bi[arm], f = D.bi[fore], dx = (Jw[f].x - Jw[a].x) * sgn, dy = Jw[f].y - Jw[a].y;
+    const below = Math.atan2(-dy, dx); // angle below horizontal now
+    rest[arm] = [0, 0, -sgn * (Math.PI / 2 - 0.14 - below)];
+  }
+  const world = [], newJ = [];
+  const solve = i => { // parent before child, whatever order the rig lists them in
+    if (world[i]) return world[i];
+    const nm = D.H.bones[i].replace('mixamorig:', ''), r = rest[nm] || [0, 0, 0];
+    const local = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2]));
+    const p = par[i];
+    local.setPosition(p < 0 ? Jw[i].clone() : Jw[i].clone().sub(Jw[p]));
+    world[i] = p < 0 ? local : new THREE.Matrix4().multiplyMatrices(solve(p), local);
+    newJ[i] = new THREE.Vector3().setFromMatrixPosition(world[i]);
+    return world[i];
+  };
+  for (let i = 0; i < nb; i++) solve(i);
+  // skin matrix = world * inverse(bind translation)
+  const skinM = world.map((w, i) => new THREE.Matrix4().multiplyMatrices(w, new THREE.Matrix4().makeTranslation(-Jw[i].x, -Jw[i].y, -Jw[i].z)));
+  const P = new Float32Array(D.H.nUsed * 3), v = new THREE.Vector3(), acc = new THREE.Vector3(), tmp = new THREE.Vector3();
+  for (let i = 0; i < D.H.nUsed; i++) {
+    v.set(C.P[i * 3] * 1e-4, C.P[i * 3 + 1] * 1e-4, C.P[i * 3 + 2] * 1e-4); acc.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) { const w = D.sw[i * 4 + k] / 255; if (!w) continue; acc.addScaledVector(tmp.copy(v).applyMatrix4(skinM[D.si[i * 4 + k]]), w); }
+    P[i * 3] = acc.x; P[i * 3 + 1] = acc.y; P[i * 3 + 2] = acc.z;
+  }
+  return { P, J: newJ, par };
+}
+
+// smooth normals that ignore UV seams (welded by original vertex)
+function weldNormals(pos, index, orig, nUsed) {
+  const acc = new Float32Array(nUsed * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < index.length; t += 3) {
+    const i0 = index[t], i1 = index[t + 1], i2 = index[t + 2];
+    a.fromArray(pos, i0 * 3); b.fromArray(pos, i1 * 3); c.fromArray(pos, i2 * 3);
+    const n = b.sub(a).cross(c.sub(a));
+    for (const i of [i0, i1, i2]) { const o = orig[i] * 3; acc[o] += n.x; acc[o + 1] += n.y; acc[o + 2] += n.z; }
+  }
+  const out = new Float32Array(orig.length * 3);
+  for (let i = 0; i < orig.length; i++) { const o = orig[i] * 3; const l = Math.hypot(acc[o], acc[o + 1], acc[o + 2]); if (l > 1e-12) { out[i * 3] = acc[o] / l; out[i * 3 + 1] = acc[o + 1] / l; out[i * 3 + 2] = acc[o + 2] / l; } else out[i * 3 + 1] = 1; }
+  return out;
+}
+
+// per character: positions/normals for every output vertex, landmarks, skin colours
+function charGeo(name) {
+  if (geoCache[name]) return geoCache[name];
+  const D = DATA, n = D.H.nOut, rp = restPose(name);
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const o = D.orig[i] * 3; pos[i * 3] = rp.P[o]; pos[i * 3 + 1] = rp.P[o + 1]; pos[i * 3 + 2] = rp.P[o + 2]; }
+  const allIdx = new Uint32Array([...D.parts.body, ...D.parts.lashes]);
+  const nrm = weldNormals(pos, allIdx, D.orig, D.H.nUsed);
+  const clothN = weldNormals(pos, new Uint32Array([...D.parts.tights, ...D.parts.skirt, ...D.parts.hair]), D.orig, D.H.nUsed);
+  const uv = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) uv[i] = D.uv[i] / 65535;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { si[i * 4 + k] = D.si[D.orig[i] * 4 + k]; sw[i * 4 + k] = D.sw[D.orig[i] * 4 + k] / 255; }
+  const dom = new Uint8Array(n); for (let i = 0; i < n; i++) dom[i] = si[i * 4];
+  // landmarks
+  const C = D.chars[name], eyes = C.eyes.map(e => new THREE.Vector3(...e));
+  const mouth = centroid(pos, D.parts.teeth);
+  const g = { name, pos, nrm, clothN, uv, si, sw, dom, J: rp.J, par: rp.par, eyes, eyeR: C.eyeR, mouth, height: C.height };
+  g.ao = bakeAO(g, allIdx);
+  g.colors = skinColors(g);
+  return (geoCache[name] = g);
+}
+// Ambient occlusion baked per vertex: the body is voxelised and short rays are
+// marched out of every vertex, so eye sockets, nostrils, the mouth line, armpits,
+// between fingers and toes and under the chin all darken the way real skin does.
+const DIRS = (() => { const d = [], n = 26; for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; d.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return d; })();
+function bakeAO(g, idx) {
+  const P = g.pos, n = P.length / 3, c = Math.max(0.0035, g.height * 0.0045);
+  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const pad = 0.2; x0 -= pad; y0 -= pad; z0 -= pad;
+  const nx = Math.ceil((x1 - x0 + pad) / c), ny = Math.ceil((y1 - y0 + pad) / c), nz = Math.ceil((z1 - z0 + pad) / c);
+  const grid = new Uint8Array(nx * ny * nz);
+  const mark = (x, y, z) => { const i = ((x - x0) / c) | 0, j = ((y - y0) / c) | 0, k = ((z - z0) / c) | 0; grid[(j * nz + k) * nx + i] = 1; };
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3;
+    const e = Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[d], P[a + 1] - P[d + 1], P[a + 2] - P[d + 2]), Math.hypot(P[b] - P[d], P[b + 1] - P[d + 1], P[b + 2] - P[d + 2]));
+    const s = Math.max(1, Math.ceil(e / (c * 0.6)));
+    for (let u = 0; u <= s; u++) for (let v = 0; v <= s - u; v++) { const wu = u / s, wv = v / s, ww = 1 - wu - wv; mark(P[a] * ww + P[b] * wu + P[d] * wv, P[a + 1] * ww + P[b + 1] * wu + P[d + 1] * wv, P[a + 2] * ww + P[b + 2] * wu + P[d + 2] * wv); }
+  }
+  const ao = new Float32Array(n), N = g.nrm, maxD = 0.16 * g.height / 1.7, step = c * 0.85, steps = Math.ceil(maxD / step);
+  for (let i = 0; i < n; i++) {
+    const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2], qx = N[i * 3], qy = N[i * 3 + 1], qz = N[i * 3 + 2];
+    let occ = 0, wsum = 0;
+    for (const d of DIRS) {
+      const cs = d[0] * qx + d[1] * qy + d[2] * qz; if (cs < 0.1) continue;
+      wsum += cs; let hit = 0;
+      for (let k = 2; k <= steps; k++) {
+        const r = k * step, x = ((px + d[0] * r - x0) / c) | 0, y = ((py + d[1] * r - y0) / c) | 0, z = ((pz + d[2] * r - z0) / c) | 0;
+        if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) break;
+        if (grid[(y * nz + z) * nx + x]) { hit = 1 - (r / maxD) * 0.6; break; }
+      }
+      occ += hit * cs;
+    }
+    ao[i] = wsum ? 1 - occ / wsum : 1;
+  }
+  return ao;
+}
+function centroid(pos, idx) { const c = new THREE.Vector3(); for (const i of idx) { c.x += pos[i * 3]; c.y += pos[i * 3 + 1]; c.z += pos[i * 3 + 2]; } return c.multiplyScalar(1 / idx.length); }
+
+// Skin: a base tone with real variation: redder lips, cheeks, nose, ears,
+// knuckles and knees, a cooler tint under the eyes, paler palms.
+function skinColors(g) {
+  const n = g.pos.length / 3, col = new Float32Array(n * 3);
+  const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5), ed = g.eyes[0].distanceTo(g.eyes[1]);
+  const m = g.mouth.clone(); m.z += ed * 0.32; m.y -= ed * 0.08;
+  const nose = em.clone(); nose.y -= ed * 0.55; nose.z += ed * 0.75;
+  const p = new THREE.Vector3();
+  const ell = (c, rx, ry, rz) => { const dx = (p.x - c.x) / rx, dy = (p.y - c.y) / ry, dz = (p.z - c.z) / rz; return Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz)); };
+  for (let i = 0; i < n; i++) {
+    p.fromArray(g.pos, i * 3);
+    let r = 0.74, gg = 0.50, b = 0.40; // linear albedo of fair skin (tinted per kind)
+    const lip = Math.pow(ell(m, ed * 0.42, ed * 0.14, ed * 0.35), 0.45) * (p.z > m.z - ed * 0.25 ? 1 : 0);
+    const cheekL = ell(new THREE.Vector3(em.x + ed * 0.62, em.y - ed * 0.5, em.z + ed * 0.25), ed * 0.38, ed * 0.3, ed * 0.4);
+    const cheekR = ell(new THREE.Vector3(em.x - ed * 0.62, em.y - ed * 0.5, em.z + ed * 0.25), ed * 0.38, ed * 0.3, ed * 0.4);
+    const nz = ell(nose, ed * 0.22, ed * 0.3, ed * 0.3);
+    const under = Math.max(ell(new THREE.Vector3(g.eyes[0].x, g.eyes[0].y - ed * 0.22, g.eyes[0].z), ed * 0.3, ed * 0.12, ed * 0.3), ell(new THREE.Vector3(g.eyes[1].x, g.eyes[1].y - ed * 0.22, g.eyes[1].z), ed * 0.3, ed * 0.12, ed * 0.3));
+    const flush = Math.min(1, cheekL + cheekR + nz * 0.8);
+    const lipS = Math.min(1, lip * 1.6);
+    r += flush * 0.05 - lipS * 0.12; gg -= lipS * 0.27 + flush * 0.08; b -= lipS * 0.17 + flush * 0.05;
+    r -= under * 0.1; gg -= under * 0.08; b -= under * 0.02;
+    // the lash line: a darker rim right round each eye
+    const lash = Math.max(...g.eyes.map(e => { const d = Math.hypot(p.x - e.x, (p.y - e.y) * 1.25, p.z - e.z) / g.eyeR; return d < 1.55 ? 1 - Math.abs(d - 1.12) / 0.43 : 0; }));
+    if (lash > 0) { r -= lash * 0.3; gg -= lash * 0.24; b -= lash * 0.18; }
+    // a shadow of stubble on the man's jaw and upper lip
+    if (g.name === 'man') { const jaw = ell(new THREE.Vector3(m.x, m.y - ed * 0.35, m.z - ed * 0.55), ed * 1.15, ed * 0.75, ed * 1.0) * (p.y < em.y - ed * 0.75 ? 1 : 0) * (1 - lipS); r -= jaw * 0.14; gg -= jaw * 0.11; b -= jaw * 0.06; }
+    // extremities are a little redder, the trunk a little paler
+    const bone = DATA.H.bones[g.dom[i]];
+    if (/Hand|Foot|Toe/.test(bone)) { r += 0.02; gg -= 0.04; b -= 0.03; }
+    if (/Spine|Hips/.test(bone)) { r += 0.01; gg += 0.01; b += 0.01; }
+    // soft blotchiness
+    const s = Math.sin(p.x * 91 + p.y * 37) * Math.sin(p.z * 73 + p.y * 53) * 0.02;
+    const ao = Math.pow(g.ao[i], 1.4), red = (1 - g.ao[i]) * 0.12; // occluded skin is darker and redder (light scatters through it)
+    col[i * 3] = (r + s) * (ao + red); col[i * 3 + 1] = (gg + s * 0.8) * ao; col[i * 3 + 2] = (b + s * 0.6) * ao;
+  }
+  return col;
+}
+
+// Which bones a garment hides (body triangles fully under clothing are dropped)
+const COVER = {
+  pyjamas: /Spine|Hips|Arm|ForeArm|UpLeg|Leg$|Shoulder/,
+  dress: /Spine|Hips|Arm$|Shoulder|UpLeg/,
+  gown: /Spine|Hips|Shoulder|UpLeg|Arm$/,
+  shirt: /Spine|Hips|Arm|ForeArm|UpLeg|Leg$|Shoulder/,
+};
+
+function partGeo(g, part, opts = {}) {
+  const key = g.name + '/' + part + '/' + (opts.key || '');
+  if (geoCache[key]) return geoCache[key];
+  const D = DATA; let idx = D.parts[part];
+  if (opts.cover) { const re = opts.cover, keep = []; for (let t = 0; t < idx.length; t += 3) { if ([0, 1, 2].every(k => re.test(D.H.bones[g.dom[idx[t + k]]]))) continue; keep.push(idx[t], idx[t + 1], idx[t + 2]); } idx = keep; }
+  if (opts.drop) { const re = opts.drop, keep = []; for (let t = 0; t < idx.length; t += 3) { if ([0, 1, 2].some(k => re.test(D.H.bones[g.dom[idx[t + k]]]))) continue; keep.push(idx[t], idx[t + 1], idx[t + 2]); } idx = keep; }
+  // compact the vertex set for this part
+  const map = new Map(), sel = []; const index = [];
+  for (const i of idx) { let j = map.get(i); if (j === undefined) { j = sel.length; map.set(i, j); sel.push(i); } index.push(j); }
+  const N = sel.length, P = new Float32Array(N * 3), Nn = new Float32Array(N * 3), U = new Float32Array(N * 2), SI = new Uint16Array(N * 4), SW = new Float32Array(N * 4), CO = new Float32Array(N * 3);
+  const src = part === 'body' || part === 'lashes' ? g.nrm : g.clothN, push = opts.push || 0;
+  sel.forEach((i, j) => {
+    for (let k = 0; k < 3; k++) { Nn[j * 3 + k] = src[i * 3 + k]; P[j * 3 + k] = g.pos[i * 3 + k] + Nn[j * 3 + k] * push; CO[j * 3 + k] = g.colors[i * 3 + k]; }
+    U[j * 2] = g.uv[i * 2]; U[j * 2 + 1] = g.uv[i * 2 + 1];
+    for (let k = 0; k < 4; k++) { SI[j * 4 + k] = g.si[i * 4 + k]; SW[j * 4 + k] = g.sw[i * 4 + k]; }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Nn, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  if (part !== 'body') sel.forEach((i, j) => { const a = 0.25 + 0.75 * Math.pow(g.ao[i], 1.2); CO[j * 3] = CO[j * 3 + 1] = CO[j * 3 + 2] = a; });
+  geo.setAttribute('color', new THREE.BufferAttribute(CO, 3));
+  geo.setIndex(index); geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.6;
+  return (geoCache[key] = geo);
+}
+
+// ----------------------------------------------------------------------------
+// Materials
+const pore = (() => { // fine skin relief (pores and creases), tiled in UV space
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const id = x.createImageData(256, 256);
+  const h = new Float32Array(256 * 256); for (let i = 0; i < h.length; i++) h[i] = Math.random();
+  for (let k = 0; k < 2; k++) { const t = h.slice(); for (let y = 0; y < 256; y++) for (let xx = 0; xx < 256; xx++) { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += t[((y + dy) & 255) * 256 + ((xx + dx) & 255)]; h[y * 256 + xx] = s / 9; } }
+  for (let y = 0; y < 256; y++) for (let xx = 0; xx < 256; xx++) {
+    const dx = (h[y * 256 + ((xx + 1) & 255)] - h[y * 256 + ((xx - 1) & 255)]) * 6, dy = (h[((y + 1) & 255) * 256 + xx] - h[((y - 1) & 255) * 256 + xx]) * 6, l = Math.hypot(dx, dy, 1), i = (y * 256 + xx) * 4;
+    id.data[i] = (dx / l * 0.5 + 0.5) * 255; id.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; id.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; id.data[i + 3] = 255;
+  }
+  x.putImageData(id, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 14); return t;
+})();
+
+// mottled skin colour: blotches, faint veins and freckles, multiplied over the tone
+const skinMap = (() => {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = 'rgb(236,236,236)'; x.fillRect(0, 0, S, S);
+  const dot = (px, py, r, col) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } };
+  for (let i = 0; i < 260; i++) dot(Math.random() * S, Math.random() * S, 20 + Math.random() * 60, Math.random() < 0.5 ? 'rgba(200,120,110,0.10)' : 'rgba(255,245,235,0.12)');
+  for (let i = 0; i < 40; i++) { // veins
+    x.strokeStyle = 'rgba(120,130,170,0.07)'; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); let px = Math.random() * S, py = Math.random() * S, a = Math.random() * 6.28; x.moveTo(px, py);
+    for (let k = 0; k < 12; k++) { a += (Math.random() - 0.5) * 0.8; px += Math.cos(a) * 12; py += Math.sin(a) * 12; x.lineTo(px, py); } x.stroke(); }
+  for (let i = 0; i < 1600; i++) dot(Math.random() * S, Math.random() * S, 1 + Math.random() * 2.2, `rgba(${120 + Math.random() * 40},${70 + Math.random() * 30},50,${0.08 + Math.random() * 0.18})`);
+  const id = x.getImageData(0, 0, S, S), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 10; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); return t;
+})();
+
+const SKIN = {
+  warm: { tone: [1.0, 0.95, 0.9], sheen: 0xff9a7a },
+  cold: { tone: [0.66, 0.7, 0.78], sheen: 0x8fa0b8 },
+  other: { tone: [0.62, 0.62, 0.62], sheen: 0x9a9090 },
+};
+function skinMat(kind) {
+  const s = SKIN[kind];
+  const m = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(...s.tone), map: skinMap, vertexColors: true, roughness: 0.5, normalMap: pore, normalScale: new THREE.Vector2(0.3, 0.3),
+    sheen: 0.35, sheenRoughness: 0.55, sheenColor: s.sheen, clearcoat: 0.06, clearcoatRoughness: 0.5,
+  });
+  skinShader(m, kind);
+  return m;
+}
+// a torch held close would burn skin to flat white: roll the highlights off softly
+const KNEE = `{ float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)); if (L > 0.55) outgoingLight *= (0.55 + 0.4 * (1.0 - exp(-(L - 0.55) / 0.4))) / L; }`;
+// subsurface look: light wraps past the terminator and bleeds red; memories glow at the rim
+function skinShader(m, kind) {
+  m.userData.rim = { value: new THREE.Color(kind === 'warm' ? 0xffb070 : kind === 'cold' ? 0x30405a : 0x000000) };
+  m.userData.rimAmt = { value: kind === 'warm' ? 0.55 : kind === 'cold' ? 0.35 : 0 };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.rimCol = m.userData.rim; sh.uniforms.rimAmt = m.userData.rimAmt;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimCol; uniform float rimAmt;')
+      .replace('#include <opaque_fragment>', `
+        float nv = saturate(dot(normal, normalize(vViewPosition)));
+        outgoingLight += totalDiffuse * vec3(0.35, 0.06, 0.02) * (1.0 - nv * 0.6) + diffuseColor.rgb * vec3(0.012, 0.004, 0.002);
+        outgoingLight += rimCol * pow(1.0 - nv, 2.5) * rimAmt;
+        HRY_KNEE
+        #include <opaque_fragment>`.replace('HRY_KNEE', KNEE));
+  };
+}
+
+function eyeTex(kind, irisRGB) {
+  // equirectangular: 512x256 so the iris stays round on the sphere; centre faces forward
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+  x.translate(128, 0);
+  // sclera with faint vessels toward the edge
+  x.fillStyle = kind === 'other' ? '#1a1816' : '#e9e2da'; x.fillRect(-128, 0, 512, 256);
+  if (kind !== 'other') {
+    x.strokeStyle = 'rgba(170,60,50,0.25)'; x.lineWidth = 0.8;
+    for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28; let r = 120; x.beginPath(); x.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); for (let k = 0; k < 4; k++) { r -= 10 + Math.random() * 8; const b = a + (Math.random() - 0.5) * 0.4; x.lineTo(128 + Math.cos(b) * r, 128 + Math.sin(b) * r); } x.stroke(); }
+    // iris: radial fibres, darker limbal ring, pupil
+    const ir = 40; const gr = x.createRadialGradient(128, 128, 6, 128, 128, ir);
+    const [r, g, b] = irisRGB; gr.addColorStop(0, `rgb(${r * 0.5},${g * 0.5},${b * 0.5})`); gr.addColorStop(0.55, `rgb(${r},${g},${b})`); gr.addColorStop(0.92, `rgb(${r * 0.6},${g * 0.6},${b * 0.6})`); gr.addColorStop(1, 'rgba(20,15,12,1)');
+    x.fillStyle = gr; x.beginPath(); x.arc(128, 128, ir, 0, 6.28); x.fill();
+    for (let i = 0; i < 160; i++) { const a = Math.random() * 6.28, r0 = 12 + Math.random() * 6, r1 = 26 + Math.random() * 13; x.strokeStyle = `rgba(${Math.random() < 0.5 ? '255,240,210' : '20,12,6'},${0.08 + Math.random() * 0.12})`; x.lineWidth = 1; x.beginPath(); x.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); x.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1); x.stroke(); }
+    x.fillStyle = '#050403'; x.beginPath(); x.arc(128, 128, kind === 'cold' ? 22 : 13, 0, 6.28); x.fill();
+  } else { x.fillStyle = '#000'; x.beginPath(); x.arc(128, 128, 44, 0, 6.28); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// clothing (photo relief borrowed from the cotton/linen scans)
+const CLOTH = {};
+function cloth(name, rgb, seed, scan) {
+  if (CLOTH[name]) return CLOTH[name];
+  const m = fabric(seed, rgb); m.side = THREE.DoubleSide; m.vertexColors = true;
+  photo(m, scan, { uv: 0.6, color: false, normal: 1.4 });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', KNEE + '\n#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'hry-cloth';
+  return (CLOTH[name] = m);
+}
+// register the garments now, so their photo scans are fetched with the house's
+export function preparePeople() {
+  cloth('nightgown', [196, 188, 170], 401, 'rough_linen');
+  cloth('dress', [118, 128, 150], 402, 'rough_linen');
+  cloth('shirt', [150, 140, 120], 403, 'waffle_pique_cotton');
+  cloth('trousers', [70, 66, 62], 404, 'rough_linen');
+  cloth('pjBlue', [140, 162, 186], 405, 'waffle_pique_cotton');
+  cloth('pjRed', [176, 120, 112], 406, 'waffle_pique_cotton');
+  cloth('babygrow', [226, 220, 206], 407, 'waffle_pique_cotton');
+}
+
+// Hair cards: a strip texture of individual strands, alpha-tested so the ends break up.
+const hairCard = (() => {
+  const W = 128, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.clearRect(0, 0, W, H);
+  for (let i = 0; i < 150; i++) {
+    const px = Math.random() * W, end = H * (0.55 + Math.random() * 0.45), l = 140 + Math.random() * 115, a = 0.55 + Math.random() * 0.45;
+    const gr = x.createLinearGradient(0, 0, 0, end); gr.addColorStop(0, `rgba(${l},${l},${l},${a})`); gr.addColorStop(0.8, `rgba(${l},${l},${l},${a})`); gr.addColorStop(1, `rgba(${l},${l},${l},0)`);
+    x.strokeStyle = gr; x.lineWidth = 0.8 + Math.random() * 1.6; x.beginPath(); x.moveTo(px, 0);
+    x.bezierCurveTo(px + (Math.random() - 0.5) * 10, end * 0.4, px + (Math.random() - 0.5) * 14, end * 0.7, px + (Math.random() - 0.5) * 16, end); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+})();
+// the scalp's base: the same strands, opaque, tiled over the hair cap
+const hairCap = (() => {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = 'rgb(120,120,120)'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) { const l = 70 + Math.random() * 150, px = Math.random() * S; x.strokeStyle = `rgba(${l},${l},${l},0.5)`; x.lineWidth = 0.6 + Math.random(); x.beginPath(); x.moveTo(px, -10); x.quadraticCurveTo(px + (Math.random() - 0.5) * 20, S / 2, px + (Math.random() - 0.5) * 20, S + 10); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 1); return t;
+})();
+const HAIR = {};
+function hairMat(rgb, card) {
+  const k = rgb.join() + card;
+  if (HAIR[k]) return HAIR[k];
+  const col = new THREE.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255).convertSRGBToLinear().multiplyScalar(1.6);
+  const m = new THREE.MeshPhysicalMaterial({
+    color: col, map: card ? hairCard : hairCap, alphaTest: card ? 0.45 : 0, vertexColors: true, roughness: 0.38,
+    sheen: 1, sheenColor: col.clone().multiplyScalar(1.8), sheenRoughness: 0.3, specularIntensity: 0.6, side: THREE.DoubleSide,
+  });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', KNEE + '\n#include <opaque_fragment>'); };
+  return (HAIR[k] = m);
+}
+
+// Hair grown from the scalp as clumps of strand cards, in head-bone space.
+// Long hair falls down the back, behind the shoulders, instead of through them.
+function hairStrands(g, style, headJ) {
+  const ed = g.eyes[0].distanceTo(g.eyes[1]);
+  const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const top = Math.max(...[...DATA.parts.hair].map(i => g.pos[i * 3 + 1]));
+  const ctr = new THREE.Vector3(em.x, em.y + ed * 0.35, em.z - ed * 1.05); // centre of the cranium
+  const R = top - ctr.y;
+  // the back of the shoulders and neck, so hair can rest on them
+  let backZ = 1e9, shY = -1e9; const nk = g.J[DATA.bi.Neck], sh = g.J[DATA.bi.LeftArm];
+  shY = sh.y + R * 0.25;
+  for (const i of DATA.parts.body) { const y = g.pos[i * 3 + 1]; if (y < shY - R * 0.6 && y > shY - R * 3.5 && Math.abs(g.pos[i * 3] - nk.x) < R * 1.3) backZ = Math.min(backZ, g.pos[i * 3 + 2]); }
+  const P = [], U = [], C = [], I = [];
+  const N = style === 'long' ? 480 : style === 'wet' ? 300 : style === 'bob' ? 360 : style === 'short' ? 260 : style === 'baby' ? 90 : 0;
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * Math.PI * 2, ca = Math.cos(a);
+    const front = ca > 0.35; // +z is the face
+    // roots cover the scalp; over the forehead only from high up, so the face stays clear
+    let el = (ca > 0 ? 0.25 : 0.0) + Math.random() * 0.9;
+    if (style !== 'wet' && ca > 0.05) el = 0.75 + ca * 0.35 + Math.random() * 0.45;
+    const root = new THREE.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el) + 0.05, ca * Math.cos(el)).multiplyScalar(R * 0.98).add(ctr);
+    const L = style === 'long' ? R * (2.6 + Math.random() * 1.4) : style === 'wet' ? R * (front ? 2.4 + Math.random() : 3 + Math.random() * 1.4) : style === 'bob' ? R * (1.25 + Math.random() * 0.35) : style === 'short' ? R * (0.5 + Math.random() * 0.3) : R * 0.3;
+    const seg = style === 'short' || style === 'baby' ? 4 : 10, w = R * (style === 'baby' ? 0.12 : style === 'short' ? 0.26 : 0.3) * (0.7 + Math.random() * 0.6);
+    const pts = [];
+    let p = root.clone(), d = root.clone().sub(ctr).normalize(); if (style !== 'wet' && ca > 0.05) d.set(Math.sin(a) * 0.2, 0, -1).normalize();
+    const fall = style === 'short' || style === 'baby' ? new THREE.Vector3(Math.sin(a) * 0.3, -0.5, -0.85).normalize()
+      : style === 'wet' && front ? new THREE.Vector3(0, -1, 0.15).normalize() : new THREE.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
+    for (let k = 0; k <= seg; k++) {
+      pts.push(p.clone());
+      // follow the skull, then fall
+      const q = p.clone().sub(ctr); const dist = q.length(), minR = R * (1.03 + k * 0.004);
+      if (dist < minR) { p.add(q.normalize().multiplyScalar(minR - dist)); pts[k].copy(p); }
+      // below the jaw, long hair rests on the back
+      if (p.y < shY && !(style === 'wet' && front)) { const lim = backZ - R * 0.06; if (p.z > lim) { p.z += (lim - p.z) * (p.y < shY - R * 0.4 ? 1 : 0.6); pts[k].copy(p); } }
+      // long hair stays close to the sides of the head above the shoulders
+      if (style !== 'short' && style !== 'baby' && p.y < ctr.y && p.y > shY) { const dx = p.x - ctr.x, lim = R * 1.08; if (Math.abs(dx) > lim) { p.x = ctr.x + Math.sign(dx) * lim; pts[k].copy(p); } }
+      // hair from the front of the crown is combed back over the head first
+      const fk = style !== 'wet' && p.z > ctr.z - R * 0.25 && p.y > ctr.y - R * 0.2 ? new THREE.Vector3(Math.sin(a) * 0.25, 0.05, -1).normalize() : fall;
+      d.lerp(fk, style === 'short' ? 0.5 : 0.4).normalize();
+      // while on the scalp, strands lie along it instead of sticking out
+      const q2 = p.clone().sub(ctr); if (q2.length() < R * 1.15) { q2.normalize(); d.addScaledVector(q2, -d.dot(q2) * (style === 'wet' && front ? 0.7 : 1)).normalize(); }
+      p = p.clone().addScaledVector(d, L / seg);
+      p.x += (Math.random() - 0.5) * R * 0.03;
+    }
+    // card faces outward from the head; tapered toward the tip
+    const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(w);
+    const base = P.length / 3, shade = 0.75 + Math.random() * 0.4;
+    pts.forEach((q, k) => {
+      const t = 1 - (k / seg) * 0.45;
+      P.push(q.x - side.x * t - headJ.x, q.y - headJ.y, q.z - side.z * t - headJ.z, q.x + side.x * t - headJ.x, q.y - headJ.y, q.z + side.z * t - headJ.z);
+      U.push(0, 1 - k / seg, 1, 1 - k / seg); // canvas is flipped: v = 1 is the root
+      const sh2 = shade * (0.55 + 0.45 * Math.min(1, k / 2)); C.push(sh2, sh2, sh2, sh2, sh2, sh2); // darker at the roots
+      if (k) { const b = base + (k - 1) * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    });
+  }
+  if (!I.length) return null;
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); gg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  gg.setIndex(I); gg.computeVertexNormals();
+  const Nn = gg.attributes.normal.array; for (let i = 0; i < Nn.length; i += 3) if (!(Math.abs(Nn[i]) + Math.abs(Nn[i + 1]) + Math.abs(Nn[i + 2]) > 1e-4)) Nn[i + 1] = 1;
+  return gg;
+}
+
+// Scalp: the head's own skin behind a hairline, lifted a few millimetres and
+// given UVs that run down the head so the strand texture flows the right way.
+function scalpGeo(g, style) {
+  const key = g.name + '/scalp/' + style; if (geoCache[key]) return geoCache[key];
+  const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const cz = em.z - ed * 1.05, hb = DATA.bi.Head;
+  const front = style === 'short' ? 1.0 : 0.95, back = style === 'short' ? -0.9 : -1.4;
+  const onScalp = i => {
+    const y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], x = g.pos[i * 3] - em.x;
+    if (g.dom[i] !== hb && !(y > em.y - ed * 1.6 && z < cz)) return false;
+    // hairline height falls from the forehead, past the temples, to the nape; lower over the ears
+    const t = Math.min(1, Math.max(0, (em.z - ed * 0.25 - z) / (ed * 1.4)));
+    let hl = em.y + ed * (front + (back - front) * t * t);
+    if (Math.abs(x) > ed * 1.0 && t > 0.35 && t < 0.85) hl += ed * 0.35; // around the ears
+    return y > hl;
+  };
+  const body = DATA.parts.body, map = new Map(), P = [], U = [], C = [], N = [], SI = [], SW = [], I = [];
+  for (let t = 0; t < body.length; t += 3) {
+    const tri = [body[t], body[t + 1], body[t + 2]]; if (!tri.every(onScalp)) continue;
+    for (const i of tri) {
+      const o = DATA.orig[i]; let j = map.get(o);
+      if (j === undefined) {
+        j = P.length / 3; map.set(o, j);
+        const px = g.pos[i * 3], py = g.pos[i * 3 + 1], pz = g.pos[i * 3 + 2], nx = g.nrm[i * 3], ny = g.nrm[i * 3 + 1], nz = g.nrm[i * 3 + 2], lift = 0.0035;
+        P.push(px + nx * lift, py + ny * lift, pz + nz * lift); N.push(nx, ny, nz);
+        U.push(Math.atan2(px - em.x, pz - cz) / (Math.PI * 2) + 0.5, (py - em.y) / (ed * 2.5));
+        const a = 0.35 + 0.65 * g.ao[i]; C.push(a, a, a);
+        for (let k = 0; k < 4; k++) { SI.push(g.si[i * 4 + k]); SW.push(g.sw[i * 4 + k]); }
+      }
+      I.push(j);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  geo.setIndex(I); geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.6;
+  return (geoCache[key] = geo);
+}
+
+// Eyebrows: short hairs laid on the brow ridge above each eye, in head-bone space.
+function eyebrows(g, headJ, man) {
+  const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const body = DATA.parts.body, P = [], C = [], I = [];
+  const surf = (x, y, zMin) => { // nearest front-facing skin point in x/y
+    let best = -1, bd = 1e9; for (const i of body) { const z = g.pos[i * 3 + 2]; if (z < zMin) continue; const d = (g.pos[i * 3] - x) ** 2 + (g.pos[i * 3 + 1] - y) ** 2; if (d < bd) { bd = d; best = i; } }
+    return { p: new THREE.Vector3().fromArray(g.pos, best * 3), n: new THREE.Vector3().fromArray(g.nrm, best * 3) };
+  };
+  for (const e of g.eyes) {
+    const out = Math.sign(e.x - em.x) || 1;
+    const nh = man ? 120 : 90;
+    for (let k = 0; k < nh; k++) {
+      const t = Math.random(); // 0 = by the nose, 1 = the outer end
+      const x = e.x + out * ed * (-0.32 + t * 0.72), y = e.y + ed * (0.27 + Math.sin(Math.min(1, t * 1.3) * 2.6) * 0.07) + (Math.random() - 0.5) * ed * (0.1 - t * 0.05) * (man ? 1.4 : 1);
+      const s = surf(x, y, e.z - g.eyeR * 0.5);
+      const root = s.p.addScaledVector(s.n, 0.0004);
+      // hairs point up near the nose, then sweep outward along the brow
+      const dir = new THREE.Vector3(out * (0.3 + t * 0.9), t < 0.25 ? 1 : 0.35 - t * 0.4, 0);
+      dir.addScaledVector(s.n, -dir.dot(s.n)).normalize();
+      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.018 : 0.014);
+      const side = new THREE.Vector3().crossVectors(s.n, dir).normalize().multiplyScalar(wid);
+      const tip = root.clone().addScaledVector(dir, len).addScaledVector(s.n, len * 0.15);
+      const b = P.length / 3;
+      for (const q of [root.clone().sub(side), root.clone().add(side), tip]) P.push(q.x - headJ.x, q.y - headJ.y, q.z - headJ.z);
+      const sh = 0.6 + Math.random() * 0.5; C.push(sh, sh, sh, sh, sh, sh, sh, sh, sh);
+      I.push(b, b + 1, b + 2);
+    }
+  }
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); gg.setIndex(I); gg.computeVertexNormals();
+  return gg;
+}
+
+// ----------------------------------------------------------------------------
+const LOOK = {
+  // who wears what
+  woman: { hair: 'long', hairRGB: [62, 40, 28], cloth: ['dress'], iris: [92, 120, 96] },
+  man: { hair: 'short', hairRGB: [48, 36, 28], cloth: ['shirt', 'trousers'], iris: [70, 92, 120] },
+  child: { hair: 'bob', hairRGB: [92, 62, 40], cloth: ['pjBlue'], iris: [92, 120, 96] },
+  boy: { hair: 'short', hairRGB: [40, 30, 24], cloth: ['pjRed'], iris: [70, 92, 120] },
+  baby: { hair: 'baby', hairRGB: [120, 90, 60], cloth: ['babygrow'], iris: [70, 92, 120] },
+};
+
+// Build one person. Returns { root, J, mats, setOpacity(o) }
+export function makePerson(charName, kind, { h, outfit } = {}) {
+  const g = charGeo(charName), D = DATA, L = LOOK[charName];
+  const root = new THREE.Group();
+  const bones = D.H.bones.map(n => { const b = new THREE.Bone(); b.name = n.replace('mixamorig:', ''); return b; });
+  bones.forEach((b, i) => { const p = g.par[i]; const pp = p < 0 ? new THREE.Vector3() : g.J[p]; b.position.copy(g.J[i]).sub(pp); if (p < 0) root.add(b); else bones[p].add(b); });
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(bones);
+  const mats = [];
+  const skin = skinMat(kind); mats.push(skin);
+  const add = (geo, mat, shadow = true) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skeleton); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; root.add(m); if (!mats.includes(mat)) mats.push(mat); return m; };
+
+  // clothing per character and kind
+  let wear = L.cloth.slice();
+  if (kind === 'other') wear = ['nightgown'];
+  const coverRe = wear.includes('nightgown') ? COVER.gown : wear.includes('dress') ? COVER.dress : wear.includes('shirt') ? COVER.shirt : COVER.pyjamas;
+  add(partGeo(g, 'body', { cover: coverRe, key: coverRe.source }), skin);
+  for (const c of wear) {
+    const m = CLOTH[c] || cloth(c, [180, 170, 150], 409, 'rough_linen');
+    if (c === 'dress' || c === 'nightgown') {
+      // bodice from the tights helper (sleeveless for the gown), skirt from the skirt helper
+      add(partGeo(g, 'tights', { drop: c === 'nightgown' ? /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/ : /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/, push: 0.004, key: c }), m);
+      add(partGeo(g, 'skirt', { push: 0.006, key: c }), m);
+    } else if (c === 'shirt') add(partGeo(g, 'tights', { drop: /Hand|UpLeg|Leg$|Foot|Toe|Neck|Head/, push: 0.006, key: 'shirt' }), m);
+    else if (c === 'trousers') add(partGeo(g, 'tights', { drop: /Spine1|Spine2|Arm|Shoulder|Neck|Head|Hand|Foot|Toe/, push: 0.009, key: 'trousers' }), m);
+    else add(partGeo(g, 'tights', { drop: /Hand|Foot|Toe|Neck|Head/, push: 0.006, key: 'pj' }), m);
+  }
+  // lashes, hair cap, eyes
+  const lashM = new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 0.8, side: THREE.DoubleSide }); mats.push(lashM);
+  add(partGeo(g, 'lashes'), lashM, false);
+  const hRGB = kind === 'other' ? [14, 11, 9] : L.hairRGB;
+  const style = kind === 'other' ? 'wet' : L.hair;
+  add(scalpGeo(g, style), hairMat(hRGB, false));
+  const head = bones[D.bi.Head], headJ = g.J[D.bi.Head];
+  const cardKey = charName + style;
+  if (!geoCache['strands/' + cardKey]) geoCache['strands/' + cardKey] = hairStrands(g, style, headJ) || 0;
+  if (geoCache['strands/' + cardKey]) { const hm = hairMat(hRGB, true); const sm = new THREE.Mesh(geoCache['strands/' + cardKey], hm); sm.castShadow = true; head.add(sm); if (!mats.includes(hm)) mats.push(hm); }
+  if (charName !== 'baby') {
+    if (!geoCache['brows/' + charName]) geoCache['brows/' + charName] = eyebrows(g, headJ, charName === 'man');
+    const bm = hairMat(hRGB.map(v => v * 0.8), false); const bmc = bm.clone(); bmc.map = null; bmc.sheen = 0.3;
+    const br = new THREE.Mesh(geoCache['brows/' + charName], bmc); head.add(br); mats.push(bmc);
+  }
+  const eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.02 }); mats.push(eyeM);
+  for (const e of g.eyes) {
+    const geo = new THREE.SphereGeometry(g.eyeR * 0.98, 24, 16); geo.rotateY(-Math.PI / 2); // texture centre faces +z
+    const s = new THREE.Mesh(geo, eyeM);
+    s.position.copy(e).sub(headJ);
+    head.add(s);
+  }
+  if (kind === 'other') skin.color.multiplyScalar(0.92);
+
+  // scale the body to the asked-for height
+  const scale = (h || g.height) / g.height;
+  root.scale.setScalar(scale);
+  const J = {
+    hips: bones[D.bi.Hips], torso: bones[D.bi.Spine], neck: bones[D.bi.Neck], head,
+    // the game's "L" side sits at -x, which is this rig's Right
+    shL: bones[D.bi.RightArm], elL: bones[D.bi.RightForeArm], shR: bones[D.bi.LeftArm], elR: bones[D.bi.LeftForeArm],
+    hpL: bones[D.bi.RightUpLeg], knL: bones[D.bi.RightLeg], hpR: bones[D.bi.LeftUpLeg], knR: bones[D.bi.LeftLeg],
+  };
+  return { root, J, mats, skin, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+}

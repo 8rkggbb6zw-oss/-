@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Volumetrics } from './volumetrics.js';
 import { House } from './house.js';
 import { Sound, prefetchSounds } from './audio.js';
+import { loadPeople, preparePeople } from './people.js';
 import { setAnisotropy, flashlightCookie } from './textures.js';
 import { Story } from './story.js';
 import { applyPhotos, prefetch, coarse } from './photo.js';
@@ -246,11 +247,13 @@ class Game {
     $('loading').classList.remove('hidden');
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     this.house = new House(this.scene, name);
+    preparePeople();
     this.vol = new Volumetrics(this.scene, this.house, this.moon);
     const lp = document.querySelector('#loading p');
     let pf = 0, sf = 0; const show = () => { lp.textContent = `Unpacking the house\u2026 ${Math.round((pf * 0.7 + sf * 0.3) * 100)}%`; };
     const snd = this.sound.ctx ? Promise.race([this.sound.loadBank(f => { sf = f; show(); }), new Promise(r => setTimeout(r, 40000))]) : Promise.resolve();
-    const [res] = await Promise.all([applyPhotos(this.renderer, f => { pf = f; show(); }), snd]);
+    const ppl = Promise.race([loadPeople().catch(() => false), new Promise(r => setTimeout(r, 40000))]);
+    const [res] = await Promise.all([applyPhotos(this.renderer, f => { pf = f; show(); }), snd, ppl]);
     this.photoResult = res;
     this.renderer.compile(this.scene, this.camera);
     this.story = new Story(this);
@@ -428,7 +431,7 @@ Game.prototype.goLevel = async function (lv, x, z, yaw, { steps = 8, surface = '
 const game = new Game();
 window.__game = game;
 // start downloading the photographed surfaces while the title screen is up
-prefetchSounds();
+prefetchSounds(); loadPeople();
 prefetch([['wood_floor_worn'], ['old_linoleum_flooring_01'], ['long_white_tiles'], ['worn_tile_floor'], ['decrepit_wallpaper'], ['painted_plaster_wall'], ['ceiling_interior'], ['wood_table_worn'], ['wood_cabinet_worn_long'], ['red_brick_03'], ['rough_linen', false], ['dirty_carpet', false], ['waffle_pique_cotton', false], ['white_plaster_02', false], ['curly_teddy_natural', false],
   ['weathered_plank_siding'], ['grey_roof_tiles'], ['roof_planks'], ['old_planks_02'], ['raw_plank_wall'], ['concrete_floor_worn_001'], ['concrete_block_wall'], ['leafy_grass'], ['worn_brick_path'], ['brown_mud_leaves_01'], ['bark_willow'], ['weathered_planks'], ['rough_pine_door'], ['rusty_metal_02']]);
 $('begin').addEventListener('click', start);
