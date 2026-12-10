@@ -49,11 +49,11 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
 <body>
 <div class="band">
   <h1>The House Remembers You: code for CodePen</h1>
-  <p class="sub">The whole game in three pieces. Copy each into the matching CodePen panel.</p>
+  <p class="sub">The whole game in three pieces. Copy each into the matching panel of the classic CodePen editor.</p>
   <ol>
-    <li>On codepen.io, create a <b>new Pen</b>.</li>
-    <li>Press <b>Copy HTML</b> below and paste into the <b>HTML</b> panel. Do the same for <b>CSS</b> and <b>JS</b>.</li>
-    <li>Don't add Three.js in Pen Settings. The HTML panel already loads it.</li>
+    <li>Empty all three panels: <b>HTML</b>, <b>CSS</b> and <b>JS</b>.</li>
+    <li>Press <b>Copy HTML</b> below and paste into the HTML panel. It's a complete page, starting with the doctype. Do the same for <b>CSS</b> and <b>JS</b>.</li>
+    <li>Don't add Three.js in Pen Settings. The HTML already loads it.</li>
     <li>Open <b>Change View → Full Page View</b>, click Enter, and put headphones on.</li>
   </ol>
 ${files.map(f => `  <section aria-labelledby="h-${f.id}">
@@ -65,7 +65,7 @@ ${files.map(f => `  <section aria-labelledby="h-${f.id}">
     </header>
     <textarea id="${f.id}" readonly spellcheck="false" aria-label="${f.label} code">${esc(f.t)}</textarea>
   </section>`).join('\n')}
-  <p class="note">If CodePen shows <code>Cannot use import statement outside a module</code>, open Pen Settings → JS and turn on the module option. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
+  <p class="note">If the title screen shows with no styling, or nothing happens when you press Enter, check that each panel holds the whole of its code, from the first line to the last. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
 </div>
 <script>
 {

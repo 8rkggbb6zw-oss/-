@@ -40,27 +40,34 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
 <body>
 <div class="band">
   <h1>The House Remembers You: code for CodePen</h1>
-  <p class="sub">The whole game in three pieces. Copy each into the matching CodePen panel.</p>
+  <p class="sub">The whole game in three pieces. Copy each into the matching panel of the classic CodePen editor.</p>
   <ol>
-    <li>On codepen.io, create a <b>new Pen</b>.</li>
-    <li>Press <b>Copy HTML</b> below and paste into the <b>HTML</b> panel. Do the same for <b>CSS</b> and <b>JS</b>.</li>
-    <li>Don't add Three.js in Pen Settings. The HTML panel already loads it.</li>
+    <li>Empty all three panels: <b>HTML</b>, <b>CSS</b> and <b>JS</b>.</li>
+    <li>Press <b>Copy HTML</b> below and paste into the HTML panel. It's a complete page, starting with the doctype. Do the same for <b>CSS</b> and <b>JS</b>.</li>
+    <li>Don't add Three.js in Pen Settings. The HTML already loads it.</li>
     <li>Open <b>Change View → Full Page View</b>, click Enter, and put headphones on.</li>
   </ol>
   <section aria-labelledby="h-html">
     <header>
       <h2 id="h-html">HTML</h2>
-      <span class="meta">Paste into the HTML panel · 22 lines · 1 KB</span>
+      <span class="meta">Paste into the HTML panel · 31 lines · 1 KB</span>
       <button class="ghost" data-sel="html">Select all</button>
       <button data-copy="html">Copy HTML</button>
     </header>
-    <textarea id="html" readonly spellcheck="false" aria-label="HTML code">&lt;script type="importmap"&gt;
+    <textarea id="html" readonly spellcheck="false" aria-label="HTML code">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;The House Remembers You&lt;/title&gt;
+&lt;script type="importmap"&gt;
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
 } }
 &lt;/script&gt;
-
+&lt;/head&gt;
+&lt;body&gt;
 &lt;div id="game"&gt;&lt;/div&gt;
 &lt;div id="hud"&gt;&lt;div id="dot"&gt;&lt;/div&gt;&lt;div id="prompt"&gt;&lt;/div&gt;&lt;div id="sub"&gt;&lt;/div&gt;&lt;div id="obj"&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;div id="cards" class="hidden"&gt;&lt;/div&gt;
@@ -75,6 +82,8 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   &lt;button id="begin"&gt;ENTER&lt;/button&gt;
   &lt;div class="warn"&gt;Play with headphones, in the dark.&lt;br&gt;WASD to move &amp;middot; Mouse to look around &amp;middot; E to interact &amp;middot; F to toggle flashlight &amp;middot; Shift to run &amp;middot; Esc to pause&lt;br&gt;Contains psychological horror, flashing lights and sudden loud sounds.&lt;/div&gt;
 &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
 </textarea>
   </section>
   <section aria-labelledby="h-css">
@@ -4709,7 +4718,7 @@ function start() {
 }
 </textarea>
   </section>
-  <p class="note">If CodePen shows <code>Cannot use import statement outside a module</code>, open Pen Settings → JS and turn on the module option. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
+  <p class="note">If the title screen shows with no styling, or nothing happens when you press Enter, check that each panel holds the whole of its code, from the first line to the last. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
 </div>
 <script>
 {

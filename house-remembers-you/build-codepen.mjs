@@ -18,7 +18,20 @@ const importmap = `<script type="importmap">
 } }
 </script>`;
 mkdirSync('codepen', { recursive: true });
-writeFileSync('codepen/index.html', `${importmap}\n\n${body}\n`);
+const page = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The House Remembers You</title>
+${importmap}
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
+writeFileSync('codepen/index.html', page);
 writeFileSync('codepen/style.css', css + '\n');
 writeFileSync('codepen/script.js', `// The House Remembers You: paste into CodePen's JS panel.\n` + res.outputFiles[0].text);
 for (const f of ['index.html', 'style.css', 'script.js']) console.log(f, (readFileSync('codepen/' + f).length / 1024).toFixed(0) + ' KB');
