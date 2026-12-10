@@ -326,6 +326,30 @@ export class Sound {
     [55, 58.3, 77.8, 110, 116.5, 155.6].forEach(fr => { const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = (Math.random() - .5) * 30; const f = this.filt('lowpass', 2400); f.frequency.setValueAtTime(3000, t); f.frequency.exponentialRampToValueAtTime(200, t + 3); const g = this.out(null, 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.12, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5); o.connect(f); f.connect(g); o.start(t); o.stop(t + 3.6); });
     const s = this.noiseSrc(); const hf = this.filt('highpass', 3000); const sg = this.out(null, 0.6); this.env(sg, t, 0.005, vol * 0.4, 0.8); s.connect(hf); hf.connect(sg); s.start(t); s.stop(t + 1);
   }
+  // the hunter's throat: a fast wet clicking that rattles down into a croak
+  croak(pos, vol = 0.4) {
+    if (!this.ctx) return; const t = this.now, n = 10 + ((Math.random() * 14) | 0);
+    for (let i = 0; i < n; i++) {
+      const at = t + i * (0.028 + i * 0.0035) + Math.random() * 0.01, s = this.noiseSrc(), f = this.filt('bandpass', 380 + Math.random() * 500 - i * 12, 7), g = this.out(pos, 0.35);
+      this.env(g, at, 0.002, vol * (0.6 + Math.random() * 0.5) * (1 - i / n * 0.5), 0.035); s.connect(f); f.connect(g); s.start(at, Math.random() * 2); s.stop(at + 0.06);
+    }
+    const end = t + n * 0.05, o = this.ctx.createOscillator(), f2 = this.filt('lowpass', 700, 2), g2 = this.out(pos, 0.35); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(70, end); o.frequency.linearRampToValueAtTime(46, end + 0.5);
+    const am = this.ctx.createOscillator(), amg = this.ctx.createGain(); am.frequency.value = 23; amg.gain.value = 0.5; am.connect(amg); // a rattling growl
+    const gg = this.ctx.createGain(); gg.gain.value = 0.5; amg.connect(gg.gain);
+    this.env(g2, end, 0.06, vol * 0.5, 0.5); o.connect(gg); gg.connect(f2); f2.connect(g2); o.start(end); am.start(end); o.stop(end + 0.7); am.stop(end + 0.7);
+  }
+  // its shriek: a torn, rising scream (several voices beating against each other through a harsh filter)
+  shriek(pos, vol = 0.8) {
+    if (!this.ctx) return; const t = this.now, dur = 0.5 + vol * 0.6;
+    const sh = this.ctx.createWaveShaper(), cv = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 6); } sh.curve = cv;
+    const bp = this.filt('bandpass', 2200, 1.4), g = this.out(pos, 0.5); sh.connect(bp); bp.connect(g);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.22, t + 0.04); g.gain.setValueAtTime(vol * 0.22, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    [0, 13, -21, 34].forEach(dt => { const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(700 + dt * 5, t); o.frequency.exponentialRampToValueAtTime(1500 + dt * 9, t + dur * 0.3); o.frequency.exponentialRampToValueAtTime(900, t + dur);
+      const vib = this.ctx.createOscillator(), vg = this.ctx.createGain(); vib.frequency.value = 9 + Math.random() * 5; vg.gain.value = 60; vib.connect(vg); vg.connect(o.frequency);
+      const og = this.ctx.createGain(); og.gain.value = 0.3; o.connect(og); og.connect(sh); o.start(t); vib.start(t); o.stop(t + dur + 0.05); vib.stop(t + dur + 0.05); });
+    const s = this.noiseSrc(), hf = this.filt('highpass', 1800), ng = this.ctx.createGain(); ng.gain.value = 0.4; s.connect(hf); hf.connect(ng); ng.connect(sh); s.start(t); s.stop(t + dur);
+  }
   // Rhythmic creak of a rocking chair
   // one-off real recordings used by the story
   fx(k, pos, o = {}) { return this.play(k, pos, o); }

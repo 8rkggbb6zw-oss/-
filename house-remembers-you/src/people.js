@@ -432,18 +432,41 @@ const skinMap = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); return t;
 })();
 
+// the hunter's skin: drowned and long dead. Grey-white, mottled, with dark veins showing through
+const deadMap = (() => {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = 'rgb(214,220,216)'; x.fillRect(0, 0, S, S);
+  const dot = (px, py, r, col) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } };
+  for (let i = 0; i < 160; i++) dot(Math.random() * S, Math.random() * S, 25 + Math.random() * 70, Math.random() < 0.5 ? 'rgba(120,130,150,0.16)' : Math.random() < 0.5 ? 'rgba(150,160,120,0.12)' : 'rgba(150,110,130,0.12)');
+  const vein = (px, py, a, w, n, al) => { // branching, so they look like vessels rather than scratches
+    x.lineCap = 'round';
+    for (let k = 0; k < n; k++) {
+      const nx = px + Math.cos(a) * 7, ny = py + Math.sin(a) * 7;
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { x.strokeStyle = `rgba(52,60,${92 + Math.random() * 20},${al})`; x.lineWidth = w; x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(nx + ox, ny + oy); x.stroke(); }
+      px = nx; py = ny; a += (Math.random() - 0.5) * 0.7; w *= 0.985;
+      if (w > 0.6 && Math.random() < 0.08) vein(px, py, a + (Math.random() < 0.5 ? 0.8 : -0.8), w * 0.6, n - k, al * 0.85);
+    }
+  };
+  for (let i = 0; i < 26; i++) vein(Math.random() * S, Math.random() * S, Math.random() * 6.28, 1.6 + Math.random() * 1.6, 18 + Math.random() * 20, 0.22 + Math.random() * 0.16);
+  for (let i = 0; i < 1800; i++) dot(Math.random() * S, Math.random() * S, 1 + Math.random() * 2.4, `rgba(${70 + Math.random() * 40},${70 + Math.random() * 30},${60 + Math.random() * 30},${0.08 + Math.random() * 0.16})`);
+  const id = x.getImageData(0, 0, S, S), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 12; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t;
+})();
+
 const SKIN = {
   warm: { tone: [1.0, 0.95, 0.9], sheen: 0xff9a7a },
   cold: { tone: [0.66, 0.7, 0.78], sheen: 0x8fa0b8 },
-  other: { tone: [0.62, 0.62, 0.62], sheen: 0x9a9090 },
+  other: { tone: [0.6, 0.64, 0.66], sheen: 0x8a9aa0 },
 };
-function skinMat(kind) {
+function skinMat(kind, g) {
   const s = SKIN[kind];
   const m = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(...s.tone), map: skinMap, vertexColors: true, roughness: 0.5, normalMap: pore, normalScale: new THREE.Vector2(0.14, 0.14),
+    color: new THREE.Color(...s.tone), map: kind === 'other' ? deadMap : skinMap, vertexColors: true, roughness: 0.5, normalMap: pore, normalScale: new THREE.Vector2(0.14, 0.14),
     sheen: 0.35, sheenRoughness: 0.55, sheenColor: s.sheen, clearcoat: 0.06, clearcoatRoughness: 0.5,
   });
-  skinShader(m, kind);
+  if (kind === 'other') { m.roughness = 0.34; m.clearcoat = 0.45; m.clearcoatRoughness = 0.25; m.sheen = 0.15; m.normalScale.set(0.2, 0.2); } // wet
+  skinShader(m, kind, g);
   return m;
 }
 // a torch held close would burn skin to flat white: roll the highlights off softly
@@ -455,22 +478,43 @@ function lidVS(sh, ud) {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += lidD * blink + jawD * jaw;');
 }
 // subsurface look: light wraps past the terminator and bleeds red; memories glow at the rim
-function skinShader(m, kind) {
+function skinShader(m, kind, g) {
+  const dead = kind === 'other' && g;
+  if (dead) { const ed = g.eyes[0].distanceTo(g.eyes[1]); m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed } }; }
   m.userData.rim = { value: new THREE.Color(kind === 'warm' ? 0xffb070 : kind === 'cold' ? 0x30405a : 0x000000) };
   m.userData.rimAmt = { value: kind === 'warm' ? 0.55 : kind === 'cold' ? 0.35 : 0 };
   m.userData.blink = { value: 0 }; m.userData.jaw = { value: 0 };
   m.onBeforeCompile = sh => {
     sh.uniforms.rimCol = m.userData.rim; sh.uniforms.rimAmt = m.userData.rimAmt; lidVS(sh, m.userData);
+    if (dead) {
+      Object.assign(sh.uniforms, m.userData.face);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+      // sunken, bruised sockets; blue-grey lips; the colour drained out of everything
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(0.92, 0.98, 1.02), 0.65);
+            vec3 q = vRest; float s = 0.0;
+            for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; vec3 d = (q - e) / (ed * vec3(0.5, 0.38, 0.5)); d.y += 0.12; s = max(s, 1.0 - smoothstep(0.35, 1.0, length(d))); }
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.24, 0.3), s);
+            vec3 dm = (q - mo - vec3(0.0, -ed * 0.04, ed * 0.12)) / (ed * vec3(0.45, 0.16, 0.4)); float lp = 1.0 - smoothstep(0.4, 1.0, length(dm));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.17, 0.22), lp * 0.8);
+            // the mouth is split back toward the ears: a raw dark seam from each corner
+            for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = vec2(mo.x + sg * ed * 0.3, mo.y - ed * 0.02), b = vec2(mo.x + sg * ed * 1.05, mo.y + ed * 0.3); vec2 ab = b - a; float t = clamp(dot(q.xy - a, ab) / dot(ab, ab), 0.0, 1.0);
+              float dd = length(q.xy - (a + ab * t)) / ed, w = 0.05 * (1.0 - t * 0.7); if (q.z > mo.z - ed * 0.9) { float k = 1.0 - smoothstep(w * 0.4, w, dd); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.02, 0.025), k);
+                diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(w, w * 3.0, dd)) * 0.35; } } }`);
+    }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float oil; varying float vOil;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOil = oil;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOil;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - vOil * 0.42;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimCol; uniform float rimAmt;')
       .replace('#include <opaque_fragment>', `
         float nv = saturate(dot(normal, normalize(vViewPosition)));
-        outgoingLight += totalDiffuse * vec3(0.35, 0.06, 0.02) * (1.0 - nv * 0.6) + diffuseColor.rgb * vec3(0.012, 0.004, 0.002);
+        outgoingLight += totalDiffuse * SSS * (1.0 - nv * 0.6) + diffuseColor.rgb * vec3(0.012, 0.004, 0.002);
         outgoingLight += rimCol * pow(1.0 - nv, 2.5) * rimAmt * smoothstep(0.18, 0.5, vColor.r); // no glow inside creases and the mouth
         HRY_KNEE
-        #include <opaque_fragment>`.replace('HRY_KNEE', KNEE));
+        #include <opaque_fragment>`.replace('HRY_KNEE', KNEE).replace('SSS', dead ? 'vec3(0.05, 0.06, 0.08)' : 'vec3(0.35, 0.06, 0.02)')); // dead skin lets no warm light through
   };
+  if (dead) m.customProgramCacheKey = () => 'hry-dead';
+  else m.customProgramCacheKey = () => 'hry-skin';
 }
 
 // what the eyes reflect: a dim room with a pale window and a warm lamp, so they look wet
@@ -489,7 +533,14 @@ function eyeTex(kind, irisRGB) {
   // equirectangular, 512x256, so the iris stays round on the sphere; u = 0.5 faces forward
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const cx = 256, cy = 128;
-  if (kind === 'other') { x.fillStyle = '#141210'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.beginPath(); x.arc(cx, cy, 46, 0, 6.283); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  if (kind === 'other') {
+    // all black and wet, with a small pale ring round a pinprick pupil
+    x.fillStyle = '#070606'; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { let px = cx + (Math.random() - 0.5) * 300, py = cy + (Math.random() - 0.5) * 160, a = Math.random() * 6.28; x.strokeStyle = `rgba(90,10,12,${0.3 + Math.random() * 0.4})`; x.lineWidth = 0.6 + Math.random(); x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 6; k++) { a += (Math.random() - 0.5); px += Math.cos(a) * 8; py += Math.sin(a) * 5; x.lineTo(px, py); } x.stroke(); }
+    const ig = x.createRadialGradient(cx, cy, 5, cx, cy, 17); ig.addColorStop(0, '#000'); ig.addColorStop(0.35, '#000'); ig.addColorStop(0.5, '#c8cfb8'); ig.addColorStop(0.8, '#8d9582'); ig.addColorStop(1, 'rgba(20,20,18,0)');
+    x.fillStyle = ig; x.beginPath(); x.arc(cx, cy, 17, 0, 6.283); x.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
   // sclera: warm white in the middle, pinker and greyer toward the corners and the back
   const sg = x.createRadialGradient(cx, cy, 30, cx, cy, 200); sg.addColorStop(0, '#f2ece4'); sg.addColorStop(0.45, '#e9dfd6'); sg.addColorStop(0.75, '#dcc4bc'); sg.addColorStop(1, '#a8807a');
   x.fillStyle = sg; x.fillRect(0, 0, W, H);
@@ -517,6 +568,14 @@ function eyeTex(kind, irisRGB) {
 
 // clothing (photo relief borrowed from the cotton/linen scans)
 const CLOTH = {};
+// what lights up when a torch finds the hunter's eyes: a reflective layer behind the pupil, as in a cat's
+let SHINE = null;
+function shineTex() {
+  if (SHINE) return SHINE;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 256, 128);
+  const g = x.createRadialGradient(128, 64, 0, 128, 64, 18); g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#cfe8a0'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(100, 40, 56, 48);
+  SHINE = new THREE.CanvasTexture(c); SHINE.colorSpace = THREE.SRGBColorSpace; return SHINE;
+}
 function cloth(name, rgb, seed, scan) {
   if (CLOTH[name]) return CLOTH[name];
   const m = fabric(seed, rgb); m.side = THREE.DoubleSide; m.vertexColors = true;
@@ -526,6 +585,43 @@ function cloth(name, rgb, seed, scan) {
   m.customProgramCacheKey = () => 'hry-cloth';
   return (CLOTH[name] = m);
 }
+// The hunter's nightgown: once white, now grey, soaked, stained with mud and black water
+// from the hem up, and torn into rags at the bottom.
+let SHROUD = null;
+function shroud() {
+  if (SHROUD) return SHROUD;
+  const m = fabric(433, [150, 144, 124]); m.side = THREE.DoubleSide; m.vertexColors = true;
+  photo(m, 'rough_linen', { uv: 0.6, color: false, normal: 1.6 });
+  m.roughness = 0.55;
+  m.userData.hem = { value: 0 }; m.userData.top = { value: 1.2 };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.hem = m.userData.hem; sh.uniforms.top = m.userData.top;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRest; uniform float hem; uniform float top;
+      float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
+      float fb(vec2 p) { return vn(p) * 0.55 + vn(p * 2.3) * 0.3 + vn(p * 5.1) * 0.15; }`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        float ang = atan(vRest.x, vRest.z);
+        float tear = hem + (pow(fb(vec2(ang * 3.0, 1.7)), 2.0) * 0.16 + vn(vec2(ang * 22.0, 4.0)) * 0.025) * top / 1.2;
+        if (vRest.y < tear) discard;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float hy = (vRest.y - hem) / max(0.01, top - hem);
+        float wetUp = 1.0 - smoothstep(0.0, 0.42 + (fb(vec2(ang * 2.0, 9.0)) - 0.5) * 0.25, hy);    // the tide line of the water it came out of
+        float mud = smoothstep(0.4, 0.72, fb(vRest.xy * 9.0 + vRest.zy * 7.0)) * (0.6 + wetUp);
+        float blot = smoothstep(0.62, 0.8, fb(vRest.xz * 14.0 + vRest.y * 5.0));
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.4, 0.34), wetUp);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.08), clamp(mud * 0.7, 0.0, 0.8));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.06, 0.05), blot * 0.55);
+        float wetK = clamp(wetUp + mud * 0.3, 0.0, 1.0);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK);')
+      .replace('#include <opaque_fragment>', KNEE + '\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'hry-shroud';
+  return (SHROUD = m);
+}
+
 // Printed and woven patterns, drawn at a real size (TILE metres per texture repeat):
 // a tartan flannel shirt, a small floral print dress, gingham pyjamas, a dotted babygrow.
 const PATTERN = {
@@ -608,14 +704,15 @@ const hairCap = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 1); return t;
 })();
 const HAIR = {};
-function hairMat(rgb, card) {
-  const k = rgb.join() + card;
+function hairMat(rgb, card, wet = false) {
+  const k = rgb.join() + card + wet;
   if (HAIR[k]) return HAIR[k];
   const col = new THREE.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255).convertSRGBToLinear().multiplyScalar(1.6);
   const m = new THREE.MeshPhysicalMaterial({
     color: col, map: card ? hairCard : hairCap, alphaTest: card ? 0.45 : 0, vertexColors: true, roughness: card ? 0.4 : 0.62,
     sheen: 0.8, sheenColor: col.clone().multiplyScalar(1.6), sheenRoughness: 0.35, specularIntensity: 0.4, side: THREE.DoubleSide,
   });
+  if (wet) { m.roughness = card ? 0.32 : 0.75; m.specularIntensity = card ? 0.55 : 0.25; m.sheen = 0.25; m.sheenRoughness = 0.3; m.color.multiplyScalar(0.7); } // soaked: darker, a dull wet gloss
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', KNEE + '\n#include <opaque_fragment>'); };
   return (HAIR[k] = m);
 }
@@ -650,12 +747,11 @@ function hairStrands(g, style, headJ) {
     const rd = root.clone().sub(ctr).normalize();
     const a = Math.atan2(rd.x, rd.z), side0 = Math.sign(root.x - em.x) || (Math.random() < 0.5 ? -1 : 1);
     const frontR = rd.z > 0.15; // roots over the forehead
-    const framing = !shortS && style !== 'wet' && frontR; // parted hair that frames the face
+    const framing = !shortS && frontR; // (the hunter's wet hair too: parted, so you see its face) // parted hair that frames the face
     const L = style === 'long' ? R * (framing ? 2.2 + Math.random() * 1.2 : 2.6 + Math.random() * 1.4) : style === 'wet' ? R * (frontR ? 2.4 + Math.random() : 3 + Math.random() * 1.4)
       : style === 'bob' ? R * (1.25 + Math.random() * 0.35) : style === 'short' ? R * (0.45 + Math.random() * 0.25) : R * 0.25;
     const seg = shortS ? 4 : 11, w = R * (style === 'baby' ? 0.1 : style === 'short' ? 0.2 : 0.28) * (0.7 + Math.random() * 0.6);
     const fall = shortS ? new THREE.Vector3(Math.sin(a) * 0.4, -0.45, -0.8).normalize()
-      : style === 'wet' && frontR ? new THREE.Vector3(0, -1, 0.15).normalize()
       : framing ? new THREE.Vector3(side0 * 0.22, -1, 0.04).normalize() : new THREE.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
     let d = framing ? new THREE.Vector3(side0, 0.05, 0.12).normalize() : shortS ? fall.clone() : rd.clone();
     const gap = shortS ? 0.0025 : 0.004 + Math.random() * 0.006; // layers sit at different depths
@@ -669,7 +765,7 @@ function hairStrands(g, style, headJ) {
         else if (shortS && dist > lo + 0.004) p.copy(ctr).addScaledVector(q, lo + 0.004);
       }
       // keep the face clear: framing locks stay outside the eyes
-      if (!(style === 'wet' && frontR) && p.y < em.y + ed * 0.75 && p.z > em.z - ed * 1.0) { const dx = p.x - em.x, lim = ed * 1.2; if (Math.abs(dx) < lim) p.x = em.x + Math.sign(dx || side0) * lim; }
+      if (p.y < em.y + ed * 0.75 && p.z > em.z - ed * 1.0) { const dx = p.x - em.x, lim = ed * 1.2; if (Math.abs(dx) < lim) p.x = em.x + Math.sign(dx || side0) * lim; }
       // below the shoulders, hair rests on the back (framing locks fall in front of them)
       if (p.y < shY && !frontR) { const lim = backZ - R * 0.06; if (p.z > lim) p.z += (lim - p.z) * (p.y < shY - R * 0.4 ? 1 : 0.6); }
       if (!shortS && p.y < ctr.y && p.y > shY - R * 0.3) { const dx = p.x - ctr.x, lim = R * 1.12; if (Math.abs(dx) > lim) p.x = ctr.x + Math.sign(dx) * lim; }
@@ -802,21 +898,22 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
   const mats = [];
-  const skin = skinMat(kind); mats.push(skin);
+  const skin = skinMat(kind, g); mats.push(skin);
   const add = (geo, mat, shadow = true) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skeleton); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; root.add(m); if (!mats.includes(mat)) mats.push(mat); return m; };
 
   // clothing per character and kind
   let wear = L.cloth.slice();
-  if (kind === 'other') wear = ['nightgown'];
-  const coverRe = wear.includes('nightgown') ? COVER.gown : wear.includes('dress') ? COVER.dress : wear.includes('shirt') ? COVER.shirt : COVER.pyjamas;
+  if (kind === 'other') wear = ['shroud'];
+  const coverRe = wear.includes('nightgown') || wear.includes('shroud') ? COVER.gown : wear.includes('dress') ? COVER.dress : wear.includes('shirt') ? COVER.shirt : COVER.pyjamas;
   add(partGeo(g, 'body', { cover: coverRe, key: coverRe.source }), skin);
   for (const c of wear) {
-    const m = CLOTH[c] || cloth(c, [180, 170, 150], 409, 'rough_linen');
+    const m = c === 'shroud' ? shroud() : CLOTH[c] || cloth(c, [180, 170, 150], 409, 'rough_linen');
     if (m.userData.tile && !m.userData.sized) { m.userData.sized = true; const r = uvMetres(g) / m.userData.tile; m.map.repeat.set(r, r); }
-    if (c === 'dress' || c === 'nightgown') {
+    if (c === 'dress' || c === 'nightgown' || c === 'shroud') {
       // bodice from the tights helper (sleeveless for the gown), skirt from the skirt helper
-      add(partGeo(g, 'tights', { drop: c === 'nightgown' ? /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/ : /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/, push: 0.004, key: c }), m);
-      add(partGeo(g, 'skirt', { push: 0.006, key: c }), m);
+      add(partGeo(g, 'tights', { drop: /ForeArm|Hand|Leg$|Foot|Toe|UpLeg|Neck|Head/, push: c === 'shroud' ? 0.011 : 0.004, key: c }), m); // the hunter's hangs loose on it
+      const sk = add(partGeo(g, 'skirt', { push: 0.006, key: c }), m);
+      if (c === 'shroud') { sk.geometry.computeBoundingBox(); m.userData.hem.value = sk.geometry.boundingBox.min.y; m.userData.top.value = g.height; }
     } else if (c === 'shirt') add(partGeo(g, 'tights', { drop: /Hand|UpLeg|Leg$|Foot|Toe|Neck|Head/, push: 0.006, key: 'shirt' }), m);
     else if (c === 'trousers') add(partGeo(g, 'tights', { drop: /Spine1|Spine2|Arm|Shoulder|Neck|Head|Hand|Foot|Toe/, push: 0.009, key: 'trousers' }), m);
     else add(partGeo(g, 'tights', { drop: /Hand|Foot|Toe|Neck|Head/, push: 0.006, key: 'pj' }), m);
@@ -829,19 +926,20 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
   const teethM = new THREE.MeshPhysicalMaterial({ color: 0xd8cfbf, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 }); mats.push(teethM);
   teethM.onBeforeCompile = sh => lidVS(sh, skin.userData); teethM.customProgramCacheKey = () => 'hry-teeth';
   add(partGeo(g, 'teeth'), teethM, false);
-  const hRGB = kind === 'other' ? [14, 11, 9] : L.hairRGB;
+  const hRGB = kind === 'other' ? [10, 9, 8] : L.hairRGB;
   const style = kind === 'other' ? 'wet' : L.hair;
-  add(scalpGeo(g, style), hairMat(hRGB, false));
+  add(scalpGeo(g, style), hairMat(hRGB, false, style === 'wet'));
   const head = bones[D.bi.Head], headJ = g.J[D.bi.Head];
   const cardKey = charName + style;
   if (!geoCache['strands/' + cardKey]) geoCache['strands/' + cardKey] = hairStrands(g, style, headJ) || 0;
-  if (geoCache['strands/' + cardKey]) { const hm = hairMat(hRGB, true); const sm = new THREE.Mesh(geoCache['strands/' + cardKey], hm); sm.castShadow = true; head.add(sm); if (!mats.includes(hm)) mats.push(hm); }
+  if (geoCache['strands/' + cardKey]) { const hm = hairMat(hRGB, true, style === 'wet'); const sm = new THREE.Mesh(geoCache['strands/' + cardKey], hm); sm.castShadow = true; head.add(sm); if (!mats.includes(hm)) mats.push(hm); }
   if (charName !== 'baby') {
     if (!geoCache['brows/' + charName]) geoCache['brows/' + charName] = eyebrows(g, headJ, charName === 'man');
     const bm = hairMat(hRGB.map(v => v * 1.1), false); const bmc = bm.clone(); bmc.map = null; bmc.sheen = 0.3;
     const br = new THREE.Mesh(geoCache['brows/' + charName], bmc); head.add(br); mats.push(bmc);
   }
   const eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, envMap: eyeEnv(), envMapIntensity: 0.5 }); mats.push(eyeM);
+  if (kind === 'other') { eyeM.emissive.set(0xe8ffd0); eyeM.emissiveMap = shineTex(); eyeM.emissiveIntensity = 0; }
   const eyes = [];
   { const ed = g.eyes[0].distanceTo(g.eyes[1]); const mouthM = new THREE.MeshBasicMaterial({ color: 0x150605 }); mats.push(mouthM);
     const mb = new THREE.Mesh(new THREE.SphereGeometry(ed * 0.5, 12, 8), mouthM); mb.scale.set(1.1, 0.75, 1); mb.position.copy(g.mouth).sub(headJ); mb.position.z -= ed * 0.55; mb.position.y -= ed * 0.08; head.add(mb); }
@@ -852,6 +950,21 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     head.add(s); eyes.push(s);
   }
   if (kind === 'other') skin.color.multiplyScalar(0.92);
+  // the hunter's mouth: rows of thin yellowed needles, the lower row riding on the jaw
+  let fangs = null;
+  if (kind === 'other') {
+    const ed = g.eyes[0].distanceTo(g.eyes[1]), mo = g.mouth.clone().sub(headJ), jd = new THREE.Vector3(); let jn = 0;
+    for (let i = 0; i < g.pos.length / 3; i++) { const jx = g.jaw[i * 3], jy = g.jaw[i * 3 + 1], jz = g.jaw[i * 3 + 2]; if (jx * jx + jy * jy + jz * jz < 1e-10) continue; const dx = g.pos[i * 3] - g.mouth.x, dy = g.pos[i * 3 + 1] - g.mouth.y, dz = g.pos[i * 3 + 2] - g.mouth.z; if (dy < 0 && dx * dx + dy * dy + dz * dz < (ed * 0.45) ** 2) { jd.x += jx; jd.y += jy; jd.z += jz; jn++; } }
+    if (jn) jd.multiplyScalar(1 / jn);
+    const fm = new THREE.MeshPhysicalMaterial({ color: 0xcfc29a, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1 }); mats.push(fm);
+    const row = (up) => { const grp = new THREE.Group(); const n = 13;
+      for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, len = ed * (0.13 + Math.random() * 0.09) * (1 - Math.abs(t) * 0.35);
+        const cg = new THREE.ConeGeometry(ed * 0.022, len, 5); cg.translate(0, -len / 2, 0); if (!up) cg.rotateX(Math.PI);
+        const m = new THREE.Mesh(cg, fm); m.position.set(t * ed * 0.42, up ? ed * 0.03 : -ed * 0.03, -(t * t) * ed * 0.3 - ed * 0.02);
+        m.rotation.set((Math.random() - 0.5) * 0.3 + (up ? 0.15 : -0.15), 0, (Math.random() - 0.5) * 0.35); grp.add(m); }
+      grp.position.copy(mo); head.add(grp); return grp; };
+    fangs = { up: row(true), lo: row(false), base: mo.clone(), jd };
+  }
 
   // scale the body to the asked-for height
   const scale = (h || g.height) / g.height;
@@ -862,5 +975,5 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     shL: bones[D.bi.RightArm], elL: bones[D.bi.RightForeArm], shR: bones[D.bi.LeftArm], elR: bones[D.bi.LeftForeArm],
     hpL: bones[D.bi.RightUpLeg], knL: bones[D.bi.RightLeg], hpR: bones[D.bi.LeftUpLeg], knR: bones[D.bi.LeftLeg],
   };
-  return { root, J, mats, skin, eyes, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+  return { root, J, mats, skin, eyes, eyeM, fangs, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
 }

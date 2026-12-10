@@ -25,7 +25,20 @@ export class Hunter {
     this.fig = makeFigure({ h: 1.2, kind: 'other', child: true });
     this.fig.opacity = 1; this.fig.targetOpacity = 1; this.fig.root.visible = false; this.fig.update(0, 0);
     this.fig.root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+    // not a child any more: stretched thin, arms hanging past its knees, long hooked fingers, a neck too long
+    const bone = n => this.fig.root.getObjectByName(n);
+    const net = {}; // wanted overall scale per bone; each bone's own scale divides out what its parent already gave it
+    for (const sd of ['Left', 'Right']) {
+      net[sd + 'Arm'] = [0.8, 1.3, 0.8]; net[sd + 'ForeArm'] = [0.78, 1.55, 0.78]; net[sd + 'Hand'] = [0.85, 1.5, 0.85];
+      for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) for (let k = 1; k <= 3; k++) net[`${sd}Hand${f}${k}`] = [0.8, k === 3 ? 1.9 : 1.5, 0.8];
+      net[sd + 'UpLeg'] = [0.82, 1.15, 0.82]; net[sd + 'Leg'] = [0.78, 1.25, 0.78]; net[sd + 'Foot'] = [0.9, 1, 1.1];
+    }
+    net.Spine = [0.86, 1.08, 0.8]; net.Spine1 = [0.84, 1.12, 0.78]; net.Spine2 = [0.86, 1.12, 0.8]; net.Neck = [0.8, 1.6, 0.8]; net.Head = [0.95, 1.06, 1];
+    this.fig.root.traverse(b => { if (!b.isBone) return; const want = net[b.name] || null; const par = b.parent && b.parent.isBone ? (b.parent.userData.net || [1, 1, 1]) : [1, 1, 1]; const w = want || par; b.userData.net = w; b.scale.set(w[0] / par[0], w[1] / par[1], w[2] / par[2]); });
+    this.ground = ['LeftHand', 'RightHand', 'LeftLeg', 'RightLeg', 'LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map(bone).filter(Boolean);
+    this.crawl = 0;
     game.scene.add(this.fig.root);
+    this.makeTraces(game.scene);
     this.pos = V(0, 0, 0); this.dir = 0; this.speed = 0; this.walkT = 0; this.stepT = 0;
     this.lastSeen = -99; this.lastKnown = null; this.seenHide = false;
     this.active = false; this.quietT = 0;
@@ -127,7 +140,7 @@ export class Hunter {
 
     const sees = this.canSee();
     if (sees) {
-      if (this.state !== 'chase') { this.s.sting(0.25); g.flicker = 0.3; this.s.voice('found you', { f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 }); }
+      if (this.state !== 'chase') { this.s.sting(0.25); this.s.shriek(this.pos.clone().setY(1.2), 0.35); this.clickT = 1.5; g.flicker = 0.3; this.s.voice('found you', { f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 }); }
       this.state = 'chase'; this.lastSeen = this.t; this.lastKnown = g.pos.clone();
     } else if (this.state !== 'chase' && this.canHear()) { this.state = 'investigate'; this.lastKnown = g.pos.clone(); this.goTo(this.nearest(this.lastKnown, true)); }
     // it saw you hide
@@ -186,22 +199,112 @@ export class Hunter {
     }
   }
   animate(dt) {
-    const f = this.fig, r = f.root, J = f.J;
+    const f = this.fig, r = f.root, J = f.J, chase = this.state === 'chase', g = this.g;
     r.position.set(this.pos.x, 0, this.pos.z); r.rotation.y = this.dir;
-    const k = this.speed / 2.05;
-    this.walkT += dt * (2.5 + this.speed * 4.2);
-    const sw = Math.sin(this.walkT) * (0.25 + k * 0.4) * (this.speed > 0 ? 1 : 0);
-    J.hpL.rotation.x = sw; J.hpR.rotation.x = -sw; J.knL.rotation.x = Math.max(0, -sw) * 0.9; J.knR.rotation.x = Math.max(0, sw) * 0.9;
-    // arms hang; when it runs they stay still at its sides, which looks wrong
-    J.shL.rotation.set(this.state === 'chase' ? -0.15 : -sw * 0.25, 0, 0.06); J.shR.rotation.set(this.state === 'chase' ? -0.15 : sw * 0.25, 0, -0.06);
-    J.torso.rotation.x = 0.12 + k * 0.25; J.head.rotation.x = -0.1 + Math.sin(this.t * 0.7) * 0.05;
-    // head tilts, and every so often twitches
+    // its jaw hangs open; when it comes for you it gapes
+    f.jawOpen = chase ? 1.0 + Math.sin(this.t * 1.3) * 0.25 : 0.3 + Math.sin(this.t * 0.4) * 0.1;
+    const vis = r.visible; f.update(dt, this.t); r.visible = vis;
+    // eyeshine: when your torch is on it and it faces you, its eyes light up
+    if (f.P && f.P.eyeM) { const dx = g.pos.x - this.pos.x, dz = g.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1, facing = (dx * Math.sin(this.dir) + dz * Math.cos(this.dir)) / d;
+      f.P.eyeM.emissiveIntensity = g.flashOn && d < 14 ? Math.max(0, facing) ** 3 * 2.2 : 0.08; }
+    this.walkT += dt * (2.5 + this.speed * (chase ? 5.5 : 4.2));
+    this.traces(dt);
+    this.sounds(dt);
+    // drops to all fours to run
+    this.crawl += ((chase && this.speed > 0 ? 1 : 0) - this.crawl) * Math.min(1, dt * 5);
+    // it moves like a film with frames missing: now and then the pose freezes for a moment while it keeps coming
+    this.holdT = (this.holdT ?? 0) - dt;
+    if (this.holdT <= 0 && Math.random() < dt * (chase ? 2.2 : this.dist < 6 ? 0.8 : 0.2)) this.holdT = 0.07 + Math.random() * 0.16;
+    if (this.holdT > 0 && this.posed) { for (const j in this.posed) J[j].rotation.copy(this.posed[j]); this.groundIt(); return this.steps(dt); }
+    const c = this.crawl, k = this.speed / 2.05, mv = this.speed > 0 ? 1 : 0, ph = this.walkT;
+    // upright: it drags its right leg, arms dead at its sides
+    const sw = Math.sin(ph) * (0.25 + k * 0.3) * mv;
+    const up = {
+      hips: [0, sw * 0.1, 0.06 + Math.sin(ph) * 0.05 * mv], torso: [0.14, 0, -0.06],
+      hpL: [sw, 0, 0], hpR: [-sw * 0.45, 0, 0.04], knL: [Math.max(0, -sw) * 1.1, 0, 0], knR: [Math.max(0, sw) * 0.25, 0, 0],
+      shL: [-sw * 0.2, 0, 0.05], shR: [sw * 0.15, 0, -0.05], elL: [-0.05, 0, 0], elR: [-0.05, 0, 0], neck: [0.25, 0, 0.15], head: [0.05, 0, 0.62],
+    };
+    // on all fours: body low and level, limbs in diagonal pairs like a spider, head craned up at you
+    const A = 1.3, cs = Math.sin(ph) * 0.42 * mv, cc = Math.cos(ph) * mv;
+    const dn = {
+      hips: [A, 0, Math.sin(ph) * 0.07], torso: [0.1, Math.sin(ph) * 0.1, 0],
+      hpL: [-A - 0.6 + cs, 0, 0.55], hpR: [-A - 0.6 - cs, 0, -0.55], knL: [1.2 + Math.max(0, cc) * 0.5, 0, 0], knR: [1.2 + Math.max(0, -cc) * 0.5, 0, 0],
+      shL: [-A - 0.25 - cs * 1.1, 0, 0.75], shR: [-A - 0.25 + cs * 1.1, 0, -0.75], elL: [-0.9 - Math.max(0, -cc) * 0.5, 0, 0], elR: [-0.9 - Math.max(0, cc) * 0.5, 0, 0],
+      neck: [-0.95, 0, 0.1], head: [-1.0, 0, 0.3],
+    };
+    for (const j in up) { const u = up[j], d = dn[j]; J[j].rotation.set(u[0] + (d[0] - u[0]) * c, u[1] + (d[1] - u[1]) * c, u[2] + (d[2] - u[2]) * c); }
+    // the head hangs over too far on its long neck, and every so often snaps the other way or straight up
     this.twitch = (this.twitch ?? 0) - dt;
-    if (this.twitch <= 0) { this.twitch = 2 + Math.random() * 4; this.tw = (Math.random() - 0.5) * 1.2; }
-    J.head.rotation.z += ((this.twitch > this.twitch - 0.15 && Math.random() < 0.02 ? this.tw : 0.35) - J.head.rotation.z) * Math.min(1, dt * 8);
-    f.root.children[0].position.y = Math.abs(Math.sin(this.walkT)) * 0.03 * (this.speed > 0 ? 1 : 0);
-    // footsteps
-    if (this.speed > 0) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = Math.PI / (2.5 + this.speed * 4.2); this.s.footstep(this.h.surfaceAt(this.pos.x, this.pos.z) === 'tile' ? 'tile' : 'rug', this.pos.clone().setY(0.1), this.state === 'chase' ? 0.6 : 0.35); } }
+    if (this.twitch <= 0) { this.twitch = 1.2 + Math.random() * 3; this.tw = 0.2; this.twTo = Math.random() < 0.5 ? -0.6 : Math.random() < 0.5 ? 0 : 1.2; this.twY = (Math.random() - 0.5) * 1.4; }
+    this.tw = Math.max(0, (this.tw ?? 0) - dt);
+    if (this.tw > 0) { J.head.rotation.z = this.twTo; J.head.rotation.y = this.twY; }
+    this.posed = this.posed || {}; for (const j in J) (this.posed[j] = this.posed[j] || new THREE.Euler()).copy(J[j].rotation);
+    this.groundIt();
+    this.steps(dt);
+  }
+  // whatever pose it is in, its lowest hand, knee or foot rests on the floor
+  groundIt() {
+    const body = this.fig.body; if (!body || !this.ground.length) return;
+    body.position.y = 0; this.fig.root.updateMatrixWorld(true);
+    let lo = 1e9; const v = new THREE.Vector3(); for (const b of this.ground) { b.getWorldPosition(v); lo = Math.min(lo, v.y); }
+    body.position.y = -(lo - this.fig.root.position.y) + 0.025 + (this.crawl > 0.5 ? 0.03 : 0);
+  }
+  // a wet clicking in its throat when it is close, and a hiss when it sees you
+  sounds(dt) {
+    this.clickT = (this.clickT ?? 3) - dt;
+    if (this.clickT <= 0 && this.dist < 11) { this.clickT = this.state === 'chase' ? 1.2 + Math.random() * 1.5 : 3 + Math.random() * 5; this.s.croak(this.pos.clone().setY(this.crawl > 0.5 ? 0.6 : 1.3), this.state === 'chase' ? 0.5 : 0.3); }
+  }
+  steps(dt) {
+    if (this.speed <= 0) return;
+    this.stepT -= dt;
+    if (this.stepT <= 0) {
+      this.stepT = Math.PI / (2.5 + this.speed * 4.2); this.foot = -(this.foot || 1);
+      const surf = this.h.surfaceAt(this.pos.x, this.pos.z);
+      this.s.footstep(surf === 'tile' ? 'tile' : 'rug', this.pos.clone().setY(0.1), this.state === 'chase' ? 0.6 : 0.35);
+      if (surf !== 'grass') this.footprint(this.foot);
+    }
+  }
+
+  // ---------------------------------------------------------------- what it leaves behind
+  // wet footprints that slowly dry, and water dripping off its hem and hair
+  makeTraces(scene) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
+    const blob = (px, py, rx, ry, a) => { const gr = x.createRadialGradient(px, py, 0, px, py, Math.max(rx, ry)); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.7, `rgba(255,255,255,${a * 0.7})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.save(); x.translate(px, py); x.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry)); x.translate(-px, -py); x.fillStyle = gr; x.beginPath(); x.arc(px, py, Math.max(rx, ry), 0, 6.283); x.fill(); x.restore(); };
+    blob(30, 98, 13, 20, 0.9); blob(34, 62, 15, 22, 0.75); blob(24, 76, 8, 12, 0.5); // heel, ball, the outer edge
+    [[24, 30, 6], [33, 27, 4.5], [40, 29, 4], [46, 33, 3.5], [51, 38, 3]].forEach(([tx, ty, r]) => blob(tx, ty, r, r * 1.2, 0.9)); // toes
+    const tex = new THREE.CanvasTexture(c);
+    const geo = new THREE.PlaneGeometry(0.11, 0.22); geo.rotateX(-Math.PI / 2);
+    this.prints = [];
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x0c0a08, alphaMap: tex, transparent: true, opacity: 0, roughness: 0.12, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+      m.visible = false; m.renderOrder = -1; m.userData.age = 99; scene.add(m); this.prints.push(m);
+    }
+    this.printI = 0;
+    const N = 18, pos = new Float32Array(N * 3); this.dripV = new Float32Array(N); this.dripG = new THREE.BufferGeometry(); this.dripG.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.drips = new THREE.Points(this.dripG, new THREE.PointsMaterial({ color: 0xa8b4bc, size: 0.012, transparent: true, opacity: 0.75, depthWrite: false }));
+    this.drips.frustumCulled = false; scene.add(this.drips);
+  }
+  footprint(side) {
+    const m = this.prints[this.printI++ % this.prints.length], fx = Math.cos(this.dir), fz = -Math.sin(this.dir);
+    m.position.set(this.pos.x + fx * side * 0.07, 0.008, this.pos.z + fz * side * 0.07);
+    m.rotation.y = this.dir + Math.PI + (Math.random() - 0.5) * 0.15; m.scale.x = -side; m.userData.age = 0; m.visible = true;
+  }
+  traces(dt) {
+    for (const m of this.prints) if (m.visible) { const a = (m.userData.age += dt); m.material.opacity = 0.62 * Math.min(1, a * 4) * Math.max(0, 1 - a / 40); if (a > 40) m.visible = false; }
+    const p = this.dripG.attributes.position, v = this.dripV, on = this.fig.root.visible;
+    this.drips.visible = on;
+    for (let i = 0; i < v.length; i++) {
+      let y = p.getY(i);
+      if (y <= 0.005) { // a new drop gathers at the hem or a lock of hair
+        if (!on || Math.random() > dt * 4) { p.setY(i, 0); continue; }
+        const hair = Math.random() < 0.4, a = Math.random() * 6.283, r = hair ? 0.1 : 0.16;
+        p.setXYZ(i, this.pos.x + Math.cos(a) * r, hair ? 0.75 + Math.random() * 0.2 : 0.35 + Math.random() * 0.12, this.pos.z + Math.sin(a) * r); v[i] = 0;
+        if (this.dist < 3.5 && Math.random() < 0.3) this.s.drip();
+        continue;
+      }
+      v[i] += 9.8 * dt; y -= v[i] * dt; p.setY(i, Math.max(0.001, y));
+    }
+    p.needsUpdate = true;
   }
   // what being near it does to you
   nearby(dt) {
@@ -223,11 +326,16 @@ export class Hunter {
     const cp = g.camera.position, fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion); fwd.y = 0; fwd.normalize();
     if (fromHide && g.hidden) { const h = g.hidden; f.root.position.set(h.reach.x, 0, h.reach.z); }
     else f.root.position.set(cp.x + fwd.x * 0.55, 0, cp.z + fwd.z * 0.55);
-    f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - 1.38;
     f.root.rotation.y = Math.atan2(cp.x - f.root.position.x, cp.z - f.root.position.z);
-    J.head.rotation.set(0.15, 0, 0.5); J.torso.rotation.x = 0.35; J.shL.rotation.set(-1.4, 0, 0.2); J.shR.rotation.set(-1.4, 0, -0.2);
-    const toIt = new THREE.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z); g.yaw = Math.atan2(-toIt.x, -toIt.z); g.pitch = -0.08;
-    g.flashOn = true; g.flashPower = 1; g.G.distort.value = 1; this.s.sting(1.0); this.s.voice('found you', { f0: 330, pos: cp, vol: 0.35 });
+    // it rears up in front of you, its face level with yours, mouth split wide, eyes lit, hands out to either side of your head
+    this.crawl = 0; f.body.position.y = 0;
+    J.hips.rotation.set(0, 0, 0); J.head.rotation.set(-0.1, 0, 0.35); J.neck.rotation.set(0.05, 0, 0.1); J.torso.rotation.set(0.12, 0, 0);
+    J.shL.rotation.set(-1.05, 0, 0.6); J.shR.rotation.set(-1.05, 0, -0.6); J.elL.rotation.set(-0.5, 0, 0); J.elR.rotation.set(-0.5, 0, 0);
+    J.hpL.rotation.set(0, 0, 0); J.hpR.rotation.set(0, 0, 0); J.knL.rotation.set(0, 0, 0); J.knR.rotation.set(0, 0, 0);
+    f.setJaw(1.9); f.jawOpen = 1.9; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 2.5;
+    f.root.updateMatrixWorld(true); { const v = new THREE.Vector3(); f.J.head.getWorldPosition(v); f.root.position.y += (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.08; } // eyes level with yours
+    const toIt = new THREE.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z); g.yaw = Math.atan2(-toIt.x, -toIt.z); g.pitch = -0.1;
+    g.flashOn = true; g.flashPower = 1; g.G.distort.value = 1; this.s.sting(1.0); this.s.shriek(cp, 1.0); this.s.voice('found you', { f0: 330, pos: cp, vol: 0.2 });
     await g.wait(0.9);
     g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0;
     this.fig.root.visible = false; g.caught++;

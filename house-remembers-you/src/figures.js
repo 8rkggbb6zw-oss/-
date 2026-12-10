@@ -24,7 +24,8 @@ function makeRealFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
   const J = P.J, s = h / 1.72;
   const mats = P.mats;
   const fig = {
-    root, J, mat: P.skin, kind, target: {}, opacity: 0, targetOpacity: 1, real: true,
+    root, J, mat: P.skin, kind, target: {}, opacity: 0, targetOpacity: 1, real: true, P, body,
+    setJaw(v) { P.skin.userData.jaw.value = v; if (P.fangs) P.fangs.lo.position.copy(P.fangs.base).addScaledVector(P.fangs.jd, v); },
     showFace() {},
     pose(p, instant = false) {
       for (const j in J) { const v = p[j] || [0, 0, 0]; fig.target[j] = v; if (instant) J[j].rotation.set(v[0], v[1], v[2]); }
@@ -74,13 +75,13 @@ function makeRealFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
     P.skin.userData.blink.value = Math.max(0, bk);
     // eyes: quick saccades to a new point, then hold
     lv.sacT -= dt;
-    if (lv.sacT <= 0) { lv.sacT = 0.4 + Math.random() * 2.2; lv.eyeTo = Math.random() < 0.45 ? [0, 0] : [(Math.random() - 0.5) * 0.18, (Math.random() - 0.5) * 0.5]; }
+    if (lv.sacT <= 0) { lv.sacT = 0.4 + Math.random() * 2.2; lv.eyeTo = Math.random() < 0.45 || kind === 'other' ? [0, 0] : [(Math.random() - 0.5) * 0.18, (Math.random() - 0.5) * 0.5]; } // the hunter only stares
     const ek = 1 - Math.exp(-dt * 30); lv.eye[0] += (lv.eyeTo[0] - lv.eye[0]) * ek; lv.eye[1] += (lv.eyeTo[1] - lv.eye[1]) * ek;
     for (const e of P.eyes) e.rotation.set(lv.eye[0] + bk * 0.15, lv.eye[1], 0);
     // talking: the jaw works in syllables while they speak
-    const jt = fig.talking ? Math.max(0, Math.abs(Math.sin(t * 8.5 + Math.sin(t * 2.3) * 2)) * (0.55 + 0.45 * Math.sin(t * 3.7 + seed)) - 0.08) : 0;
+    const jt = fig.jawOpen != null ? fig.jawOpen : fig.talking ? Math.max(0, Math.abs(Math.sin(t * 8.5 + Math.sin(t * 2.3) * 2)) * (0.55 + 0.45 * Math.sin(t * 3.7 + seed)) - 0.08) : 0;
     lv.jaw = (lv.jaw || 0) + (jt - (lv.jaw || 0)) * (1 - Math.exp(-dt * 18));
-    P.skin.userData.jaw.value = lv.jaw;
+    fig.setJaw(lv.jaw);
     blob.visible = standing(); blob.material.opacity = 0.7 * Math.min(1, fig.opacity);
     if (kind === 'other') return; // the hunter is animated by its own code
     const st = standing() ? 1 : 0.3;
