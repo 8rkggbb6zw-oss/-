@@ -228,7 +228,10 @@ export class Story {
     f.J.hpL.rotation.x = f.J.hpR.rotation.x = f.J.shL.rotation.x = f.J.shR.rotation.x = f.J.knL.rotation.x = f.J.knR.rotation.x = f.J.torso.rotation.y = 0;
   }
   line(who, text, f0, fig, opts = {}) {
-    const p = new THREE.Vector3(); if (fig) fig.J.head.getWorldPosition(p);
+    const p = new THREE.Vector3(); if (fig) { fig.J.head.getWorldPosition(p); fig.talking = true; }
+    // the mouth moves for about as long as the words take
+    const words = text.replace(/\{name\}/g, this.g.name || 'you').length * 0.065;
+    if (fig) setTimeout(() => { fig.talking = false; }, Math.max(0.6, words) * 1000);
     return this.g.line(who, text, { f0, pos: fig ? p : null, vol: 0.12, ...opts });
   }
 

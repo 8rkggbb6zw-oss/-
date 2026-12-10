@@ -53,6 +53,16 @@ function makeRealFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
   };
   // Small signs of life, added on top of whatever pose or animation is running:
   // blinking, the eyes darting, weight shifting between the feet, the head drifting.
+  // each person stands their own way: weight on one leg, the other knee soft, head tilted, an arm bent
+  const side = Math.random() < 0.5 ? 1 : -1, stance = {
+    hips: [0, (Math.random() - 0.5) * 0.12, side * 0.045], torso: [0.02, 0, -side * 0.05], head: [(Math.random() - 0.3) * 0.12, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.12],
+    [side > 0 ? 'knL' : 'knR']: [0.16, 0, 0], [side > 0 ? 'hpL' : 'hpR']: [-0.07, 0, 0],
+    [Math.random() < 0.5 ? 'elL' : 'elR']: [-0.2 - Math.random() * 0.2, 0, 0],
+  };
+  const standing = () => !fig.targetY && Math.abs(root.rotation.x) < 0.1;
+  // a soft shadow where the feet meet the floor
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.9 * s, 0.9 * s), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.004; blob.renderOrder = -1; root.add(blob);
   const seed = Math.random() * 100, off = {}, lv = { blinkT: 1 + Math.random() * 3, blink: 0, sacT: 0.5, eye: [0, 0], eyeTo: [0, 0] };
   const add = (j, x, y, z) => { const o = off[j] || (off[j] = [0, 0, 0]); const r = J[j].rotation; r.x += x - o[0]; r.y += y - o[1]; r.z += z - o[2]; o[0] = x; o[1] = y; o[2] = z; };
   const life = (dt, t) => {
@@ -67,16 +77,32 @@ function makeRealFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
     if (lv.sacT <= 0) { lv.sacT = 0.4 + Math.random() * 2.2; lv.eyeTo = Math.random() < 0.45 ? [0, 0] : [(Math.random() - 0.5) * 0.18, (Math.random() - 0.5) * 0.5]; }
     const ek = 1 - Math.exp(-dt * 30); lv.eye[0] += (lv.eyeTo[0] - lv.eye[0]) * ek; lv.eye[1] += (lv.eyeTo[1] - lv.eye[1]) * ek;
     for (const e of P.eyes) e.rotation.set(lv.eye[0] + bk * 0.15, lv.eye[1], 0);
+    // talking: the jaw works in syllables while they speak
+    const jt = fig.talking ? Math.max(0, Math.abs(Math.sin(t * 8.5 + Math.sin(t * 2.3) * 2)) * (0.55 + 0.45 * Math.sin(t * 3.7 + seed)) - 0.08) : 0;
+    lv.jaw = (lv.jaw || 0) + (jt - (lv.jaw || 0)) * (1 - Math.exp(-dt * 18));
+    P.skin.userData.jaw.value = lv.jaw;
+    blob.visible = standing(); blob.material.opacity = 0.7 * Math.min(1, fig.opacity);
     if (kind === 'other') return; // the hunter is animated by its own code
+    const st = standing() ? 1 : 0.3;
+    for (const j in stance) { const v = stance[j]; const o = off[j] || (off[j] = [0, 0, 0]); add(j, o[0] + v[0] * st, o[1] + v[1] * st, o[2] + v[2] * st); }
     // weight shift and drifting head (very slow, small)
     const sw = Math.sin(t * 0.31 + seed) * 0.5 + Math.sin(t * 0.13 + seed * 2) * 0.5;
-    add('hips', 0, Math.sin(t * 0.17 + seed) * 0.02, sw * 0.025);
-    add('torso', Math.sin(t * 0.23 + seed) * 0.012, 0, -sw * 0.03);
-    add('head', Math.sin(t * 0.19 + seed * 3) * 0.035, Math.sin(t * 0.11 + seed * 5) * 0.07, Math.sin(t * 0.27 + seed) * 0.03 + sw * 0.01);
-    add('shL', Math.sin(t * 0.4 + seed) * 0.015, 0, sw * 0.02); add('shR', Math.sin(t * 0.37 + seed * 2) * 0.015, 0, sw * 0.02);
+    const plus = (j, x, y, z) => { const o = off[j] || [0, 0, 0]; add(j, o[0] + x, o[1] + y, o[2] + z); };
+    plus('hips', 0, Math.sin(t * 0.17 + seed) * 0.02, sw * 0.025);
+    plus('torso', Math.sin(t * 0.23 + seed) * 0.012, 0, -sw * 0.03);
+    plus('head', Math.sin(t * 0.19 + seed * 3) * 0.035, Math.sin(t * 0.11 + seed * 5) * 0.07, Math.sin(t * 0.27 + seed) * 0.03 + sw * 0.01);
+    plus('shL', Math.sin(t * 0.4 + seed) * 0.015, 0, sw * 0.02); plus('shR', Math.sin(t * 0.37 + seed * 2) * 0.015, 0, sw * 0.02);
   };
   fig.pose(POSES.stand, true);
   return fig;
+}
+
+let BLOB = null;
+function blobTex() {
+  if (BLOB) return BLOB;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.35, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); BLOB = new THREE.CanvasTexture(c); return BLOB;
 }
 
 function makeSimpleFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
