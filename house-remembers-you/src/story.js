@@ -746,6 +746,7 @@ export class Story {
 
   // ---------------------------------------------------------------- endings
   endCard(n, name, lines) {
+    for (const id of ['hud', 'obj', 'items', 'prompt', 'dot', 'stam', 'touch', 'sub']) { const e = $(id); if (e) e.style.display = 'none'; }
     const el = $('cards'); el.classList.remove('hidden');
     el.innerHTML = `<div class="end in"><h1>THE HOUSE REMEMBERS YOU</h1><p>Ending ${n} of 3: <i>${name}</i></p>${lines || ''}<p>Thank you for playing.</p><button id="again">Walk through again</button></div>`;
     $('again').onclick = () => location.reload();

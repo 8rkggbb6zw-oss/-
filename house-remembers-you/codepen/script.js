@@ -1,6 +1,6 @@
 // The House Remembers You: this goes in script.js
 // src/main.js
-import * as THREE7 from "three";
+import * as THREE10 from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -95,9 +95,9 @@ var Volumetrics = class {
 };
 
 // src/house.js
-import * as THREE4 from "three";
-import { RoundedBoxGeometry as RoundedBoxGeometry2 } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import * as THREE6 from "three";
+import { RoundedBoxGeometry as RoundedBoxGeometry3 } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 
 // src/textures.js
@@ -961,7 +961,7 @@ function crayonDrawing(name) {
   scrib("#e3b52a", (j) => {
     x.arc(440, 60, 30, 0, 7);
   });
-  const person = (cx, s, col, label) => {
+  const person = (cx, s, col, label2) => {
     scrib(col, (j) => {
       x.moveTo(cx + 16 * s, 230);
       x.arc(cx, 230, 16 * s, 0, 7);
@@ -976,7 +976,7 @@ function crayonDrawing(name) {
     });
     x.fillStyle = col;
     x.font = '18px "Comic Sans MS", cursive';
-    x.fillText(label, cx - 20, 355);
+    x.fillText(label2, cx - 20, 355);
   };
   person(250, 1.2, "#2a5bc2", "MOM");
   person(320, 1.3, "#2a8a3a", "DAD");
@@ -1034,7 +1034,7 @@ function calendar() {
   const x = c.getContext("2d");
   x.fillStyle = "#7a2020";
   x.font = "bold 28px Georgia";
-  x.fillText("OCTOBER", 60, 160);
+  x.fillText("MARCH", 76, 160);
   x.fillStyle = "#555";
   x.font = "12px Georgia";
   for (let r = 0; r < 5; r++) for (let k = 0; k < 7; k++) {
@@ -1047,8 +1047,11 @@ function calendar() {
   x.strokeStyle = "#b02020";
   x.lineWidth = 3;
   x.beginPath();
-  x.arc(14 + 3 * 33 + 16, 180 + 2 * 34 + 17, 16, 0, 7);
+  x.arc(14 + 2 * 33 + 16, 180 + 2 * 34 + 17, 16, 0, 7);
   x.stroke();
+  x.fillStyle = "#902020";
+  x.font = "italic bold 15px Georgia";
+  x.fillText("E.", 14 + 2 * 33 + 13, 180 + 2 * 34 + 30);
   x.fillStyle = "#6a8aa0";
   x.fillRect(14, 14, w - 28, 120);
   x.fillStyle = "#4a6a50";
@@ -1433,6 +1436,16 @@ function ticking() {
   age(p, { yellow: 0.5, stains: 1, bottomDirt: 0, seed: 88 });
   return pbr(p, { normal: 1.5 });
 }
+function label(lines, { w = 256, h = 128, font = '28px "Comic Sans MS", "Marker Felt", cursive', color = "rgba(30,25,20,.85)", tone = [214, 200, 168], align = "center", lh, rough = 0.9 } = {}) {
+  const c = paperBase(w, h, tone), x = c.getContext("2d");
+  x.fillStyle = color;
+  x.font = font;
+  x.textAlign = align;
+  x.textBaseline = "middle";
+  const step = lh || h / (lines.length + 1);
+  lines.forEach((l, i) => x.fillText(l, align === "center" ? w / 2 : 16, step * (i + 1)));
+  return simpleMat(c, rough);
+}
 
 // src/details.js
 import * as THREE3 from "three";
@@ -1442,7 +1455,10 @@ var FACE = { "+z": 0, "-z": PI, "+x": PI / 2, "-x": -PI / 2 };
 function addDetails(h) {
   const M = h.M, S = h.scene;
   const plastic = new THREE3.MeshStandardMaterial({ color: 14275003, roughness: 0.45 });
-  const frosted = new THREE3.MeshPhysicalMaterial({ color: 15920868, roughness: 0.55, transmission: 0, transparent: true, opacity: 0.82, clearcoat: 0.5 });
+  const frosted = new THREE3.MeshPhysicalMaterial({ color: 15920868, roughness: 0.55, transmission: 0, transparent: true, opacity: 0.82, clearcoat: 0.5, emissive: 16763024, emissiveIntensity: 0 });
+  frosted.userData.glow = 1.2;
+  M.lampshade.emissive.set(16756832);
+  M.lampshade.userData.glow = 0.5;
   const glassClear = new THREE3.MeshPhysicalMaterial({ color: 13161680, roughness: 0.08, transparent: true, opacity: 0.35, clearcoat: 1, depthWrite: false });
   const ceramicBlue = new THREE3.MeshPhysicalMaterial({ color: 7309992, roughness: 0.3, clearcoat: 0.6 });
   const ceramicCream = new THREE3.MeshPhysicalMaterial({ color: 15129796, roughness: 0.3, clearcoat: 0.6 });
@@ -1480,7 +1496,7 @@ function addDetails(h) {
     [-0.07, 1.2, 6.68, "-x"]
   ].forEach((p) => plate(...p));
   [
-    [1, 0.3, 4.93, "-z"],
+    [0.35, 0.3, 4.93, "-z"],
     [3.4, 1.05, 0.07, "+z"],
     [5.07, 0.3, 0.8, "+x"],
     [11, 0.3, 0.07, "+z"],
@@ -1692,7 +1708,7 @@ function addDetails(h) {
     t.rotation.z = Math.cos(a) * 0.06;
     m(new THREE3.SphereGeometry(0.014, 8, 6), M.brass, Math.cos(a) * 0.05, 0.72, Math.sin(a) * 0.05, ft);
   }
-  h.frame(9.4, 1.62, 0.085, 0.66, 0.5, 0, painting(), M.brass);
+  h.frame(8.95, 1.62, 0.085, 0.6, 0.46, 0, painting(), M.brass);
   h.box(11.25, 0.55, 4.2, 11.65, 0.58, 4.6, M.dark);
   for (const [x, z] of [[11.28, 4.23], [11.62, 4.23], [11.28, 4.57], [11.62, 4.57]]) h.box(x - 0.015, 0, z - 0.015, x + 0.015, 0.55, z + 0.015, M.dark);
   h.collide(11.25, 4.2, 11.65, 4.6);
@@ -1852,6 +1868,753 @@ function addDetails(h) {
   }
 }
 
+// src/photo.js
+import * as THREE4 from "three";
+var BASE = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/";
+var SUFFIX = { diff: "diff", nor: "nor_gl", rough: "rough" };
+var ODD = { forest_leaves_02: { diff: "diffuse" } };
+var loader = new THREE4.TextureLoader();
+loader.setCrossOrigin("anonymous");
+var cache = /* @__PURE__ */ new Map();
+var aniso = 8;
+var coarse = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+var LIB = {
+  wood_floor_worn: 2,
+  old_linoleum_flooring_01: 1.99,
+  worn_tile_floor: 2,
+  long_white_tiles: 1.27,
+  decrepit_wallpaper: 2.5,
+  white_plaster_02: 1,
+  ceiling_interior: 2,
+  concrete_floor_worn_001: 3,
+  concrete_block_wall: 2,
+  old_planks_02: 2,
+  roof_planks: 1.5,
+  raw_plank_wall: 1.87,
+  weathered_plank_siding: 1.57,
+  grey_roof_tiles: 3,
+  leafy_grass: 2,
+  sparse_grass: 2,
+  brown_mud_leaves_01: 1.3,
+  worn_brick_path: 1.95,
+  bark_willow: 1,
+  weathered_planks: 2,
+  rough_pine_door: 2,
+  rough_linen: 0.27,
+  curly_teddy_natural: 0.33,
+  dirty_carpet: 0.6,
+  wood_table_worn: 0.55,
+  wood_cabinet_worn_long: 1,
+  rusty_metal_02: 1,
+  red_brick_03: 1,
+  waffle_pique_cotton: 0.28,
+  floral_jacquard: 0.3,
+  painted_plaster_wall: 2
+};
+function url(id, kind, res) {
+  const s = ODD[id] && ODD[id][kind] || SUFFIX[kind];
+  return `${BASE}${res}/${id}/${id}_${s}_${res}.jpg`;
+}
+function get(id, kind, res) {
+  const k = `${id}/${kind}/${res}`;
+  if (!cache.has(k)) cache.set(k, new Promise((r) => loader.load(url(id, kind, res), (t) => r(t), void 0, () => r(null))));
+  return cache.get(k);
+}
+var jobs = [];
+function photo(mat, id, { uv = 1, color = true, tint, normal = 1, res } = {}) {
+  if (!mat || !LIB[id]) return mat;
+  jobs.push({ mat, id, uv, color, tint, normal, res: res || "1k" });
+  return mat;
+}
+function prefetch(list) {
+  for (const [id, color, res] of list) {
+    if (color !== false) get(id, "diff", res || "1k");
+    get(id, "nor", res || "1k");
+    get(id, "rough", res || "1k");
+  }
+}
+async function applyPhotos(renderer, onProgress, timeoutMs = 45e3) {
+  aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const need = [];
+  for (const j of jobs) {
+    if (j.color) need.push([j.id, "diff", j.res]);
+    need.push([j.id, "nor", j.res], [j.id, "rough", j.res]);
+  }
+  const uniq = [...new Map(need.map((n) => [n.join("/"), n])).values()];
+  let done = 0;
+  const all = Promise.all(uniq.map(([id, kind, res]) => get(id, kind, res).then((t) => {
+    done++;
+    onProgress && onProgress(done / uniq.length);
+    return t;
+  })));
+  const timed = await Promise.race([all, new Promise((r) => setTimeout(() => r(null), timeoutMs))]);
+  let applied = 0;
+  for (const j of jobs) {
+    const [d, n, r] = await Promise.all([j.color ? peek(j.id, "diff", j.res) : null, peek(j.id, "nor", j.res), peek(j.id, "rough", j.res)]);
+    if (!n || j.color && !d) continue;
+    const [uu, vv] = Array.isArray(j.uv) ? j.uv : [j.uv, j.uv];
+    const prep = (t, srgb) => {
+      const c = t.clone();
+      c.wrapS = c.wrapT = THREE4.RepeatWrapping;
+      c.repeat.set(uu / LIB[j.id], vv / LIB[j.id]);
+      c.anisotropy = aniso;
+      c.colorSpace = srgb ? THREE4.SRGBColorSpace : THREE4.NoColorSpace;
+      c.needsUpdate = true;
+      return c;
+    };
+    const m = j.mat;
+    for (const k of ["map", "normalMap", "roughnessMap"]) if (m[k] && (k !== "map" || j.color)) {
+      m[k].dispose();
+    }
+    if (j.color) {
+      m.map = prep(d, true);
+      m.color.set(j.tint ?? 16777215);
+    }
+    m.normalMap = prep(n, false);
+    m.normalScale.set(j.normal, j.normal);
+    if (r) {
+      m.roughnessMap = prep(r, false);
+      m.roughness = 1;
+    }
+    m.needsUpdate = true;
+    applied++;
+  }
+  return { applied, total: jobs.length, timedOut: !timed };
+}
+function peek(id, kind, res) {
+  const p = cache.get(`${id}/${kind}/${res}`);
+  if (!p) return Promise.resolve(null);
+  return Promise.race([p, Promise.resolve(null)]);
+}
+
+// src/areas.js
+import * as THREE5 from "three";
+import { RoundedBoxGeometry as RoundedBoxGeometry2 } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+var PI2 = Math.PI;
+var LEVEL_Y = { "-1": -2.8, "0": 0, "1": 2.86 };
+var EAVE_Z0 = -0.45;
+var EAVE_Z1 = 12.45;
+var EAVE_Y = 2.8;
+var RISE = 2.6;
+var RIDGE_Z = 6;
+var SLOPE = RISE / (RIDGE_Z - EAVE_Z0);
+var roofY = (z) => EAVE_Y + (RIDGE_Z - Math.abs(z - RIDGE_Z) - EAVE_Z0) * SLOPE;
+function areaMaterials(M) {
+  M.siding = photo(paintedWood(65, [96, 92, 84]), "weathered_plank_siding", { uv: 1 });
+  M.roof = photo(darkWood(66, [60, 60, 62]), "grey_roof_tiles", { uv: 1 });
+  M.roofIn = photo(darkWood(67, [110, 80, 50]), "roof_planks", { uv: 1 });
+  M.atticFloor = photo(darkWood(68, [100, 80, 60]), "old_planks_02", { uv: 1 });
+  M.atticWall = photo(darkWood(69, [120, 95, 70]), "raw_plank_wall", { uv: 1 });
+  M.joist = photo(darkWood(70, [100, 78, 55]), "old_planks_02", { uv: 1, tint: 11575440 });
+  M.concrete = photo(plaster(71, [120, 118, 112]), "concrete_floor_worn_001", { uv: 1 });
+  M.block = photo(plaster(72, [110, 108, 100]), "concrete_block_wall", { uv: 1 });
+  M.ground = photo(new THREE5.MeshStandardMaterial({ color: 1844246, roughness: 1 }), "leafy_grass", { uv: 80, tint: 9083520 });
+  M.path = photo(brick(73), "worn_brick_path", { uv: 1 });
+  M.mud = photo(plaster(74, [70, 52, 38]), "brown_mud_leaves_01", { uv: 1 });
+  M.bark = photo(darkWood(75, [50, 42, 36]), "bark_willow", { uv: [0.7, 2.5] });
+  M.shed = photo(darkWood(76, [80, 70, 60]), "weathered_planks", { uv: 1 });
+  M.shedDoor = photo(darkWood(77, [90, 60, 40]), "rough_pine_door", { uv: 1 });
+  M.rust = photo(metal([120, 100, 80], 103, 0.6), "rusty_metal_02", { uv: 1 });
+  M.fence = photo(darkWood(78, [70, 64, 56]), "weathered_planks", { uv: 1, tint: 11051160 });
+}
+var _bulb;
+var glowBulb = () => {
+  if (!_bulb) {
+    _bulb = new THREE5.MeshStandardMaterial({ color: 15261904, roughness: 0.2, emissive: 16760944, emissiveIntensity: 0 });
+    _bulb.userData.glow = 3;
+  }
+  return _bulb;
+};
+function buildAreas(h) {
+  exterior(h);
+  attic(h);
+  basement(h);
+  garden(h);
+  shed(h);
+}
+function exterior(h) {
+  const M = h.M, S = h.scene;
+  const L = Math.hypot(RIDGE_Z - EAVE_Z0, RISE), ang = Math.atan(SLOPE);
+  for (const s of [-1, 1]) {
+    const zc = RIDGE_Z + s * (RIDGE_Z - EAVE_Z0) / 2, yc = EAVE_Y + RISE / 2;
+    const slab = (mat, off, thick, su) => {
+      const g = new THREE5.BoxGeometry(14.8, thick, L + 0.04);
+      g.rotateX(s * ang);
+      g.translate(7, yc + off * Math.cos(ang), zc - s * off * Math.sin(ang) * -1);
+      h.addStatic(g, mat, { su });
+    };
+    slab(M.roof, 0.06, 0.08, 1);
+    slab(M.roofIn, -0.09, 0.02, 1);
+    for (let x = 0.15; x < 14; x += 0.6) {
+      const g = new THREE5.BoxGeometry(0.05, 0.14, L - 0.3);
+      g.rotateX(s * ang);
+      g.translate(x, yc - 0.17, zc);
+      h.addStatic(g, M.atticWall, { su: 1 });
+    }
+  }
+  h.box(-0.4, roofY(6) - 0.12, 5.9, 14.4, roofY(6) + 0.02, 6.1, M.atticWall);
+  const gable = (x, dir, win) => {
+    const sh = new THREE5.Shape();
+    sh.moveTo(-0.05, 2.78);
+    sh.lineTo(12.05, 2.78);
+    sh.lineTo(12.05, roofY(12.05));
+    sh.lineTo(6, roofY(6) - 0.02);
+    sh.lineTo(-0.05, roofY(-0.05));
+    sh.closePath();
+    if (win) {
+      const hole = new THREE5.Path();
+      hole.moveTo(5.7, 3.5);
+      hole.lineTo(6.3, 3.5);
+      hole.lineTo(6.3, 4.2);
+      hole.lineTo(5.7, 4.2);
+      hole.closePath();
+      sh.holes.push(hole);
+    }
+    const make = (depth, off, mat) => {
+      const g = new THREE5.ExtrudeGeometry(sh, { depth, bevelEnabled: false });
+      g.rotateY(-PI2 / 2);
+      g.translate(x + off, 0, 0);
+      h.addStatic(g, mat, { project: false });
+    };
+    if (dir < 0) {
+      make(0.055, 0, M.siding);
+      make(0.07, 0.07, M.atticWall);
+    } else {
+      make(0.07, 0, M.atticWall);
+      make(0.055, 0.055, M.siding);
+    }
+    if (win) {
+      const g = new THREE5.Group();
+      g.position.set(x + 0.035, 0, 6);
+      S.add(g);
+      const fr = (y, z, sy, sz) => h.mesh(new THREE5.BoxGeometry(0.16, sy, sz), M.paint, 0, y, z, { parent: g });
+      fr(3.5, 0, 0.05, 0.64);
+      fr(4.2, 0, 0.05, 0.64);
+      fr(3.85, -0.3, 0.74, 0.05);
+      fr(3.85, 0.3, 0.74, 0.05);
+      fr(3.85, 0, 0.03, 0.6);
+      fr(3.85, 0, 0.66, 0.03);
+      const p = new THREE5.Mesh(new THREE5.PlaneGeometry(0.6, 0.7), M.glass);
+      p.rotation.y = PI2 / 2;
+      p.position.y = 3.85;
+      g.add(p);
+      const r = new THREE5.Mesh(new THREE5.PlaneGeometry(0.6, 0.7), h.rainMat);
+      r.rotation.y = PI2 / 2;
+      r.position.set(4e-3, 3.85, 0);
+      g.add(r);
+      h.atticWindow = { x: x + 0.07, y: 3.85, z: 6 };
+    }
+  };
+  gable(0, -1, true);
+  gable(14, 1, false);
+  h.box(13.35, 2.78, 2, 13.95, 5.3, 3, M.brick, { su: 1 / 1.2 });
+  h.box(13.3, 5.3, 1.95, 14, 5.4, 3.05, M.block);
+  {
+    const len = Math.hypot(4.45, 0.5), a = Math.atan2(0.5, 4.45);
+    const g = new THREE5.BoxGeometry(len, 0.08, 4.9);
+    g.rotateZ(a);
+    g.translate(-2.2, 3.08, 6);
+    h.addStatic(g, M.roof, { su: 1 });
+    for (const z of [3.93, 8.07]) {
+      const sh = new THREE5.Shape();
+      sh.moveTo(-4.07, 2.8);
+      sh.lineTo(0, 2.8);
+      sh.lineTo(0, 3.32);
+      sh.closePath();
+      const tg = new THREE5.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false });
+      tg.translate(0, 0, z - 0.025);
+      h.addStatic(tg, M.siding, { project: false });
+    }
+  }
+  h.box(14.06, -0.35, 5.3, 15, -0.02, 6.7, M.block);
+  h.box(14.06, -0.02, 5.4, 14.6, 0, 6.6, M.block);
+  const gm = M.rust;
+  for (const z of [EAVE_Z0 - 0.04, EAVE_Z1 + 0.04]) {
+    const g = h.mesh(new THREE5.CylinderGeometry(0.06, 0.06, 14.8, 10, 1, true, 0, PI2), gm, 7, EAVE_Y - 0.02, z);
+    g.rotation.z = PI2 / 2;
+    g.rotation.y = z < 0 ? 0 : PI2;
+    g.material.side = THREE5.DoubleSide;
+  }
+  h.mesh(new THREE5.CylinderGeometry(0.04, 0.04, 2.9, 10), gm, 14.25, 1.4, -0.3);
+}
+function attic(h) {
+  const M = h.M, S = h.scene, Y = 2.86;
+  h.lv = 1;
+  h.Y = Y;
+  h.box(0.07, Y - 0.08, 0.07, 13.93, Y, 11.93, M.atticFloor, { su: 1 });
+  h.floorZones.push({ x0: 0.1, z0: 3.6, x1: 13.9, z1: 8.4, surface: "wood", name: "attic", lv: 1 });
+  h.collide(0, 0, 14, 4.05);
+  h.collide(0, 7.95, 14, 12);
+  h.collide(-0.5, 0, 0.3, 12);
+  h.collide(13.7, 0, 14.5, 12);
+  const hatch = new THREE5.Mesh(new THREE5.PlaneGeometry(0.62, 0.62), new THREE5.MeshBasicMaterial({ color: 0 }));
+  hatch.rotation.x = -PI2 / 2;
+  hatch.position.set(8, Y + 3e-3, 6);
+  S.add(hatch);
+  for (const dx of [-0.24, 0.24]) h.mesh(new THREE5.BoxGeometry(0.04, 0.35, 0.05), M.oak, 8 + dx, Y + 0.12, 6.3);
+  h.collide(7.65, 5.65, 8.35, 6.35);
+  h.refs.atticHatch = hatch;
+  const nm = h.name.toUpperCase();
+  const boxLbl = label([`${nm}'S THINGS`], { w: 256, h: 96, font: 'bold 30px "Marker Felt", "Comic Sans MS", cursive', tone: [196, 160, 110] });
+  const boxLbl2 = label(["KEEP"], { w: 256, h: 96, font: 'bold 40px "Marker Felt", cursive', tone: [196, 160, 110] });
+  const boxLbl3 = label([`${nm} - DONATE`], { w: 256, h: 96, font: 'bold 28px "Marker Felt", cursive', tone: [196, 160, 110] });
+  const crate = (x, z, s, rot, lbl) => {
+    const g = new THREE5.Group();
+    g.position.set(x, Y, z);
+    g.rotation.y = rot;
+    S.add(g);
+    h.mesh(new RoundedBoxGeometry2(s * 1.2, s * 0.8, s, 2, 0.01), M.box, 0, s * 0.4, 0, { parent: g });
+    if (lbl) {
+      const p = new THREE5.Mesh(new THREE5.PlaneGeometry(s * 0.8, s * 0.3), lbl);
+      p.position.set(0, s * 0.45, s / 2 + 3e-3);
+      g.add(p);
+    }
+    return g;
+  };
+  [
+    [2, 4.4, 0.5, 0.1, boxLbl],
+    [2.6, 4.35, 0.45, -0.2, boxLbl3],
+    [2.3, 4.5, 0.4, 0.3],
+    [4.5, 7.6, 0.5, PI2 + 0.1, boxLbl],
+    [5.1, 7.65, 0.45, PI2 - 0.1],
+    [11.2, 4.4, 0.5, 0.05, boxLbl2],
+    [11.8, 4.45, 0.42, -0.3],
+    [12.6, 7.6, 0.5, PI2, boxLbl3],
+    [1.2, 7.6, 0.45, PI2 + 0.2]
+  ].forEach((a) => crate(...a));
+  h.collide(1.7, 4, 3, 4.8);
+  h.collide(4.1, 7.2, 5.5, 8);
+  h.collide(10.9, 4, 12.2, 4.8);
+  h.collide(12.2, 7.2, 13, 8);
+  h.collide(0.8, 7.2, 1.6, 8);
+  const df = new THREE5.Group();
+  df.position.set(5.4, Y, 5.4);
+  S.add(df);
+  h.mesh(new THREE5.CylinderGeometry(0.012, 0.012, 1), M.dark, 0, 0.5, 0, { parent: df });
+  for (let i = 0; i < 3; i++) {
+    const l = h.mesh(new THREE5.CylinderGeometry(0.01, 0.01, 0.35), M.dark, Math.cos(i * 2.1) * 0.12, 0.12, Math.sin(i * 2.1) * 0.12, { parent: df });
+    l.rotation.set(Math.sin(i * 2.1) * 0.6, 0, -Math.cos(i * 2.1) * 0.6);
+  }
+  const form = h.mesh(new THREE5.LatheGeometry([[0, 0], [0.13, 0.02], [0.16, 0.12], [0.13, 0.3], [0.17, 0.48], [0.16, 0.6], [0.06, 0.66], [0.04, 0.72], [0, 0.73]].map((p) => new THREE5.Vector2(p[0], p[1])), 24), new THREE5.MeshStandardMaterial({ color: 5917242, roughness: 0.8 }), 0, 0.95, 0, { parent: df });
+  form.scale.set(1, 1, 0.75);
+  h.collide(5.2, 5.2, 5.6, 5.6);
+  h.refs.dressForm = df;
+  const rh = new THREE5.Group();
+  rh.position.set(9.8, Y, 4.5);
+  rh.rotation.y = 0.4;
+  S.add(rh);
+  const hm = paintedWood(79, [200, 190, 175]);
+  h.mesh(new RoundedBoxGeometry2(0.55, 0.2, 0.18, 2, 0.06), hm, 0, 0.6, 0, { parent: rh });
+  h.mesh(new RoundedBoxGeometry2(0.14, 0.32, 0.12, 2, 0.04), hm, 0.27, 0.8, 0, { parent: rh }).rotation.z = -0.4;
+  h.mesh(new RoundedBoxGeometry2(0.24, 0.1, 0.1, 2, 0.04), hm, 0.38, 0.94, 0, { parent: rh });
+  for (const [x, z] of [[-0.2, -0.07], [0.2, -0.07], [-0.2, 0.07], [0.2, 0.07]]) h.mesh(new THREE5.CylinderGeometry(0.02, 0.02, 0.45), hm, x, 0.32, z, { parent: rh });
+  for (const z of [-0.09, 0.09]) {
+    const r = h.mesh(new THREE5.TorusGeometry(0.9, 0.018, 6, 24, 0.6), M.oak, 0, 0.94, z, { parent: rh });
+    r.rotation.z = -PI2 / 2 - 0.3;
+  }
+  h.refs.rockingHorse = rh;
+  h.collide(9.45, 4.2, 10.15, 4.8);
+  const trunk = new THREE5.Group();
+  trunk.position.set(7, Y, 7.55);
+  S.add(trunk);
+  h.mesh(new RoundedBoxGeometry2(0.9, 0.5, 0.5, 2, 0.03), M.oak, 0, 0.25, 0, { parent: trunk });
+  for (const x of [-0.3, 0.3]) h.mesh(new THREE5.BoxGeometry(0.04, 0.52, 0.52), M.brass, x, 0.25, 0, { parent: trunk });
+  h.collide(6.5, 7.25, 7.5, 7.85);
+  const mirror = new THREE5.Group();
+  mirror.position.set(3.4, Y, 7.75);
+  mirror.rotation.set(-0.15, PI2, 0);
+  S.add(mirror);
+  h.mesh(new RoundedBoxGeometry2(0.6, 1.4, 0.04, 2, 0.01), M.dark, 0, 0.7, 0, { parent: mirror });
+  const mg = h.mesh(new THREE5.PlaneGeometry(0.5, 1.3), new THREE5.MeshPhysicalMaterial({ color: 4212806, roughness: 0.15, metalness: 1, clearcoat: 0.3 }), 0, 0.7, 0.021, { parent: mirror });
+  h.refs.atticMirror = mirror;
+  const mb = new THREE5.Group();
+  mb.position.set(7, Y + 0.5, 7.5);
+  S.add(mb);
+  h.mesh(new RoundedBoxGeometry2(0.2, 0.09, 0.13, 2, 0.01), paintedWood(80, [200, 170, 180]), 0, 0.045, 0, { parent: mb });
+  const lid = new THREE5.Group();
+  lid.position.set(0, 0.09, -0.065);
+  mb.add(lid);
+  h.mesh(new RoundedBoxGeometry2(0.2, 0.02, 0.13, 2, 8e-3), paintedWood(81, [200, 170, 180]), 0, 0.01, 0.065, { parent: lid });
+  const dancer = h.mesh(new THREE5.ConeGeometry(0.015, 0.06, 10), new THREE5.MeshStandardMaterial({ color: 15786216, roughness: 0.4 }), 0, 0.12, 0, { parent: mb });
+  dancer.visible = false;
+  const key = new THREE5.Group();
+  key.position.set(0.05, 0.095, 0.02);
+  mb.add(key);
+  key.visible = false;
+  h.mesh(new THREE5.TorusGeometry(0.014, 4e-3, 8, 14), M.brass, 0, 0, 0, { parent: key }).rotation.x = PI2 / 2;
+  h.mesh(new THREE5.BoxGeometry(0.05, 4e-3, 7e-3), M.brass, -0.035, 0, 0, { parent: key });
+  h.refs.musicBox = { group: mb, lid, dancer, key, pos: new THREE5.Vector3(7, Y + 0.55, 7.5) };
+  h.mesh(new THREE5.SphereGeometry(0.035, 12, 10), glowBulb(), 7, roofY(6) - 0.45, 6);
+  h.mesh(new THREE5.CylinderGeometry(2e-3, 2e-3, 1.1), M.black, 7.03, roofY(6) - 1, 6);
+  h.fixtures.push({ pos: new THREE5.Vector3(7, roofY(6) - 0.5, 6), lv: 1, color: 16763024, power: 3, range: 7, needsPower: true });
+  const web = cobweb();
+  for (let i = 0; i < 10; i++) {
+    const x = 0.5 + i * 1.35, s = i % 2 ? 1 : -1, z = 6 + s * (1.5 + i % 3 * 0.6);
+    const w = new THREE5.Mesh(new THREE5.PlaneGeometry(0.7, 0.5), web);
+    w.position.set(x, roofY(z) - 0.45, z);
+    w.rotation.y = PI2 / 2;
+    S.add(w);
+  }
+  h.lv = 0;
+  h.Y = 0;
+}
+function basement(h) {
+  const M = h.M, S = h.scene, Y = LEVEL_Y["-1"];
+  h.lv = -1;
+  h.Y = Y;
+  h.room("basement", 0, 0, 9, 5, M.block, M.concrete, 1, { e: [{ c: 3.5, w: 0.8, type: "door", top: 0.8 }] }, "concrete", 1, 1, { trim: false, ceilMat: M.joist });
+  for (let x = 0.4; x < 9; x += 0.6) h.box(x - 0.03, 2.48, 0.07, x + 0.03, 2.7, 4.93, M.joist);
+  h.collide(9, 3.1, 9.2, 3.9);
+  const st = new THREE5.Group();
+  S.add(st);
+  const steps = 14, rise = 2.7 / steps, run = 3 / steps;
+  for (let i = 0; i < steps; i++) {
+    const z = 1.95 + i * run, y = Y + (i + 1) * rise;
+    h.mesh(new THREE5.BoxGeometry(0.9, 0.035, run + 0.03), M.atticFloor, 1, y - 0.017, z + run / 2, { parent: st });
+    h.mesh(new THREE5.BoxGeometry(0.88, rise, 0.02), M.joist, 1, y - rise / 2, z, { parent: st });
+  }
+  for (const x of [0.53, 1.47]) {
+    const sg = h.mesh(new THREE5.BoxGeometry(0.05, 0.25, Math.hypot(3, 2.7)), M.joist, x, Y + 1.3, 3.45, { parent: st });
+    sg.rotation.x = Math.atan2(2.7, 3);
+  }
+  const rail = h.mesh(new THREE5.CylinderGeometry(0.02, 0.02, 4), M.oak, 1.52, Y + 2.15, 3.45, { parent: st });
+  rail.rotation.x = PI2 / 2 - Math.atan2(2.7, 3);
+  const top = new THREE5.Mesh(new THREE5.PlaneGeometry(0.86, 1), new THREE5.MeshBasicMaterial({ color: 0 }));
+  top.position.set(1, Y + 2.3, 4.92);
+  top.rotation.y = PI2;
+  S.add(top);
+  h.collide(0.07, 1.9, 1.56, 4.93);
+  h.refs.stairs = st;
+  h.floorZones.unshift({ x0: 0.4, z0: 1.4, x1: 1.6, z1: 2.1, surface: "wood", lv: -1 });
+  h.rbox(7.7, Y + 0.8, 1, 1.1, 1.6, 0.9, M.rust, 0.03);
+  h.collide(7.1, 0.5, 8.3, 1.5);
+  for (const [x, z] of [[7.5, 1], [7.95, 1]]) h.mesh(new THREE5.CylinderGeometry(0.12, 0.12, 1.1, 14), M.rust, x, Y + 2.15, z);
+  h.box(6, Y + 2.3, 0.85, 9, Y + 2.55, 1.15, M.rust);
+  h.mesh(new THREE5.CylinderGeometry(0.28, 0.28, 1.5, 20), M.rust, 8.45, Y + 0.75, 2.4);
+  h.collide(8.15, 2.1, 8.75, 2.7);
+  h.mesh(new THREE5.CircleGeometry(0.12, 20), new THREE5.MeshBasicMaterial({ color: 0 }), 7.7, Y + 0.45, 1.456);
+  h.box(3, Y + 0.85, 0.07, 5.5, Y + 0.9, 0.75, M.oak);
+  for (const x of [3.05, 5.45]) for (const z of [0.12, 0.7]) h.box(x - 0.03, Y, z - 0.03, x + 0.03, Y + 0.85, z + 0.03, M.oak);
+  h.box(3, Y + 0.2, 0.1, 5.5, Y + 0.24, 0.72, M.oak);
+  h.box(3.1, Y + 1, 0.07, 5.4, Y + 1.9, 0.09, M.atticWall, { su: 1 });
+  h.collide(3, 0.07, 5.5, 0.78);
+  const tool = (geo, x, y, rz) => {
+    const m = h.mesh(geo, M.steel, x, Y + y, 0.11);
+    m.rotation.z = rz;
+  };
+  tool(new THREE5.BoxGeometry(0.03, 0.3, 0.02), 3.4, 1.5, 0.1);
+  tool(new THREE5.BoxGeometry(0.35, 0.1, 5e-3), 3.9, 1.6, 0);
+  tool(new THREE5.BoxGeometry(0.02, 0.25, 0.02), 4.4, 1.45, -0.1);
+  tool(new THREE5.TorusGeometry(0.06, 8e-3, 6, 16), 4.9, 1.55, 0);
+  h.rbox(3.4, Y + 0.97, 0.45, 0.12, 0.12, 0.1, M.rust, 0.01);
+  const crib = new THREE5.Group();
+  crib.position.set(4.4, Y + 0.9, 0.42);
+  S.add(crib);
+  for (const z of [-0.12, 0.12]) h.mesh(new THREE5.BoxGeometry(1.1, 0.04, 0.04), M.paint, 0, 0.02, z, { parent: crib });
+  for (let i = 0; i < 9; i++) h.mesh(new THREE5.CylinderGeometry(0.012, 0.012, 0.6), M.paint, -0.45 + i * 0.11, 0.04, -0.02 + i % 2 * 0.05, { parent: crib }).rotation.z = PI2 / 2 + 0.02 * i;
+  h.refs.workbench = crib;
+  const pole = new THREE5.Group();
+  pole.position.set(5.75, Y, 0.18);
+  pole.rotation.z = -0.12;
+  S.add(pole);
+  h.mesh(new THREE5.CylinderGeometry(0.014, 0.014, 1.9), M.oak, 0, 0.95, 0, { parent: pole });
+  const hook = h.mesh(new THREE5.TorusGeometry(0.03, 6e-3, 6, 16, PI2 * 1.4), M.brass, 0, 1.93, 0, { parent: pole });
+  hook.rotation.y = PI2 / 2;
+  h.refs.pole = pole;
+  h.box(3, Y, 4.6, 5.5, Y + 1.8, 4.93, M.oak, { su: 1 });
+  h.collide(3, 4.55, 5.5, 4.93);
+  const jar = new THREE5.MeshPhysicalMaterial({ color: 9071168, roughness: 0.1, transparent: true, opacity: 0.75, clearcoat: 1 });
+  for (let sh = 0; sh < 4; sh++) for (let i = 0; i < 9; i++) if (Math.random() < 0.75) h.mesh(new THREE5.CylinderGeometry(0.045, 0.045, 0.14, 12), jar, 3.15 + i * 0.27, Y + 0.33 + sh * 0.42, 4.5);
+  for (let sh = 0; sh < 4; sh++) h.box(3, Y + 0.24 + sh * 0.42, 4.35, 5.5, Y + 0.26 + sh * 0.42, 4.6, M.oak);
+  h.rbox(6.4, Y + 0.45, 4.4, 1.3, 0.9, 0.75, M.fridge || (M.fridge = paintedWood(64, [226, 224, 214])), 0.04);
+  h.collide(5.7, 3.98, 7.1, 4.8);
+  h.refs.freezer = { pos: new THREE5.Vector3(6.4, Y + 0.9, 4) };
+  const fz = new THREE5.Mesh(new THREE5.BoxGeometry(1.3, 0.2, 0.2), new THREE5.MeshBasicMaterial({ visible: false }));
+  fz.position.set(6.4, Y + 0.85, 4);
+  S.add(fz);
+  h.refs.freezer.hit = fz;
+  const bb = new THREE5.Group();
+  bb.position.set(8.2, Y + 1.35, 4.92);
+  bb.rotation.y = PI2;
+  S.add(bb);
+  h.mesh(new RoundedBoxGeometry2(0.4, 0.55, 0.1, 2, 0.01), M.steel, 0, 0, 0.05, { parent: bb });
+  const lever = h.mesh(new THREE5.BoxGeometry(0.04, 0.12, 0.05), new THREE5.MeshStandardMaterial({ color: 9050650, roughness: 0.5 }), 0, 0.1, 0.12, { parent: bb });
+  lever.rotation.x = 0.6;
+  h.refs.breaker = { group: bb, lever };
+  for (const [x, z] of [[2.6, 2.5], [6.6, 2.6]]) {
+    h.mesh(new THREE5.SphereGeometry(0.035, 12, 10), glowBulb(), x, Y + 2.35, z);
+    h.mesh(new THREE5.CylinderGeometry(2e-3, 2e-3, 0.3), M.black, x, Y + 2.55, z);
+    h.fixtures.push({ pos: new THREE5.Vector3(x, Y + 2.3, z), lv: -1, color: 16760944, power: 4, range: 7, needsPower: true });
+  }
+  const cs = (a, b, c, d, e, f, m) => h.box(a, b, c, d, e, f, m, { su: 1 });
+  cs(9.07, Y - 0.05, 2.6, 10.8, Y, 4.4, M.mud);
+  cs(9.07, Y + 0.85, 2.6, 10.8, Y + 0.9, 4.4, M.joist);
+  cs(10.8, Y, 2.6, 10.9, Y + 0.9, 4.4, M.block);
+  cs(9.07, Y, 2.5, 10.9, Y + 0.9, 2.6, M.block);
+  cs(9.07, Y, 4.4, 10.9, Y + 0.9, 4.5, M.block);
+  const nm = h.name;
+  const names = ["Thomas", "Ruth", "Ada", nm, "Michael", "Lily", "Jonah", "Grace", "Peter"];
+  const leather = [3810328, 5913124, 2763312, 9054762, 6969930, 10518640, 2767450, 8022586, 4861984].map((c) => new THREE5.MeshStandardMaterial({ color: c, roughness: 0.55 }));
+  names.forEach((n, i) => {
+    const row = i % 3, col = i / 3 | 0, x = 9.35 + col * 0.45, z = 2.95 + row * 0.5, s = 0.8 + i * 7 % 5 * 0.08;
+    for (const dz of [-0.05, 0.05]) {
+      const sh = h.mesh(new RoundedBoxGeometry2(0.16 * s, 0.05 * s, 0.065 * s, 2, 0.02), leather[i], x, Y + 0.025 * s, z + dz);
+      sh.rotation.y = 0.05 * (i % 3);
+      h.mesh(new THREE5.CylinderGeometry(0.025 * s, 0.03 * s, 0.035 * s, 10), leather[i], x - 0.04 * s, Y + 0.06 * s, z + dz);
+    }
+    const tag = new THREE5.Mesh(new THREE5.PlaneGeometry(0.08, 0.045), label([n], { w: 128, h: 72, font: '26px "Comic Sans MS", cursive', tone: [210, 200, 170] }));
+    tag.rotation.x = -PI2 / 2 + 0.3;
+    tag.position.set(x + 0.11, Y + 0.012, z);
+    S.add(tag);
+  });
+  h.refs.crawl = { pos: new THREE5.Vector3(9.1, Y + 0.4, 3.5) };
+  const ch = new THREE5.Mesh(new THREE5.BoxGeometry(0.15, 0.8, 0.8), new THREE5.MeshBasicMaterial({ visible: false }));
+  ch.position.set(9, Y + 0.4, 3.5);
+  S.add(ch);
+  h.refs.crawl.hit = ch;
+  h.lv = 0;
+  h.Y = 0;
+}
+function garden(h) {
+  const M = h.M, S = h.scene;
+  const ground = new THREE5.Mesh(new THREE5.PlaneGeometry(80, 80), M.ground);
+  ground.rotation.x = -PI2 / 2;
+  ground.position.set(5, -0.02, 6);
+  ground.receiveShadow = true;
+  S.add(ground);
+  const fence = (x0, z0, x1, z1) => {
+    const len = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0);
+    const g = new THREE5.BoxGeometry(len, 1.9, 0.05);
+    g.rotateY(-a);
+    g.translate((x0 + x1) / 2, 0.93, (z0 + z1) / 2);
+    h.addStatic(g, M.fence, { su: 1 });
+    for (let d = 0; d <= len; d += 2.4) {
+      const px = x0 + (x1 - x0) * d / len, pz = z0 + (z1 - z0) * d / len;
+      h.box(px - 0.05, -0.02, pz - 0.05, px + 0.05, 2, pz + 0.05, M.dark);
+    }
+    h.collide(Math.min(x0, x1) - 0.06, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, Math.max(z0, z1) + 0.06);
+  };
+  fence(-8, 0, -0.06, 0);
+  fence(-8, -16, -8, 0);
+  fence(-8, -16, 22, -16);
+  fence(22, -16, 22, 0);
+  fence(14.06, 0, 22, 0);
+  const gate = new THREE5.Group();
+  gate.position.set(-8, 0, -7);
+  S.add(gate);
+  h.mesh(new THREE5.BoxGeometry(0.08, 1.95, 1), M.shedDoor, 0.04, 0.97, 0, { parent: gate });
+  h.mesh(new THREE5.TorusGeometry(0.03, 7e-3, 6, 12), M.rust, 0.1, 1, 0.4, { parent: gate });
+  h.refs.gate = gate;
+  h.box(9, -0.02, -1.6, 11, 0.02, 0, M.atticFloor, { su: 1 });
+  h.floorZones.unshift({ x0: 9, z0: -1.6, x1: 11, z1: 0, surface: "wood", name: "porch" });
+  const path = (pts, w) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const len = Math.hypot(bx - ax, bz - az), a = Math.atan2(bz - az, bx - ax);
+      const g = new THREE5.BoxGeometry(len + w * 0.6, 0.02, w);
+      g.rotateY(-a);
+      g.translate((ax + bx) / 2, -0.01, (az + bz) / 2);
+      h.addStatic(g, M.path, { su: 1 });
+      h.floorZones.unshift({ x0: Math.min(ax, bx) - w / 2, z0: Math.min(az, bz) - w / 2, x1: Math.max(ax, bx) + w / 2, z1: Math.max(az, bz) + w / 2, surface: "tile" });
+    }
+  };
+  path([[10, -1.6], [9.5, -4], [6.5, -7.2], [5.6, -8.2]], 0.9);
+  path([[9.5, -4], [12.5, -6.5], [15.6, -9.2]], 0.9);
+  const TX = 4.2, TZ = -9.4;
+  tree(h, TX, TZ, 7.5, 7, true);
+  h.collide(TX - 0.4, TZ - 0.4, TX + 0.4, TZ + 0.4);
+  const branch = new THREE5.CylinderGeometry(0.07, 0.12, 2.6, 8);
+  branch.rotateZ(PI2 / 2 - 0.05);
+  branch.translate(TX + 1.3, 3.35, TZ + 0.05);
+  h.addStatic(branch, M.bark, { project: false });
+  const swing = new THREE5.Group();
+  swing.position.set(TX + 1.6, 3.3, TZ + 0.05);
+  S.add(swing);
+  const rope = new THREE5.MeshStandardMaterial({ color: 6969924, roughness: 1 });
+  for (const dz of [-0.22, 0.22]) h.mesh(new THREE5.CylinderGeometry(8e-3, 8e-3, 2.85, 5), rope, 0, -1.43, dz, { parent: swing });
+  h.mesh(new RoundedBoxGeometry2(0.22, 0.035, 0.55, 2, 0.01), M.shed, 0, -2.86, 0, { parent: swing });
+  h.refs.swing = { group: swing, pos: new THREE5.Vector3(TX + 1.6, 0.5, TZ + 0.05) };
+  const mound = h.mesh(new THREE5.SphereGeometry(0.5, 24, 12, 0, PI2 * 2, 0, PI2 / 2), M.mud, TX - 1.2, -0.02, TZ - 0.9);
+  mound.scale.set(0.9, 0.22, 0.55);
+  mound.rotation.y = 0.4;
+  const cross = new THREE5.Group();
+  cross.position.set(TX - 1.55, 0, TZ - 1.05);
+  cross.rotation.set(0.05, 0.4, 0.08);
+  S.add(cross);
+  h.mesh(new THREE5.CylinderGeometry(0.012, 0.015, 0.5, 6), M.bark, 0, 0.22, 0, { parent: cross });
+  h.mesh(new THREE5.CylinderGeometry(0.01, 0.012, 0.25, 6), M.bark, 0, 0.36, 0, { parent: cross }).rotation.x = PI2 / 2;
+  const carve = new THREE5.Mesh(new THREE5.PlaneGeometry(0.06, 0.05), label(["E."], { w: 64, h: 54, font: "bold 34px Georgia", tone: [120, 96, 70], color: "rgba(30,20,10,.9)" }));
+  carve.position.set(0, 0.36, 0.014);
+  cross.add(carve);
+  h.refs.grave = { mound, cross, pos: new THREE5.Vector3(TX - 1.2, 0.2, TZ - 0.9), dug: false };
+  const tin = new THREE5.Group();
+  tin.position.set(TX - 1.2, 0.02, TZ - 0.9);
+  tin.visible = false;
+  S.add(tin);
+  h.mesh(new RoundedBoxGeometry2(0.22, 0.08, 0.15, 2, 0.01), M.rust, 0, 0.04, 0, { parent: tin });
+  h.refs.tin = tin;
+  const hole = h.mesh(new THREE5.CircleGeometry(0.4, 20), new THREE5.MeshStandardMaterial({ color: 1182728, roughness: 1 }), TX - 1.2, -5e-3, TZ - 0.9);
+  hole.rotation.x = -PI2 / 2;
+  hole.scale.set(1, 0.65, 1);
+  hole.visible = false;
+  h.refs.grave.hole = hole;
+  const tri = new THREE5.Group();
+  tri.position.set(11.5, 0.17, -3.2);
+  tri.rotation.set(0, 0.7, PI2 / 2.2);
+  S.add(tri);
+  for (const [x, r] of [[0.25, 0.17], [-0.15, 0.1]]) {
+    h.mesh(new THREE5.TorusGeometry(r, 0.012, 6, 20), M.black, x, 0, 0, { parent: tri });
+  }
+  h.mesh(new THREE5.CylinderGeometry(0.015, 0.015, 0.45), new THREE5.MeshStandardMaterial({ color: 9052192, roughness: 0.5 }), 0.05, 0.12, 0, { parent: tri }).rotation.z = PI2 / 2.4;
+  for (const x of [1, 7]) h.mesh(new THREE5.CylinderGeometry(0.03, 0.03, 2, 8), M.rust, x, 1, -12);
+  h.mesh(new THREE5.CylinderGeometry(3e-3, 3e-3, 6, 4), M.black, 4, 1.95, -12).rotation.z = PI2 / 2;
+  const gown = new THREE5.LatheGeometry([[0.06, 0], [0.09, -0.15], [0.16, -0.55], [0.18, -0.7]].map((p) => new THREE5.Vector2(p[0], p[1])), 18, 0, PI2 * 2);
+  const gm = new THREE5.Mesh(gown, photo(fabric(59, [200, 196, 184]), "rough_linen", { uv: 1, color: false }));
+  gm.material.side = THREE5.DoubleSide;
+  gm.position.set(2.6, 1.93, -12);
+  gm.scale.set(1, 1, 0.35);
+  gm.castShadow = true;
+  S.add(gm);
+  h.refs.gown = gm;
+  [[-4, -14, 9, 1], [18, -14, 10, 2], [-6, -4, 8, 3], [20, -6, 9, 4], [12, -14.5, 8, 5], [-12, 6, 11, 8], [-11, -10, 10, 9], [26, -10, 12, 10], [26, 4, 10, 11], [2, -20, 12, 12], [14, -21, 11, 13], [-6, 14, 10, 14], [20, 20, 10, 15], [8, 22, 12, 16]].forEach(([x, z, ht, sd]) => tree(h, x, z, ht, sd, false));
+  grass(h);
+}
+function tree(h, x, z, height, seed, noLowBranches) {
+  let s = seed * 9301 + 49297;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const geos = [];
+  const up = new THREE5.Vector3(0, 1, 0);
+  const grow = (p, dir, len, r, depth) => {
+    const segs = 3;
+    let cp = p.clone(), cd = dir.clone();
+    for (let i = 0; i < segs; i++) {
+      const l = len / segs, r0 = r * (1 - i / segs * 0.35), r1 = r * (1 - (i + 1) / segs * 0.35);
+      const g2 = new THREE5.CylinderGeometry(r1, r0, l, Math.max(4, Math.round(8 * r / 0.25 + 3)), 1, true);
+      g2.translate(0, l / 2, 0);
+      const q = new THREE5.Quaternion().setFromUnitVectors(up, cd);
+      g2.applyQuaternion(q);
+      g2.translate(cp.x, cp.y, cp.z);
+      geos.push(g2);
+      cp.addScaledVector(cd, l);
+      cd.x += (rnd() - 0.5) * 0.25;
+      cd.z += (rnd() - 0.5) * 0.25;
+      cd.y += 0.05;
+      cd.normalize();
+    }
+    if (depth <= 0 || r < 0.015) return;
+    const n = depth > 2 ? 3 : 2 + (rnd() < 0.5 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const a = rnd() * PI2 * 2, tilt = 0.45 + rnd() * 0.55;
+      const nd = cd.clone().multiplyScalar(Math.cos(tilt)).add(new THREE5.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(Math.sin(tilt))).normalize();
+      grow(cp, nd, len * (0.62 + rnd() * 0.15), r * 0.6, depth - 1);
+    }
+  };
+  const trunkH = noLowBranches ? height * 0.45 : height * 0.35;
+  grow(new THREE5.Vector3(x, -0.3, z), new THREE5.Vector3((rnd() - 0.5) * 0.1, 1, (rnd() - 0.5) * 0.1).normalize(), trunkH, 0.22 + height * 0.025, 0);
+  const top = new THREE5.Vector3(x, trunkH - 0.3, z);
+  for (let k = 0; k < 4; k++) {
+    const a = k / 4 * PI2 * 2 + rnd(), t = 0.35 + rnd() * 0.4;
+    grow(top, new THREE5.Vector3(Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)), height * 0.32, 0.14 + height * 0.01, 4);
+  }
+  const g = mergeGeometries(geos.map((g2) => g2.toNonIndexed()), false);
+  const m = new THREE5.Mesh(g, h.M.bark);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  h.scene.add(m);
+}
+function grass(h) {
+  const blade = [];
+  for (let b = 0; b < 4; b++) {
+    const g = new THREE5.PlaneGeometry(0.035, 1, 1, 4);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) + 0.5;
+      p.setX(i, p.getX(i) * (1 - y * 0.9));
+      p.setY(i, y);
+      p.setZ(i, y * y * 0.12);
+    }
+    g.rotateY(b * PI2 / 2 + b % 2 * 0.4);
+    g.translate((b - 1.5) * 0.02, 0, b % 2 * 0.02);
+    blade.push(g);
+  }
+  const geo = mergeGeometries(blade, false);
+  geo.computeVertexNormals();
+  const uni = { time: { value: 0 } };
+  h.grassTime = uni.time;
+  const mat = new THREE5.MeshStandardMaterial({ color: 4871220, roughness: 0.9, side: THREE5.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.time = uni.time;
+    sh.vertexShader = "uniform float time;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vec4 ip = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      float wv = sin(time * 1.7 + ip.x * 0.7 + ip.z * 0.4) * 0.6 + sin(time * 3.1 + ip.x * 2.1) * 0.25;
+      transformed.x += wv * 0.12 * position.y * position.y; transformed.z += wv * 0.05 * position.y;`);
+  };
+  const N = coarse ? 5e3 : 9e3, inst = new THREE5.InstancedMesh(geo, mat, N);
+  inst.receiveShadow = true;
+  const m4 = new THREE5.Matrix4(), q = new THREE5.Quaternion(), sc = new THREE5.Vector3(), pos = new THREE5.Vector3(), col = new THREE5.Color();
+  let k = 0, tries = 0;
+  const blocked = (x, z) => x > 8.7 && x < 11.3 && z > -1.9 || x > 13.7 && x < 17.9 && z > -13.4 && z < -9.6 || Math.hypot(x - 4.2, z + 9.4) < 0.6 || Math.hypot(x - 3, z + 10.3) < 0.7 || z > -0.25;
+  while (k < N && tries < N * 4) {
+    tries++;
+    const x = -7.8 + Math.random() * 29.6, z = -15.8 + Math.random() * 15.6;
+    if (blocked(x, z)) continue;
+    const sh = 0.18 + Math.random() * 0.35;
+    q.setFromAxisAngle(new THREE5.Vector3(0, 1, 0), Math.random() * PI2 * 2);
+    sc.set(1 + Math.random(), sh, 1 + Math.random());
+    pos.set(x, -0.02, z);
+    m4.compose(pos, q, sc);
+    inst.setMatrixAt(k, m4);
+    col.setHSL(0.17 + Math.random() * 0.06, 0.2 + Math.random() * 0.2, 0.3 + Math.random() * 0.25);
+    inst.setColorAt(k, col);
+    k++;
+  }
+  inst.count = k;
+  h.scene.add(inst);
+}
+function shed(h) {
+  const M = h.M, S = h.scene;
+  h.room("shed", 14, -13, 17.6, -10, M.shed, M.atticFloor, 1, { s: [{ c: 15.8, w: 0.9, type: "door" }], e: [{ c: -11.6, w: 0.6, type: "window", sill: 1.1, top: 1.6 }] }, "wood", 1, 1, { trim: false, h: 2.3, ceil: false, frameMat: M.shed });
+  {
+    const g = new THREE5.BoxGeometry(4, 0.08, 3.6);
+    g.rotateX(-0.08);
+    g.translate(15.8, 2.42, -11.5);
+    h.addStatic(g, M.roof, { su: 1 });
+  }
+  {
+    const g = new THREE5.BoxGeometry(3.6, 0.02, 3);
+    g.translate(15.8, 2.3, -11.5);
+    h.addStatic(g, M.roofIn, { su: 1 });
+  }
+  h.box(14.07, 0.85, -12.93, 17.53, 0.9, -12.4, M.oak);
+  for (const x of [14.12, 17.48]) h.box(x - 0.03, 0, -12.9, x + 0.03, 0.85, -12.85, M.oak);
+  h.collide(14.07, -12.93, 17.53, -12.38);
+  const jar = new THREE5.MeshPhysicalMaterial({ color: 13158584, roughness: 0.1, transparent: true, opacity: 0.5, clearcoat: 1, depthWrite: false });
+  h.mesh(new THREE5.CylinderGeometry(0.06, 0.06, 0.18, 14), jar, 16.9, 0.99, -12.6);
+  const teeth = new THREE5.MeshStandardMaterial({ color: 15261900, roughness: 0.4 });
+  for (let i = 0; i < 26; i++) h.mesh(new THREE5.SphereGeometry(8e-3, 6, 4), teeth, 16.9 + (Math.random() - 0.5) * 0.07, 0.92 + Math.random() * 0.1, -12.6 + (Math.random() - 0.5) * 0.07, { cast: false });
+  const jh = new THREE5.Mesh(new THREE5.BoxGeometry(0.14, 0.2, 0.14), new THREE5.MeshBasicMaterial({ visible: false }));
+  jh.position.set(16.9, 1, -12.6);
+  S.add(jh);
+  h.refs.teethJar = jh;
+  const shovel = new THREE5.Group();
+  shovel.position.set(14.12, 0, -11.2);
+  shovel.rotation.z = 0.12;
+  S.add(shovel);
+  h.mesh(new THREE5.CylinderGeometry(0.016, 0.016, 1.1), M.oak, 0, 0.75, 0, { parent: shovel });
+  h.mesh(new THREE5.BoxGeometry(0.02, 0.28, 0.22), M.rust, 0, 0.15, 0, { parent: shovel });
+  h.mesh(new THREE5.BoxGeometry(0.03, 0.03, 0.14), M.oak, 0, 1.3, 0, { parent: shovel });
+  h.refs.shovel = shovel;
+  h.rbox(17, 0.25, -10.6, 0.5, 0.3, 0.6, new THREE5.MeshStandardMaterial({ color: 3824170, roughness: 0.6 }), 0.03);
+  h.collide(16.7, -10.95, 17.3, -10.25);
+  for (let i = 0; i < 4; i++) h.mesh(new THREE5.CylinderGeometry(0.09, 0.09, 0.2, 14), M.rust, 14.4 + i * 0.22, 0.1, -12.2);
+  const hose = h.mesh(new THREE5.TorusGeometry(0.25, 0.02, 6, 24), new THREE5.MeshStandardMaterial({ color: 2775594, roughness: 0.6 }), 17.5, 1.2, -11);
+  hose.rotation.y = PI2 / 2;
+  h.refs.shedDoor = h.door({ x: 15.8, z: -10, axis: "x", w: 0.86, hinge: -1, swing: 1, locked: true, label: "shed door", mat: M.shedDoor, onLocked: (g) => g.story.shedLock() });
+  const pad = h.mesh(new RoundedBoxGeometry2(0.06, 0.08, 0.03, 2, 8e-3), M.brass, 16.12, 1.05, -9.96);
+  h.refs.padlock = pad;
+}
+
 // src/house.js
 var CEIL = 2.7;
 var WT = 0.07;
@@ -1880,6 +2643,9 @@ var House = class {
     this.past = [];
     this.refs = {};
     this.floorZones = [];
+    this.fixtures = [];
+    this.lv = 0;
+    this.Y = 0;
     this.makeMaterials();
     this.build();
     this.flush();
@@ -1897,7 +2663,7 @@ var House = class {
     M.vinyl = vinyl(21);
     M.tile = tiles(31);
     M.sheet = fabric(41);
-    M.sheet.side = THREE4.DoubleSide;
+    M.sheet.side = THREE6.DoubleSide;
     for (const k of ["map", "normalMap", "roughnessMap"]) M.sheet[k].repeat.set(3, 3);
     M.dark = darkWood(51);
     M.oak = darkWood(52, [120, 82, 50]);
@@ -1914,11 +2680,31 @@ var House = class {
     M.mattress = ticking();
     M.blanket = fabric(44, [120, 60, 60]);
     M.blanketBlue = fabric(45, [70, 90, 130]);
-    M.counter = new THREE4.MeshStandardMaterial({ color: 13616813, roughness: 0.4 });
-    M.black = new THREE4.MeshStandardMaterial({ color: 723465, roughness: 0.9 });
-    M.glass = new THREE4.MeshPhysicalMaterial({ color: 10465472, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false, side: THREE4.DoubleSide });
-    M.screen = new THREE4.MeshPhysicalMaterial({ color: 922128, roughness: 0.15, clearcoat: 1 });
-    M.lampshade = new THREE4.MeshStandardMaterial({ color: 14207136, roughness: 0.9, side: THREE4.DoubleSide, transparent: true, opacity: 0.95 });
+    M.counter = new THREE6.MeshStandardMaterial({ color: 13616813, roughness: 0.4 });
+    M.black = new THREE6.MeshStandardMaterial({ color: 723465, roughness: 0.9 });
+    M.glass = new THREE6.MeshPhysicalMaterial({ color: 10465472, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false, side: THREE6.DoubleSide });
+    M.screen = new THREE6.MeshPhysicalMaterial({ color: 922128, roughness: 0.15, clearcoat: 1 });
+    M.lampshade = new THREE6.MeshStandardMaterial({ color: 14207136, roughness: 0.9, side: THREE6.DoubleSide, transparent: true, opacity: 0.95 });
+    M.bathFloor = tiles(32);
+    areaMaterials(M);
+    const WALL = [1.35, CEIL];
+    photo(M.wood, "wood_floor_worn", { uv: 2, tint: 14209224 });
+    photo(M.vinyl, "old_linoleum_flooring_01", { uv: 1, tint: 13156532 });
+    photo(M.tile, "long_white_tiles", { uv: 0.9, tint: 14210248 });
+    photo(M.bathFloor, "worn_tile_floor", { uv: 0.6 });
+    photo(M.hall, "decrepit_wallpaper", { uv: WALL, tint: 13616304 });
+    photo(M.kitchenW, "painted_plaster_wall", { uv: WALL, tint: 14208942 });
+    for (const k of ["living", "child", "nursery", "parents"]) photo(M[k], "decrepit_wallpaper", { uv: WALL, color: false, normal: 1.2 });
+    photo(M.ceil, "ceiling_interior", { uv: 2, tint: 13683908 });
+    photo(M.dark, "wood_table_worn", { uv: 1 });
+    photo(M.oak, "wood_cabinet_worn_long", { uv: 1 });
+    photo(M.brick, "red_brick_03", { uv: 1.2 });
+    photo(M.sheet, "rough_linen", { uv: 3, color: false, normal: 0.8 });
+    photo(M.rug, "dirty_carpet", { uv: [3.6, 2.7], color: false });
+    photo(M.runner, "dirty_carpet", { uv: [11.5, 0.9], color: false });
+    photo(M.blanket, "waffle_pique_cotton", { uv: 1, color: false });
+    photo(M.blanketBlue, "waffle_pique_cotton", { uv: 1, color: false });
+    for (const k of ["paint", "paintGreen", "paintBlue"]) photo(M[k], "white_plaster_02", { uv: 1, color: false, normal: 0.5 });
   }
   // ---------- static geometry helpers ----------
   addStatic(geo, mat, { su = 1, sv, oy = 0, project = true } = {}) {
@@ -1929,21 +2715,21 @@ var House = class {
     this.statics.get(mat).push(g);
   }
   box(x0, y0, z0, x1, y1, z1, mat, opt) {
-    const g = new THREE4.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const g = new THREE6.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     this.addStatic(g, mat, opt);
   }
   rbox(cx, cy, cz, sx, sy, sz, mat, r = 0.02, opt) {
-    const g = new RoundedBoxGeometry2(sx, sy, sz, 2, r).translate(cx, cy, cz);
+    const g = new RoundedBoxGeometry3(sx, sy, sz, 2, r).translate(cx, cy, cz);
     this.addStatic(g, mat, opt);
   }
-  collide(x0, z0, x1, z1) {
-    this.colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), on: true });
+  collide(x0, z0, x1, z1, lv = this.lv) {
+    this.colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), on: true, lv });
     return this.colliders[this.colliders.length - 1];
   }
   flush() {
     for (const [mat, list] of this.statics) {
-      const g = mergeGeometries(list, false);
-      const m = new THREE4.Mesh(g, mat);
+      const g = mergeGeometries2(list, false);
+      const m = new THREE6.Mesh(g, mat);
       m.castShadow = !mat.transparent;
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
@@ -1952,7 +2738,7 @@ var House = class {
     this.statics.clear();
   }
   mesh(geo, mat, x, y, z, { cast = true, parent } = {}) {
-    const m = new THREE4.Mesh(geo, mat);
+    const m = new THREE6.Mesh(geo, mat);
     m.position.set(x, y, z);
     m.castShadow = cast;
     m.receiveShadow = true;
@@ -1968,11 +2754,21 @@ var House = class {
   }
   // ---------- rooms ----------
   // openings: { n:[{c,w,type,sill,top}], s:[], e:[], w:[] }  c = absolute coordinate along that wall
-  room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings = {}, surface = "wood", wsu = 1 / 1.35, wsv = 1 / CEIL) {
-    this.floorZones.push({ x0, z0, x1, z1, surface, name });
-    const fl = new THREE4.BoxGeometry(x1 - x0, 0.05, z1 - z0).translate((x0 + x1) / 2, -0.025, (z0 + z1) / 2);
+  room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings = {}, surface = "wood", wsu = 1 / 1.35, wsv = 1 / CEIL, opt = {}) {
+    const Y = this.Y, box0 = this.box;
+    this.box = (a, b, c, d, e, f, m, o) => box0.call(this, a, b + Y, c, d, e + Y, f, m, o);
+    try {
+      this._room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings, surface, wsu, wsv, opt);
+    } finally {
+      this.box = box0;
+    }
+  }
+  _room(name, x0, z0, x1, z1, wallMat, floorMat, floorScale, openings, surface, wsu, wsv, opt) {
+    const Y = this.Y, ext = opt.ext || [], H = opt.h ?? CEIL;
+    this.floorZones.push({ x0, z0, x1, z1, surface, name, lv: this.lv });
+    const fl = new THREE6.BoxGeometry(x1 - x0, 0.05, z1 - z0).translate((x0 + x1) / 2, -0.025 + Y, (z0 + z1) / 2);
     this.addStatic(fl, floorMat, { su: 1 / floorScale });
-    this.box(x0, CEIL, z0, x1, CEIL + 0.08, z1, this.M.ceil, { su: 0.5 });
+    if (opt.ceil !== false) this.box(x0, H, z0, x1, H + 0.08, z1, opt.ceilMat || this.M.ceil, { su: 0.5 });
     const walls = {
       n: { a0: x0, a1: x1, fixed: z0, inward: 1, along: "x" },
       s: { a0: x0, a1: x1, fixed: z1, inward: -1, along: "x" },
@@ -1992,6 +2788,12 @@ var House = class {
           this.box(Math.min(f0, f1), y0, a0, Math.max(f0, f1), y1, a1, wallMat, { su: wsu, sv: wsv });
           if (collide) this.collide(f0, a0, f1, a1);
         }
+        if (ext.includes(side)) {
+          const e0 = f0 - W.inward * 0.055, ya = y0 <= 1e-3 ? -0.35 : y0, yb = y1 >= H - 1e-3 ? opt.extTop ?? H + 0.25 : y1;
+          const xa = a0 - (a0 <= W.a0 + 1e-3 ? 0.055 : 0), xb = a1 + (a1 >= W.a1 - 1e-3 ? 0.055 : 0);
+          if (W.along === "x") this.box(xa, ya, Math.min(f0, e0), xb, yb, Math.max(f0, e0), this.M.siding, { su: 1 });
+          else this.box(Math.min(f0, e0), ya, xa, Math.max(f0, e0), yb, xb, this.M.siding, { su: 1 });
+        }
       };
       const trim = (a0, a1, y0, y1, depth) => {
         if (a1 - a0 < 0.01) return;
@@ -2003,22 +2805,28 @@ var House = class {
       const baseRuns = [];
       for (const o of ops) {
         const b0 = o.c - o.w / 2, b1 = o.c + o.w / 2;
-        seg(a, b0, 0, CEIL, true);
+        seg(a, b0, 0, H, true);
         baseRuns.push([a, b0]);
         const top = o.top ?? 2.1;
         if (o.type === "door") {
-          seg(b0, b1, top, CEIL, false);
+          seg(b0, b1, top, H, false);
         } else {
           const sill = o.sill ?? 0.9;
           seg(b0, b1, 0, sill, true);
-          seg(b0, b1, top, CEIL, false);
+          seg(b0, b1, top, H, false);
           baseRuns.push([b0, b1]);
-          this.window(W, o, f0, sill, top);
+          this.window(W, o, f0, sill, top, opt.frameMat);
         }
         const cw = 0.075, cd = 0.022;
-        trim(b0 - cw, b0, 0, top + cw, cd);
-        trim(b1, b1 + cw, 0, top + cw, cd);
-        trim(b0 - cw, b1 + cw, top, top + cw, cd);
+        if (opt.trim !== false) {
+          trim(b0 - cw, b0, 0, top + cw, cd);
+          trim(b1, b1 + cw, 0, top + cw, cd);
+          trim(b0 - cw, b1 + cw, top, top + cw, cd);
+        }
+        if (opt.trim === false) {
+          a = b1;
+          continue;
+        }
         if (W.along === "x") {
           this.box(b0, 0, Math.min(f0, f1), b0 + 0.02, top, Math.max(f0, f1), this.M.paint);
           this.box(b1 - 0.02, 0, Math.min(f0, f1), b1, top, Math.max(f0, f1), this.M.paint);
@@ -2028,16 +2836,19 @@ var House = class {
         }
         a = b1;
       }
-      seg(a, W.a1, 0, CEIL, true);
+      seg(a, W.a1, 0, H, true);
       baseRuns.push([a, W.a1]);
-      for (const [r0, r1] of baseRuns) trim(r0, r1, 0, 0.13, 0.018);
-      trim(W.a0, W.a1, CEIL - 0.09, CEIL, 0.03);
+      if (opt.trim !== false) {
+        for (const [r0, r1] of baseRuns) trim(r0, r1, 0, 0.13, 0.018);
+        trim(W.a0, W.a1, H - 0.09, H, 0.03);
+      }
     }
   }
-  window(W, o, f0, sill, top) {
-    this.windows.push({ W, o, sill, top });
+  window(W, o, f0, sill, top, frameMat) {
+    this.windows.push({ W, o, sill: sill + this.Y, top: top + this.Y, lv: this.lv });
     const M = this.M, b0 = o.c - o.w / 2, b1 = o.c + o.w / 2, mid = W.fixed;
-    const g = new THREE4.Group();
+    const g = new THREE6.Group();
+    g.position.y = this.Y;
     this.scene.add(g);
     const along = W.along === "x";
     const place = (m, a, y, d, sa, sy, sd) => {
@@ -2049,9 +2860,9 @@ var House = class {
         m.scale.set(sd, sy, sa);
       }
     };
-    const unit = new THREE4.BoxGeometry(1, 1, 1);
+    const unit = new THREE6.BoxGeometry(1, 1, 1);
     const fr = (a, y, sa, sy, depth = 0.09) => {
-      const m = new THREE4.Mesh(unit, M.paint);
+      const m = new THREE6.Mesh(unit, frameMat || M.paint);
       place(m, a, y, mid, sa, sy, depth);
       m.castShadow = true;
       m.receiveShadow = true;
@@ -2063,12 +2874,12 @@ var House = class {
     fr(o.c, sill + 0.03, o.w, 0.06);
     fr(o.c, (sill + top) / 2, o.w, 0.04, 0.05);
     fr(o.c, (sill + top) / 2, 0.035, top - sill, 0.05);
-    const sb = new THREE4.Mesh(unit, M.paint);
+    const sb = new THREE6.Mesh(unit, M.paint);
     place(sb, o.c, sill - 0.015, mid + W.inward * 0.11, o.w + 0.2, 0.03, 0.16);
     sb.receiveShadow = true;
     g.add(sb);
     const pane = (mat, off) => {
-      const m = new THREE4.Mesh(new THREE4.PlaneGeometry(o.w - 0.1, top - sill - 0.1), mat);
+      const m = new THREE6.Mesh(new THREE6.PlaneGeometry(o.w - 0.1, top - sill - 0.1), mat);
       const d = mid + W.inward * off, y = (sill + top) / 2;
       if (along) m.position.set(o.c, y, d);
       else {
@@ -2079,37 +2890,37 @@ var House = class {
       return m;
     };
     pane(M.glass, 0);
-    pane(this.rainMat || (this.rainMat = new THREE4.MeshBasicMaterial({ map: rainStreaks(), transparent: true, opacity: 0.3, depthWrite: false, color: 10135739, side: THREE4.DoubleSide })), 4e-3);
+    pane(this.rainMat || (this.rainMat = new THREE6.MeshBasicMaterial({ map: rainStreaks(), transparent: true, opacity: 0.3, depthWrite: false, color: 10135739, side: THREE6.DoubleSide })), 4e-3);
   }
   // ---------- doors ----------
-  door({ x, z, axis, w = 0.86, hinge = -1, swing = 1, open = 0, locked = false, mat, label = "door", onLocked }) {
+  door({ x, z, axis, w = 0.86, hinge = -1, swing = 1, open = 0, locked = false, mat, label: label2 = "door", onLocked, y = this.Y }) {
     const M = this.M;
-    const pivot = new THREE4.Group();
+    const pivot = new THREE6.Group();
     const hingeA = (axis === "x" ? x : z) + hinge * (w / 2);
-    if (axis === "x") pivot.position.set(hingeA, 0, z);
-    else pivot.position.set(x, 0, hingeA);
+    if (axis === "x") pivot.position.set(hingeA, y, z);
+    else pivot.position.set(x, y, hingeA);
     let base;
     if (axis === "x") base = hinge < 0 ? 0 : Math.PI;
     else base = hinge < 0 ? -Math.PI / 2 : Math.PI / 2;
-    const leaf2 = new THREE4.Group();
+    const leaf2 = new THREE6.Group();
     pivot.add(leaf2);
     const pw = w - 0.03, ph = 2.06;
-    const panel = this.mesh(new RoundedBoxGeometry2(pw, ph, 0.042, 2, 8e-3), mat || M.paint, pw / 2 + 0.012, ph / 2 + 0.01, 0, { parent: leaf2 });
+    const panel = this.mesh(new RoundedBoxGeometry3(pw, ph, 0.042, 2, 8e-3), mat || M.paint, pw / 2 + 0.012, ph / 2 + 0.01, 0, { parent: leaf2 });
     for (const s of [-1, 1]) for (const [py, phh] of [[0.55, 0.75], [1.5, 0.85]]) {
-      const rp = this.mesh(new RoundedBoxGeometry2(pw * 0.36, phh, 0.012, 2, 4e-3), mat || M.paint, 0, py, s * 0.024, { parent: leaf2 });
+      const rp = this.mesh(new RoundedBoxGeometry3(pw * 0.36, phh, 0.012, 2, 4e-3), mat || M.paint, 0, py, s * 0.024, { parent: leaf2 });
       rp.position.x = pw / 2 + 0.012 - pw * 0.21;
       const rp2 = rp.clone();
       rp2.position.x = pw / 2 + 0.012 + pw * 0.21;
       leaf2.add(rp2);
     }
     for (const s of [-1, 1]) {
-      const k = this.mesh(new THREE4.SphereGeometry(0.028, 16, 12), M.brass, pw - 0.06, 1, s * 0.055, { parent: leaf2 });
-      const st = this.mesh(new THREE4.CylinderGeometry(8e-3, 8e-3, 0.05), M.brass, pw - 0.06, 1, s * 0.03, { parent: leaf2 });
+      const k = this.mesh(new THREE6.SphereGeometry(0.028, 16, 12), M.brass, pw - 0.06, 1, s * 0.055, { parent: leaf2 });
+      const st = this.mesh(new THREE6.CylinderGeometry(8e-3, 8e-3, 0.05), M.brass, pw - 0.06, 1, s * 0.03, { parent: leaf2 });
       st.rotation.x = Math.PI / 2;
     }
     this.scene.add(pivot);
     const col = axis === "x" ? this.collide(x - w / 2, z - 0.06, x + w / 2, z + 0.06) : this.collide(x - 0.06, z - w / 2, x + 0.06, z + w / 2);
-    const d = { pivot, base, swing, amt: open, target: open, locked, col, label, w, onLocked, pos: new THREE4.Vector3(axis === "x" ? x : x, 1, axis === "x" ? z : z), slam: false };
+    const d = { pivot, base, swing, amt: open, target: open, locked, col, label: label2, w, onLocked, pos: new THREE6.Vector3(x, y + 1, z), slam: false };
     d.update = (dt) => {
       const sp = d.slam ? 6 : 1.4;
       d.amt += Math.sign(d.target - d.amt) * Math.min(Math.abs(d.target - d.amt), dt * sp);
@@ -2118,7 +2929,7 @@ var House = class {
     };
     d.update(0);
     this.interact(leaf2, {
-      prompt: () => d.locked ? `Try the ${label}` : d.target > 0.5 ? "Close" : "Open",
+      prompt: () => d.locked ? `Try the ${label2}` : d.target > 0.5 ? "Close" : "Open",
       act: (game2) => {
         if (d.locked) {
           game2.sound.click(d.pos);
@@ -2138,7 +2949,7 @@ var House = class {
   // A dust sheet draped over a shape given by heightFn(lx, lz) -> top height (0 outside footprint)
   drape(cx, cz, w, d, heightFn, rotY = 0, seed = 1) {
     const hang = 1, seg = 56;
-    const geo = new THREE4.PlaneGeometry(w + hang * 2, d + hang * 2, seg, seg);
+    const geo = new THREE6.PlaneGeometry(w + hang * 2, d + hang * 2, seg, seg);
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position;
     const hw = w / 2, hd = d / 2;
@@ -2163,7 +2974,7 @@ var House = class {
       p.setXYZ(i, x, y, z);
     }
     geo.computeVertexNormals();
-    const m = new THREE4.Mesh(geo, this.M.sheet);
+    const m = new THREE6.Mesh(geo, this.M.sheet);
     m.position.set(cx, 0, cz);
     m.rotation.y = rotY;
     m.castShadow = true;
@@ -2173,14 +2984,14 @@ var House = class {
     return m;
   }
   movingBoxes(x, z, n, rot = 0) {
-    const g = new THREE4.Group();
+    const g = new THREE6.Group();
     g.position.set(x, 0, z);
     g.rotation.y = rot;
     this.scene.add(g);
     let y = 0;
     for (let i = 0; i < n; i++) {
       const s = 0.4 + Math.random() * 0.15;
-      const m = this.mesh(new RoundedBoxGeometry2(s * 1.2, s * 0.8, s, 2, 0.01), this.M.box, (Math.random() - 0.5) * 0.08, y + s * 0.4, (Math.random() - 0.5) * 0.08, { parent: g });
+      const m = this.mesh(new RoundedBoxGeometry3(s * 1.2, s * 0.8, s, 2, 0.01), this.M.box, (Math.random() - 0.5) * 0.08, y + s * 0.4, (Math.random() - 0.5) * 0.08, { parent: g });
       m.rotation.y = (Math.random() - 0.5) * 0.3;
       y += s * 0.8;
     }
@@ -2189,15 +3000,15 @@ var House = class {
     return g;
   }
   frame(x, y, z, w, h, rotY, mat, frameMat) {
-    const g = new THREE4.Group();
+    const g = new THREE6.Group();
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     this.scene.add(g);
-    this.mesh(new RoundedBoxGeometry2(w + 0.06, h + 0.06, 0.025, 2, 6e-3), frameMat || this.M.dark, 0, 0, 0, { parent: g });
-    const pic = new THREE4.Mesh(new THREE4.PlaneGeometry(w, h), mat);
+    this.mesh(new RoundedBoxGeometry3(w + 0.06, h + 0.06, 0.025, 2, 6e-3), frameMat || this.M.dark, 0, 0, 0, { parent: g });
+    const pic = new THREE6.Mesh(new THREE6.PlaneGeometry(w, h), mat);
     pic.position.z = 0.0135;
     g.add(pic);
-    const gl = new THREE4.Mesh(new THREE4.PlaneGeometry(w, h), new THREE4.MeshPhysicalMaterial({ color: 16777215, transparent: true, opacity: 0.06, roughness: 0.02, depthWrite: false }));
+    const gl = new THREE6.Mesh(new THREE6.PlaneGeometry(w, h), new THREE6.MeshPhysicalMaterial({ color: 16777215, transparent: true, opacity: 0.06, roughness: 0.02, depthWrite: false }));
     gl.position.z = 0.016;
     g.add(gl);
     return g;
@@ -2205,27 +3016,28 @@ var House = class {
   // =================================================================
   build() {
     const M = this.M;
+    const X = (...ext) => ({ ext, extTop: 3.02 }), W = 1 / 1.35, WV = 1 / CEIL;
     this.room("kitchen", 0, 0, 5, 5, M.kitchenW, M.vinyl, 1, {
       n: [{ c: 2.5, w: 1.2, type: "window" }],
       w: [{ c: 3.2, w: 1, type: "window" }],
-      s: [{ c: 3, w: 0.9, type: "door" }],
+      s: [{ c: 1, w: 0.82, type: "door" }, { c: 3, w: 0.9, type: "door" }],
       e: [{ c: 2.5, w: 1, type: "door" }]
-    }, "vinyl");
+    }, "vinyl", W, WV, X("n", "w"));
     this.room("living", 5, 0, 14, 5, M.living, M.wood, 2, {
-      n: [{ c: 7.5, w: 1.25, type: "window" }, { c: 11.3, w: 1.25, type: "window" }],
+      n: [{ c: 7.5, w: 1.25, type: "window" }, { c: 10, w: 0.9, type: "door" }, { c: 11.3, w: 1.25, type: "window" }],
       w: [{ c: 2.5, w: 1, type: "door" }],
       s: [{ c: 9.5, w: 1.6, type: "door" }]
-    });
+    }, "wood", W, WV, X("n", "e"));
     this.room("hall", 0, 5, 14, 7, M.hall, M.wood, 2, {
       n: [{ c: 3, w: 0.9, type: "door" }, { c: 9.5, w: 1.6, type: "door" }],
       s: [{ c: 2, w: 0.86, type: "door" }, { c: 6.5, w: 0.86, type: "door" }, { c: 11.5, w: 0.86, type: "door" }],
       w: [{ c: 6, w: 0.86, type: "door" }],
       e: [{ c: 6, w: 0.96, type: "door", top: 2.15 }]
-    });
-    this.room("bath", 0, 7, 4, 12, M.tile, M.tile, 0.6, { n: [{ c: 2, w: 0.86, type: "door" }], s: [{ c: 2.4, w: 0.7, type: "window", sill: 1.35, top: 2 }] }, "tile", 1 / 0.9, 1 / 0.9);
-    this.room("child", 4, 7, 9, 12, M.child, M.wood, 2, { n: [{ c: 6.5, w: 0.86, type: "door" }], s: [{ c: 6.8, w: 1.2, type: "window" }] });
-    this.room("parents", 9, 7, 14, 12, M.parents, M.wood, 2, { n: [{ c: 11.5, w: 0.86, type: "door" }], s: [{ c: 11, w: 1.2, type: "window" }], e: [{ c: 11, w: 0.9, type: "window" }] });
-    this.room("nursery", -4, 4, 0, 8, M.nursery, M.wood, 2, { e: [{ c: 6, w: 0.86, type: "door" }], w: [{ c: 6, w: 0.9, type: "window" }] });
+    }, "wood", W, WV, X("e"));
+    this.room("bath", 0, 7, 4, 12, M.tile, M.bathFloor, 0.6, { n: [{ c: 2, w: 0.86, type: "door" }], s: [{ c: 2.4, w: 0.7, type: "window", sill: 1.35, top: 2 }] }, "tile", 1 / 0.9, 1 / 0.9, X("w", "s"));
+    this.room("child", 4, 7, 9, 12, M.child, M.wood, 2, { n: [{ c: 6.5, w: 0.86, type: "door" }], s: [{ c: 6.8, w: 1.2, type: "window" }] }, "wood", W, WV, X("s"));
+    this.room("parents", 9, 7, 14, 12, M.parents, M.wood, 2, { n: [{ c: 11.5, w: 0.86, type: "door" }], s: [{ c: 11, w: 1.2, type: "window" }], e: [{ c: 11, w: 0.9, type: "window" }] }, "wood", W, WV, X("s", "e"));
+    this.room("nursery", -4, 4, 0, 8, M.nursery, M.wood, 2, { e: [{ c: 6, w: 0.86, type: "door" }], w: [{ c: 6, w: 0.9, type: "window" }] }, "wood", W, WV, { ext: ["n", "w", "s"], extTop: 2.88 });
     this.kitchen();
     this.living();
     this.hall();
@@ -2235,6 +3047,8 @@ var House = class {
     this.nursery();
     this.outside();
     addDetails(this);
+    buildAreas(this);
+    for (const [x, z] of [[2.5, 2.5], [3.5, 6], [10.5, 6], [2, 9.6], [6.5, 9.6], [9.6, 2.5], [11.5, 9.6], [-2, 6]]) this.fixtures.push({ pos: new THREE6.Vector3(x, 2.3, z), lv: 0, color: 16764826, power: 5, range: 8, needsPower: true });
     const D = this.refs;
     D.bathDoor = this.door({ x: 2, z: 7, axis: "x", hinge: -1, swing: -1, open: 0.55, label: "bathroom door" });
     D.childDoor = this.door({ x: 6.5, z: 7, axis: "x", hinge: 1, swing: 1, open: 0, label: "bedroom door" });
@@ -2249,8 +3063,19 @@ var House = class {
       locked: true,
       label: "small door",
       mat: M.paintGreen,
-      onLocked: (g) => g.say(g.state.hasKey ? "" : g.state.noteRead ? "Locked. The realtor said the key might be in the main bedroom." : "Locked. You don't remember this door.")
+      onLocked: (g) => g.say(g.state.hasKey ? "" : g.state.phoned ? "Locked. It said the key was in the music box." : "Locked. You don't remember this door.")
     });
+    {
+      const v = new THREE6.Mesh(new THREE6.PlaneGeometry(0.82, 2.1), new THREE6.MeshBasicMaterial({ color: 0 }));
+      v.position.set(1, 1.05, 4.995);
+      v.rotation.y = Math.PI;
+      this.scene.add(v);
+    }
+    D.basementDoor = this.door({ x: 1, z: 4.955, axis: "x", w: 0.8, hinge: -1, swing: -1, open: 0, label: "basement door", mat: M.paint });
+    D.basementDoor.col.on = false;
+    D.basementDoor.update = function() {
+    };
+    D.backDoor = this.door({ x: 10, z: 0, axis: "x", w: 0.86, hinge: 1, swing: 1, open: 0, locked: true, label: "back door", mat: M.oak, onLocked: (g) => g.story.backDoor() });
     D.frontDoor = this.door({
       x: 14,
       z: 6,
@@ -2277,15 +3102,15 @@ var House = class {
     this.collide(0.07, 0.07, 4.05, 0.7);
     this.box(2.1, 0.88, 0.15, 2.9, 0.905, 0.6, M.steel);
     this.box(2.18, 0.7, 0.2, 2.82, 0.89, 0.55, M.black);
-    const fa = this.mesh(new THREE4.CylinderGeometry(0.015, 0.02, 0.3), M.steel, 2.5, 1.05, 0.15);
-    const sp = this.mesh(new THREE4.CylinderGeometry(0.012, 0.012, 0.2), M.steel, 2.5, 1.19, 0.25);
+    const fa = this.mesh(new THREE6.CylinderGeometry(0.015, 0.02, 0.3), M.steel, 2.5, 1.05, 0.15);
+    const sp = this.mesh(new THREE6.CylinderGeometry(0.012, 0.012, 0.2), M.steel, 2.5, 1.19, 0.25);
     sp.rotation.x = Math.PI / 2;
     this.box(0.07, 1.45, 0.07, 1.7, 2.2, 0.42, M.paintGreen);
     this.box(3.3, 1.45, 0.07, 4, 2.2, 0.42, M.paintGreen);
     for (const [a, b] of [[0.1, 0.85], [0.9, 1.67], [3.33, 3.97]]) this.box(a, 1.48, 0.42, b, 2.17, 0.44, M.paintGreen);
     this.box(0.07, 0, 1, 0.72, 0.9, 1.75, M.porcelain);
     this.box(0.07, 0.9, 1, 0.72, 0.93, 1.75, M.black);
-    for (const [zz, xx] of [[1.18, 0.25], [1.55, 0.25], [1.18, 0.52], [1.55, 0.52]]) this.mesh(new THREE4.CylinderGeometry(0.08, 0.08, 0.015, 20), M.steel, xx, 0.94, zz);
+    for (const [zz, xx] of [[1.18, 0.25], [1.55, 0.25], [1.18, 0.52], [1.55, 0.52]]) this.mesh(new THREE6.CylinderGeometry(0.08, 0.08, 0.015, 20), M.steel, xx, 0.94, zz);
     this.box(0.72, 0.15, 1.05, 0.74, 0.7, 1.7, M.black);
     this.box(0.07, 0.9, 1, 0.15, 1.15, 1.75, M.porcelain);
     this.collide(0.07, 1, 0.75, 1.75);
@@ -2301,8 +3126,9 @@ var House = class {
     const fallen = this.chair(tx + 0.95, tz + 0.2, -Math.PI / 2, true);
     fallen.rotation.z = Math.PI / 2;
     fallen.position.y = 0.21;
-    this.frame(1.2, 1.55, 4.925, 0.26, 0.36, Math.PI, calendar(), M.paint).children[0].visible = false;
-    const hm = new THREE4.Mesh(new THREE4.PlaneGeometry(0.27, 2.1), heightMarks(this.name));
+    this.refs.calendar = this.frame(4.925, 1.55, 4.1, 0.26, 0.36, -Math.PI / 2, calendar(), M.paint);
+    this.refs.calendar.children[0].visible = false;
+    const hm = new THREE6.Mesh(new THREE6.PlaneGeometry(0.27, 2.1), heightMarks(this.name));
     hm.position.set(3.68, 1.05, 4.926);
     hm.rotation.y = Math.PI;
     this.scene.add(hm);
@@ -2311,15 +3137,15 @@ var House = class {
     this.movingBoxes(3.9, 4.3, 2, 0.4);
   }
   chair(x, z, rot, free) {
-    const M = this.M, g = new THREE4.Group();
+    const M = this.M, g = new THREE6.Group();
     g.position.set(x, 0, z);
     g.rotation.y = rot;
     this.scene.add(g);
-    this.mesh(new THREE4.BoxGeometry(0.42, 0.04, 0.42), M.oak, 0, 0.45, 0, { parent: g });
-    for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) this.mesh(new THREE4.BoxGeometry(0.035, 0.45, 0.035), M.oak, dx, 0.225, dz, { parent: g });
-    for (const dx of [-0.18, 0.18]) this.mesh(new THREE4.BoxGeometry(0.035, 0.5, 0.035), M.oak, dx, 0.7, -0.19, { parent: g });
-    this.mesh(new THREE4.BoxGeometry(0.4, 0.12, 0.025), M.oak, 0, 0.88, -0.19, { parent: g });
-    this.mesh(new THREE4.BoxGeometry(0.4, 0.06, 0.025), M.oak, 0, 0.68, -0.19, { parent: g });
+    this.mesh(new THREE6.BoxGeometry(0.42, 0.04, 0.42), M.oak, 0, 0.45, 0, { parent: g });
+    for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) this.mesh(new THREE6.BoxGeometry(0.035, 0.45, 0.035), M.oak, dx, 0.225, dz, { parent: g });
+    for (const dx of [-0.18, 0.18]) this.mesh(new THREE6.BoxGeometry(0.035, 0.5, 0.035), M.oak, dx, 0.7, -0.19, { parent: g });
+    this.mesh(new THREE6.BoxGeometry(0.4, 0.12, 0.025), M.oak, 0, 0.88, -0.19, { parent: g });
+    this.mesh(new THREE6.BoxGeometry(0.4, 0.06, 0.025), M.oak, 0, 0.68, -0.19, { parent: g });
     if (!free) this.collide(x - 0.25, z - 0.25, x + 0.25, z + 0.25);
     return g;
   }
@@ -2329,24 +3155,24 @@ var House = class {
     this.box(13.65, 1.18, 1.8, 13.93, CEIL, 3.2, M.brick, { su: 1 / 1.2 });
     this.box(13.5, 0.02, 2.05, 13.93, 0.8, 2.95, M.black);
     this.box(13.3, 1.18, 1.35, 13.95, 1.26, 3.65, M.dark);
-    this.box(12.9, 0, 1.6, 13.45, 0.04, 3.4, new THREE4.MeshStandardMaterial({ color: 3814962, roughness: 0.7 }));
-    const log = this.mesh(new THREE4.CylinderGeometry(0.06, 0.07, 0.6, 10), M.dark, 13.7, 0.1, 2.5);
+    this.box(12.9, 0, 1.6, 13.45, 0.04, 3.4, new THREE6.MeshStandardMaterial({ color: 3814962, roughness: 0.7 }));
+    const log = this.mesh(new THREE6.CylinderGeometry(0.06, 0.07, 0.6, 10), M.dark, 13.7, 0.1, 2.5);
     log.rotation.x = Math.PI / 2;
     this.collide(13.3, 1.5, 13.95, 3.5);
-    const clock = this.mesh(new RoundedBoxGeometry2(0.22, 0.28, 0.1, 2, 0.02), M.dark, 13.6, 1.4, 1.75);
-    const face = new THREE4.Mesh(new THREE4.CircleGeometry(0.07, 24), new THREE4.MeshStandardMaterial({ color: 15261640, roughness: 0.5 }));
+    const clock = this.mesh(new RoundedBoxGeometry3(0.22, 0.28, 0.1, 2, 0.02), M.dark, 13.6, 1.4, 1.75);
+    const face = new THREE6.Mesh(new THREE6.CircleGeometry(0.07, 24), new THREE6.MeshStandardMaterial({ color: 15261640, roughness: 0.5 }));
     face.position.set(13.487, 1.43, 1.75);
     face.rotation.y = -Math.PI / 2;
     this.scene.add(face);
     for (const z of [3.2, 3.42]) {
-      this.mesh(new THREE4.CylinderGeometry(0.03, 0.045, 0.16, 12), M.brass, 13.6, 1.34, z);
-      this.mesh(new THREE4.CylinderGeometry(0.012, 0.012, 0.12, 8), new THREE4.MeshStandardMaterial({ color: 15261900 }), 13.6, 1.48, z);
+      this.mesh(new THREE6.CylinderGeometry(0.03, 0.045, 0.16, 12), M.brass, 13.6, 1.34, z);
+      this.mesh(new THREE6.CylinderGeometry(0.012, 0.012, 0.12, 8), new THREE6.MeshStandardMaterial({ color: 15261900 }), 13.6, 1.48, z);
     }
-    const photo = this.frame(13.62, 1.42, 2.55, 0.32, 0.24, -Math.PI / 2, familyPhoto(), M.brass);
-    photo.rotation.x = 0;
-    photo.rotation.z = 0;
-    photo.rotateX(-0.15);
-    this.refs.photo = photo;
+    const photo2 = this.frame(13.62, 1.42, 2.55, 0.32, 0.24, -Math.PI / 2, familyPhoto(), M.brass);
+    photo2.rotation.x = 0;
+    photo2.rotation.z = 0;
+    photo2.rotateX(-0.15);
+    this.refs.photo = photo2;
     const sofa = (lx, lz) => {
       const bw = 0.95, bl = 2.2;
       const ax = Math.abs(lz) > bl / 2 - 0.15;
@@ -2357,20 +3183,20 @@ var House = class {
     this.box(8.3, 0, 1.4, 9.25, 0.42, 3.6, M.dark);
     this.collide(8.3, 1.4, 9.3, 3.6);
     this.refs.sofaSheet = this.drape(8.78, 2.5, 0.95, 2.2, sofa, 0, 3);
-    const past = new THREE4.Group();
+    const past = new THREE6.Group();
     this.scene.add(past);
     this.past.push(past);
     const sofaMat = fabric(46, [120, 80, 60]);
-    this.mesh(new RoundedBoxGeometry2(0.95, 0.46, 2.2, 3, 0.06), sofaMat, 8.78, 0.23, 2.5, { parent: past });
-    this.mesh(new RoundedBoxGeometry2(0.22, 0.5, 2.2, 3, 0.06), sofaMat, 8.42, 0.7, 2.5, { parent: past });
-    for (const z of [1.47, 3.53]) this.mesh(new RoundedBoxGeometry2(0.95, 0.24, 0.16, 3, 0.06), sofaMat, 8.78, 0.58, z, { parent: past });
+    this.mesh(new RoundedBoxGeometry3(0.95, 0.46, 2.2, 3, 0.06), sofaMat, 8.78, 0.23, 2.5, { parent: past });
+    this.mesh(new RoundedBoxGeometry3(0.22, 0.5, 2.2, 3, 0.06), sofaMat, 8.42, 0.7, 2.5, { parent: past });
+    for (const z of [1.47, 3.53]) this.mesh(new RoundedBoxGeometry3(0.95, 0.24, 0.16, 3, 0.06), sofaMat, 8.78, 0.58, z, { parent: past });
     this.box(11.9, 0, 3.5, 12.7, 0.4, 4.3, M.dark);
     this.collide(11.85, 3.45, 12.75, 4.35);
     this.drape(12.3, 3.9, 0.8, 0.8, (lx, lz) => lz > 0.25 ? 0.95 : Math.abs(lx) > 0.28 ? 0.62 : 0.45, 0, 7);
     this.box(10, 0.4, 1.95, 11.1, 0.45, 3.05, M.dark);
     for (const [x, z] of [[10.05, 2], [11.05, 2], [10.05, 3], [11.05, 3]]) this.box(x - 0.025, 0, z - 0.025, x + 0.025, 0.4, z + 0.025, M.dark);
     this.collide(10, 1.95, 11.1, 3.05);
-    const rug2 = new THREE4.Mesh(new THREE4.PlaneGeometry(3.6, 2.7), M.rug);
+    const rug2 = new THREE6.Mesh(new THREE6.PlaneGeometry(3.6, 2.7), M.rug);
     rug2.rotation.x = -Math.PI / 2;
     rug2.position.set(10.9, 4e-3, 2.5);
     rug2.receiveShadow = true;
@@ -2378,21 +3204,21 @@ var House = class {
     this.floorZones.unshift({ x0: 9.1, z0: 1.15, x1: 12.7, z1: 3.85, surface: "rug" });
     this.box(5.07, 0, 3.55, 5.6, 0.55, 4.6, M.dark);
     this.collide(5.07, 3.5, 5.62, 4.62);
-    this.rbox(5.36, 0.84, 4.07, 0.5, 0.56, 0.62, new THREE4.MeshStandardMaterial({ color: 2762274, roughness: 0.5 }), 0.03);
+    this.rbox(5.36, 0.84, 4.07, 0.5, 0.56, 0.62, new THREE6.MeshStandardMaterial({ color: 2762274, roughness: 0.5 }), 0.03);
     const tvC = document.createElement("canvas");
     tvC.width = 128;
     tvC.height = 96;
-    const tvT = new THREE4.CanvasTexture(tvC);
-    tvT.colorSpace = THREE4.SRGBColorSpace;
-    const tvMat = new THREE4.MeshPhysicalMaterial({ color: 922128, roughness: 0.12, clearcoat: 1, emissive: 16777215, emissiveMap: tvT, emissiveIntensity: 0 });
-    const scr = new THREE4.Mesh(new THREE4.PlaneGeometry(0.42, 0.33), tvMat);
+    const tvT = new THREE6.CanvasTexture(tvC);
+    tvT.colorSpace = THREE6.SRGBColorSpace;
+    const tvMat = new THREE6.MeshPhysicalMaterial({ color: 922128, roughness: 0.12, clearcoat: 1, emissive: 16777215, emissiveMap: tvT, emissiveIntensity: 0 });
+    const scr = new THREE6.Mesh(new THREE6.PlaneGeometry(0.42, 0.33), tvMat);
     scr.position.set(5.615, 0.86, 4.07);
     scr.rotation.y = Math.PI / 2;
     this.scene.add(scr);
-    const tvLight = new THREE4.PointLight(11190527, 0, 5, 2);
+    const tvLight = new THREE6.PointLight(11190527, 0, 5, 2);
     tvLight.position.set(5.9, 0.9, 4.07);
     this.scene.add(tvLight);
-    this.refs.tv = { canvas: tvC, tex: tvT, mat: tvMat, light: tvLight, on: false, pos: new THREE4.Vector3(5.7, 0.9, 4.07) };
+    this.refs.tv = { canvas: tvC, tex: tvT, mat: tvMat, light: tvLight, on: false, pos: new THREE6.Vector3(5.7, 0.9, 4.07) };
     this.box(12, 0, 4.6, 13.4, 2, 4.93, M.dark);
     this.collide(12, 4.55, 13.4, 4.93);
     for (let sh = 0; sh < 5; sh++) {
@@ -2404,34 +3230,34 @@ var House = class {
           x += 0.08;
           continue;
         }
-        const c = new THREE4.Color().setHSL(Math.random(), 0.3, 0.12 + Math.random() * 0.15);
-        const b = this.mesh(new THREE4.BoxGeometry(bw, bh, 0.2), this.bookMat(c), x + bw / 2, y + bh / 2, 4.71);
+        const c = new THREE6.Color().setHSL(Math.random(), 0.3, 0.12 + Math.random() * 0.15);
+        const b = this.mesh(new THREE6.BoxGeometry(bw, bh, 0.2), this.bookMat(c), x + bw / 2, y + bh / 2, 4.71);
         b.rotation.z = Math.random() < 0.1 ? 0.2 : 0;
         x += bw + 3e-3;
       }
     }
-    this.mesh(new THREE4.CylinderGeometry(0.14, 0.16, 0.03, 20), M.brass, 13.3, 0.015, 0.45);
-    this.mesh(new THREE4.CylinderGeometry(0.012, 0.012, 1.5, 8), M.brass, 13.3, 0.76, 0.45);
-    this.mesh(new THREE4.CylinderGeometry(0.15, 0.24, 0.28, 24, 1, true), M.lampshade, 13.3, 1.55, 0.45);
+    this.mesh(new THREE6.CylinderGeometry(0.14, 0.16, 0.03, 20), M.brass, 13.3, 0.015, 0.45);
+    this.mesh(new THREE6.CylinderGeometry(0.012, 0.012, 1.5, 8), M.brass, 13.3, 0.76, 0.45);
+    this.mesh(new THREE6.CylinderGeometry(0.15, 0.24, 0.28, 24, 1, true), M.lampshade, 13.3, 1.55, 0.45);
     this.movingBoxes(6.2, 0.6, 3, 0.2);
     this.movingBoxes(7, 4.4, 2, -0.3);
-    const cakeG = new THREE4.Group();
+    const cakeG = new THREE6.Group();
     cakeG.position.set(10.55, 0.45, 2.5);
     this.scene.add(cakeG);
     this.past.push(cakeG);
-    this.mesh(new THREE4.CylinderGeometry(0.16, 0.16, 0.12, 32), new THREE4.MeshStandardMaterial({ color: 15918808, roughness: 0.6 }), 0, 0.06, 0, { parent: cakeG });
-    this.mesh(new THREE4.CylinderGeometry(0.22, 0.22, 0.01, 32), M.porcelain, 0, 5e-3, 0, { parent: cakeG });
+    this.mesh(new THREE6.CylinderGeometry(0.16, 0.16, 0.12, 32), new THREE6.MeshStandardMaterial({ color: 15918808, roughness: 0.6 }), 0, 0.06, 0, { parent: cakeG });
+    this.mesh(new THREE6.CylinderGeometry(0.22, 0.22, 0.01, 32), M.porcelain, 0, 5e-3, 0, { parent: cakeG });
     const flames = [];
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2;
-      this.mesh(new THREE4.CylinderGeometry(5e-3, 5e-3, 0.06), new THREE4.MeshStandardMaterial({ color: i % 2 ? 8956671 : 16751018 }), Math.cos(a) * 0.1, 0.15, Math.sin(a) * 0.1, { parent: cakeG });
-      const f = new THREE4.Mesh(new THREE4.SphereGeometry(8e-3, 8, 6), new THREE4.MeshBasicMaterial({ color: 16765056 }));
+      this.mesh(new THREE6.CylinderGeometry(5e-3, 5e-3, 0.06), new THREE6.MeshStandardMaterial({ color: i % 2 ? 8956671 : 16751018 }), Math.cos(a) * 0.1, 0.15, Math.sin(a) * 0.1, { parent: cakeG });
+      const f = new THREE6.Mesh(new THREE6.SphereGeometry(8e-3, 8, 6), new THREE6.MeshBasicMaterial({ color: 16765056 }));
       f.scale.y = 2;
       f.position.set(Math.cos(a) * 0.1, 0.195, Math.sin(a) * 0.1);
       cakeG.add(f);
       flames.push(f);
     }
-    const cl = new THREE4.PointLight(16752704, 0, 6, 2);
+    const cl = new THREE6.PointLight(16752704, 0, 6, 2);
     cl.position.set(0, 0.35, 0);
     cakeG.add(cl);
     this.refs.cake = { group: cakeG, light: cl, flames };
@@ -2439,13 +3265,13 @@ var House = class {
   bookMat(c) {
     this._bm = this._bm || [];
     if (this._bm.length > 12) return this._bm[Math.random() * this._bm.length | 0];
-    const m = new THREE4.MeshStandardMaterial({ color: c, roughness: 0.8 });
+    const m = new THREE6.MeshStandardMaterial({ color: c, roughness: 0.8 });
     this._bm.push(m);
     return m;
   }
   hall() {
     const M = this.M;
-    const run = new THREE4.Mesh(new THREE4.PlaneGeometry(11.5, 0.9), M.runner);
+    const run = new THREE6.Mesh(new THREE6.PlaneGeometry(11.5, 0.9), M.runner);
     run.rotation.x = -Math.PI / 2;
     run.position.set(7.2, 4e-3, 6);
     run.receiveShadow = true;
@@ -2454,29 +3280,29 @@ var House = class {
     this.box(12.3, 0.78, 5.08, 13.3, 0.82, 5.48, M.dark);
     for (const x of [12.34, 13.26]) for (const z of [5.12, 5.44]) this.box(x - 0.02, 0, z - 0.02, x + 0.02, 0.78, z + 0.02, M.dark);
     this.collide(12.3, 5.07, 13.3, 5.5);
-    const phone = new THREE4.Group();
+    const phone = new THREE6.Group();
     phone.position.set(12.55, 0.82, 5.28);
     this.scene.add(phone);
-    const pm = new THREE4.MeshPhysicalMaterial({ color: 1709074, roughness: 0.25, clearcoat: 0.8 });
-    this.mesh(new RoundedBoxGeometry2(0.2, 0.09, 0.22, 3, 0.03), pm, 0, 0.045, 0, { parent: phone });
-    const dial = this.mesh(new THREE4.CylinderGeometry(0.06, 0.06, 0.01, 24), new THREE4.MeshStandardMaterial({ color: 14209216, roughness: 0.4 }), 0, 0.075, 0.04, { parent: phone });
+    const pm = new THREE6.MeshPhysicalMaterial({ color: 1709074, roughness: 0.25, clearcoat: 0.8 });
+    this.mesh(new RoundedBoxGeometry3(0.2, 0.09, 0.22, 3, 0.03), pm, 0, 0.045, 0, { parent: phone });
+    const dial = this.mesh(new THREE6.CylinderGeometry(0.06, 0.06, 0.01, 24), new THREE6.MeshStandardMaterial({ color: 14209216, roughness: 0.4 }), 0, 0.075, 0.04, { parent: phone });
     dial.rotation.x = -0.5;
-    const handset = new THREE4.Group();
+    const handset = new THREE6.Group();
     handset.position.set(0, 0.11, -0.02);
     phone.add(handset);
-    this.mesh(new RoundedBoxGeometry2(0.22, 0.035, 0.05, 2, 0.015), pm, 0, 0, 0, { parent: handset });
-    for (const x of [-0.1, 0.1]) this.mesh(new THREE4.CylinderGeometry(0.03, 0.032, 0.04, 16), pm, x, -0.01, 0, { parent: handset });
-    this.refs.phone = { group: phone, handset, pos: new THREE4.Vector3(12.55, 0.9, 5.28) };
-    const note = new THREE4.Mesh(new THREE4.PlaneGeometry(0.2, 0.2), notePaper(["Hi! Power is off until", "the sale on Monday.", "Please walk through and take", "anything you want to keep.", "The little room at the end of", "the hall was locked when we", "got here. Key may be in the", "main bedroom.   - Dana"]));
+    this.mesh(new RoundedBoxGeometry3(0.22, 0.035, 0.05, 2, 0.015), pm, 0, 0, 0, { parent: handset });
+    for (const x of [-0.1, 0.1]) this.mesh(new THREE6.CylinderGeometry(0.03, 0.032, 0.04, 16), pm, x, -0.01, 0, { parent: handset });
+    this.refs.phone = { group: phone, handset, pos: new THREE6.Vector3(12.55, 0.9, 5.28) };
+    const note = new THREE6.Mesh(new THREE6.PlaneGeometry(0.2, 0.2), notePaper(["Hi! Power is off until", "the sale on Monday.", "Please walk through and take", "anything you want to keep.", "The little room at the end of", "the hall was locked when we", "got here. Key may be in the", "main bedroom.   - Dana"]));
     note.rotation.x = -Math.PI / 2;
     note.rotation.z = 0.2;
     note.position.set(12.95, 0.822, 5.28);
     this.scene.add(note);
     this.refs.note = note;
-    this.mesh(new THREE4.CylinderGeometry(0.02, 0.025, 1.8, 10), M.dark, 13.6, 0.9, 6.72);
-    this.mesh(new THREE4.CylinderGeometry(0.18, 0.2, 0.03, 16), M.dark, 13.6, 0.015, 6.72);
-    const coat = this.mesh(new THREE4.CylinderGeometry(0.08, 0.2, 0.9, 12, 1, true), fabric(47, [50, 45, 40]), 13.6, 1.2, 6.72);
-    coat.material.side = THREE4.DoubleSide;
+    this.mesh(new THREE6.CylinderGeometry(0.02, 0.025, 1.8, 10), M.dark, 13.6, 0.9, 6.72);
+    this.mesh(new THREE6.CylinderGeometry(0.18, 0.2, 0.03, 16), M.dark, 13.6, 0.015, 6.72);
+    const coat = this.mesh(new THREE6.CylinderGeometry(0.08, 0.2, 0.9, 12, 1, true), fabric(47, [50, 45, 40]), 13.6, 1.2, 6.72);
+    coat.material.side = THREE6.DoubleSide;
     this.collide(13.4, 6.5, 13.8, 6.93);
     const ph = familyPhoto();
     this.frame(4.3, 1.6, 6.925, 0.3, 0.4, Math.PI, ph).rotation.z = 0.06;
@@ -2487,28 +3313,28 @@ var House = class {
   bath() {
     const M = this.M;
     this.rbox(0.95, 0.29, 11.55, 1.75, 0.58, 0.72, M.porcelain, 0.08);
-    this.box(0.2, 0.42, 11.3, 1.7, 0.585, 11.8, new THREE4.MeshStandardMaterial({ color: 9076848, roughness: 0.3 }));
+    this.box(0.2, 0.42, 11.3, 1.7, 0.585, 11.8, new THREE6.MeshStandardMaterial({ color: 9076848, roughness: 0.3 }));
     this.collide(0.07, 11.15, 1.85, 11.93);
     this.rbox(3.45, 0.2, 11.62, 0.38, 0.4, 0.5, M.porcelain, 0.1);
     this.rbox(3.45, 0.62, 11.85, 0.42, 0.42, 0.16, M.porcelain, 0.03);
     this.collide(3.2, 11.35, 3.7, 11.93);
-    this.mesh(new THREE4.CylinderGeometry(0.08, 0.12, 0.78, 16), M.porcelain, 0.3, 0.39, 8.7);
+    this.mesh(new THREE6.CylinderGeometry(0.08, 0.12, 0.78, 16), M.porcelain, 0.3, 0.39, 8.7);
     this.rbox(0.3, 0.82, 8.7, 0.45, 0.12, 0.55, M.porcelain, 0.04);
-    this.mesh(new THREE4.CylinderGeometry(0.012, 0.015, 0.16), M.steel, 0.13, 0.95, 8.7);
+    this.mesh(new THREE6.CylinderGeometry(0.012, 0.015, 0.16), M.steel, 0.13, 0.95, 8.7);
     this.collide(0.07, 8.42, 0.55, 8.98);
-    const mirror = new Reflector(new THREE4.PlaneGeometry(0.55, 0.72), { textureWidth: 768, textureHeight: 1024, color: 10132114, clipBias: 3e-3 });
+    const mirror = new Reflector(new THREE6.PlaneGeometry(0.55, 0.72), { textureWidth: 768, textureHeight: 1024, color: 10132114, clipBias: 3e-3 });
     mirror.position.set(0.1, 1.58, 8.7);
     mirror.rotation.y = Math.PI / 2;
     this.scene.add(mirror);
     this.box(0.07, 1.18, 8.38, 0.095, 1.98, 9.02, M.paint);
     this.refs.mirror = mirror;
-    this.mesh(new THREE4.CylinderGeometry(0.01, 0.01, 1.8), M.steel, 0.95, 2, 11.2).rotation.z = Math.PI / 2;
-    const cg = new THREE4.PlaneGeometry(0.9, 1.5, 30, 1);
+    this.mesh(new THREE6.CylinderGeometry(0.01, 0.01, 1.8), M.steel, 0.95, 2, 11.2).rotation.z = Math.PI / 2;
+    const cg = new THREE6.PlaneGeometry(0.9, 1.5, 30, 1);
     const cp = cg.attributes.position;
     for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 22) * 0.04);
     cg.computeVertexNormals();
-    const cur = new THREE4.Mesh(cg, fabric(48, [200, 210, 200]));
-    cur.material.side = THREE4.DoubleSide;
+    const cur = new THREE6.Mesh(cg, fabric(48, [200, 210, 200]));
+    cur.material.side = THREE6.DoubleSide;
     cur.position.set(0.55, 1.25, 11.2);
     cur.castShadow = true;
     this.scene.add(cur);
@@ -2521,19 +3347,19 @@ var House = class {
       this.box(x0, y, z0, x1, y + 0.05, z1, M.paintBlue);
       this.rbox((x0 + x1) / 2, y + 0.125, (z0 + z1) / 2, x1 - x0 - 0.08, 0.15, z1 - z0 - 0.08, M.mattress, 0.05, { su: 2 });
     }
-    this.mesh(new RoundedBoxGeometry2(0.55, 0.06, 0.45, 2, 0.025), M.blanket, (x0 + x1) / 2 - 0.1, 1.42, 10.65).rotation.y = 0.15;
+    this.mesh(new RoundedBoxGeometry3(0.55, 0.06, 0.45, 2, 0.025), M.blanket, (x0 + x1) / 2 - 0.1, 1.42, 10.65).rotation.y = 0.15;
     for (const y of [0.55, 1.42, 1.6]) this.box(x1 - 0.06, y, z0, x1, y + 0.06, z1 - 0.5, M.paintBlue);
     for (let i = 0; i < 5; i++) this.box(x1 - 0.05, 0.4 + i * 0.27, z1 - 0.42, x1 + 0.01, 0.43 + i * 0.27, z1 - 0.08, M.paintBlue);
     this.collide(x0, z0, x1 + 0.02, z1);
-    const bl = this.mesh(new RoundedBoxGeometry2(0.92, 0.05, 1.5, 2, 0.02), M.blanketBlue, (x0 + x1) / 2, 0.63, 10.2);
-    const pil = this.mesh(new RoundedBoxGeometry2(0.55, 0.1, 0.32, 3, 0.04), M.mattress, (x0 + x1) / 2, 0.66, 9.25);
+    const bl = this.mesh(new RoundedBoxGeometry3(0.92, 0.05, 1.5, 2, 0.02), M.blanketBlue, (x0 + x1) / 2, 0.63, 10.2);
+    const pil = this.mesh(new RoundedBoxGeometry3(0.55, 0.1, 0.32, 3, 0.04), M.mattress, (x0 + x1) / 2, 0.66, 9.25);
     this.refs.bunk = { x: (x0 + x1) / 2, z: 10, blanket: bl };
-    this.box(x0 + 0.05, 0, z0 + 0.05, x1 - 0.05, 5e-3, z1 - 0.05, new THREE4.MeshStandardMaterial({ color: 1380879, roughness: 1 }));
+    this.box(x0 + 0.05, 0, z0 + 0.05, x1 - 0.05, 5e-3, z1 - 0.05, new THREE6.MeshStandardMaterial({ color: 1380879, roughness: 1 }));
     this.box(8.4, 0.7, 8, 8.93, 0.74, 9.2, M.oak);
     for (const z of [8.03, 9.17]) this.box(8.42, 0, z - 0.02, 8.9, 0.7, z + 0.02, M.oak);
     this.collide(8.38, 7.98, 8.93, 9.22);
     this.chair(8.05, 8.6, Math.PI / 2);
-    const drawing = new THREE4.Mesh(new THREE4.PlaneGeometry(0.42, 0.315), crayonDrawing(this.name));
+    const drawing = new THREE6.Mesh(new THREE6.PlaneGeometry(0.42, 0.315), crayonDrawing(this.name));
     drawing.position.set(8.925, 1.3, 8.6);
     drawing.rotation.y = -Math.PI / 2;
     drawing.rotation.z = 0.04;
@@ -2541,22 +3367,22 @@ var House = class {
     this.refs.drawing = drawing;
     this.box(7.3, 0, 11.4, 8.3, 0.5, 11.93, M.paintBlue);
     this.collide(7.3, 11.4, 8.3, 11.93);
-    const blockMats = [11549230, 3042480, 14200880, 3840586].map((c) => new THREE4.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+    const blockMats = [11549230, 3042480, 14200880, 3840586].map((c) => new THREE6.MeshStandardMaterial({ color: c, roughness: 0.6 }));
     for (let i = 0; i < 7; i++) {
-      const b = this.mesh(new RoundedBoxGeometry2(0.07, 0.07, 0.07, 2, 8e-3), blockMats[i % 4], 6.2 + Math.random() * 0.6, 0.035, 10.2 + Math.random() * 0.6);
+      const b = this.mesh(new RoundedBoxGeometry3(0.07, 0.07, 0.07, 2, 8e-3), blockMats[i % 4], 6.2 + Math.random() * 0.6, 0.035, 10.2 + Math.random() * 0.6);
       b.rotation.y = Math.random() * 3;
     }
-    const bear = new THREE4.Group();
+    const bear = new THREE6.Group();
     bear.position.set(6, 0, 11.75);
     bear.rotation.y = Math.PI + 0.6;
     this.scene.add(bear);
-    const fur = fabric(49, [120, 86, 56]);
-    this.mesh(new THREE4.SphereGeometry(0.11, 16, 12), fur, 0, 0.12, 0, { parent: bear }).scale.set(1, 1.15, 0.9);
-    this.mesh(new THREE4.SphereGeometry(0.08, 16, 12), fur, 0, 0.3, 0.02, { parent: bear });
+    const fur = photo(fabric(49, [120, 86, 56]), "curly_teddy_natural", { uv: 0.4, color: false, normal: 1.5 });
+    this.mesh(new THREE6.SphereGeometry(0.11, 16, 12), fur, 0, 0.12, 0, { parent: bear }).scale.set(1, 1.15, 0.9);
+    this.mesh(new THREE6.SphereGeometry(0.08, 16, 12), fur, 0, 0.3, 0.02, { parent: bear });
     for (const s of [-1, 1]) {
-      this.mesh(new THREE4.SphereGeometry(0.03, 10, 8), fur, s * 0.06, 0.37, 0.02, { parent: bear });
-      this.mesh(new THREE4.SphereGeometry(0.04, 10, 8), fur, s * 0.1, 0.06, 0.07, { parent: bear });
-      this.mesh(new THREE4.SphereGeometry(0.012, 8, 6), M.black, s * 0.028, 0.32, 0.09, { parent: bear });
+      this.mesh(new THREE6.SphereGeometry(0.03, 10, 8), fur, s * 0.06, 0.37, 0.02, { parent: bear });
+      this.mesh(new THREE6.SphereGeometry(0.04, 10, 8), fur, s * 0.1, 0.06, 0.07, { parent: bear });
+      this.mesh(new THREE6.SphereGeometry(0.012, 8, 6), M.black, s * 0.028, 0.32, 0.09, { parent: bear });
     }
     this.refs.bear = bear;
     this.movingBoxes(7.9, 7.6, 2, 0.1);
@@ -2572,39 +3398,39 @@ var House = class {
     this.box(9.05, 0.95, 8.98, 9.58, 0.98, 10.42, M.dark);
     const drawers = [];
     for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
-      const g = new THREE4.Group();
+      const g = new THREE6.Group();
       g.position.set(9.56, 0.17 + r * 0.27, 9.37 + c * 0.66);
       this.scene.add(g);
-      this.mesh(new THREE4.BoxGeometry(0.03, 0.24, 0.62), M.oak, 0, 0, 0, { parent: g });
-      this.mesh(new THREE4.BoxGeometry(0.03, 0.03, 0.12), M.brass, 0.025, 0.02, 0, { parent: g });
-      this.mesh(new THREE4.BoxGeometry(0.4, 0.18, 0.56), M.oak, -0.21, -0.01, 0, { parent: g });
+      this.mesh(new THREE6.BoxGeometry(0.03, 0.24, 0.62), M.oak, 0, 0, 0, { parent: g });
+      this.mesh(new THREE6.BoxGeometry(0.03, 0.03, 0.12), M.brass, 0.025, 0.02, 0, { parent: g });
+      this.mesh(new THREE6.BoxGeometry(0.4, 0.18, 0.56), M.oak, -0.21, -0.01, 0, { parent: g });
       drawers.push(g);
     }
     const top = drawers[5];
     this.refs.drawer = { group: top, open: 0, target: 0 };
-    const keyG = new THREE4.Group();
+    const keyG = new THREE6.Group();
     keyG.position.set(-0.15, 0.085, 0.08);
     top.add(keyG);
-    this.mesh(new THREE4.TorusGeometry(0.018, 5e-3, 8, 16), M.brass, 0, 0, 0, { parent: keyG }).rotation.x = Math.PI / 2;
-    this.mesh(new THREE4.BoxGeometry(0.06, 5e-3, 8e-3), M.brass, 0.045, 0, 0, { parent: keyG });
-    this.mesh(new THREE4.BoxGeometry(0.012, 5e-3, 0.016), M.brass, 0.07, 0, 8e-3, { parent: keyG });
+    this.mesh(new THREE6.TorusGeometry(0.018, 5e-3, 8, 16), M.brass, 0, 0, 0, { parent: keyG }).rotation.x = Math.PI / 2;
+    this.mesh(new THREE6.BoxGeometry(0.06, 5e-3, 8e-3), M.brass, 0.045, 0, 0, { parent: keyG });
+    this.mesh(new THREE6.BoxGeometry(0.012, 5e-3, 0.016), M.brass, 0.07, 0, 8e-3, { parent: keyG });
     keyG.visible = false;
     this.refs.key = keyG;
-    const ribbon = this.mesh(new THREE4.TorusGeometry(0.03, 8e-3, 6, 16), new THREE4.MeshStandardMaterial({ color: 10496056, roughness: 0.8 }), -0.25, 0.085, -0.12, { parent: top });
+    const ribbon = this.mesh(new THREE6.TorusGeometry(0.03, 8e-3, 6, 16), new THREE6.MeshStandardMaterial({ color: 10496056, roughness: 0.8 }), -0.25, 0.085, -0.12, { parent: top });
     ribbon.rotation.x = Math.PI / 2;
     this.box(12.6, 0, 7.07, 13.93, 2.15, 7.68, M.dark);
     this.collide(12.6, 7.07, 13.93, 7.7);
     this.box(12.65, 0.05, 7.68, 13.25, 2.1, 7.7, M.black);
-    const wd = new THREE4.Group();
+    const wd = new THREE6.Group();
     wd.position.set(12.62, 0, 7.7);
     wd.rotation.y = -0.5;
     this.scene.add(wd);
-    this.mesh(new THREE4.BoxGeometry(0.64, 2.06, 0.03), M.dark, 0.32, 1.08, 0.015, { parent: wd });
+    this.mesh(new THREE6.BoxGeometry(0.64, 2.06, 0.03), M.dark, 0.32, 1.08, 0.015, { parent: wd });
     this.refs.wardrobe = wd;
     this.box(13.4, 0, 9.75, 13.9, 0.55, 10.2, M.dark);
     this.collide(13.4, 9.75, 13.9, 10.2);
-    this.mesh(new THREE4.CylinderGeometry(0.1, 0.16, 0.2, 20, 1, true), M.lampshade, 13.65, 0.85, 9.97);
-    this.mesh(new THREE4.CylinderGeometry(0.06, 0.08, 0.2, 14), M.porcelain, 13.65, 0.65, 9.97);
+    this.mesh(new THREE6.CylinderGeometry(0.1, 0.16, 0.2, 20, 1, true), M.lampshade, 13.65, 0.85, 9.97);
+    this.mesh(new THREE6.CylinderGeometry(0.06, 0.08, 0.2, 14), M.porcelain, 13.65, 0.65, 9.97);
     this.movingBoxes(10, 11.4, 3, 0.2);
   }
   nursery() {
@@ -2619,77 +3445,65 @@ var House = class {
     for (const x of [cx0, cx1]) for (let z = cz0 + 0.08; z < cz1; z += 0.09) this.box(x - 8e-3, 0.36, z - 8e-3, x + 8e-3, 0.95, z + 8e-3, M.paint);
     this.box(cx0 + 0.03, 0.36, cz0 + 0.03, cx1 - 0.03, 0.45, cz1 - 0.03, M.mattress);
     this.collide(cx0 - 0.03, cz0 - 0.03, cx1 + 0.03, cz1 + 0.03);
-    this.mesh(new RoundedBoxGeometry2(0.6, 0.04, 0.5, 2, 0.015), fabric(50, [220, 200, 150]), -1.7, 0.47, 4.47).rotation.y = 0.3;
-    const mob = new THREE4.Group();
+    this.mesh(new RoundedBoxGeometry3(0.6, 0.04, 0.5, 2, 0.015), fabric(50, [220, 200, 150]), -1.7, 0.47, 4.47).rotation.y = 0.3;
+    const mob = new THREE6.Group();
     mob.position.set(-2, 2, 4.47);
     this.scene.add(mob);
-    this.mesh(new THREE4.CylinderGeometry(3e-3, 3e-3, 0.7), M.steel, 0, 0.35, 0, { parent: mob });
+    this.mesh(new THREE6.CylinderGeometry(3e-3, 3e-3, 0.7), M.steel, 0, 0.35, 0, { parent: mob });
     for (let i = 0; i < 5; i++) {
       const a = i / 5 * Math.PI * 2;
-      const s = this.mesh(new THREE4.CylinderGeometry(1e-3, 1e-3, 0.25), M.steel, Math.cos(a) * 0.22, -0.12, Math.sin(a) * 0.22, { parent: mob });
-      this.mesh(i % 2 ? new THREE4.OctahedronGeometry(0.035) : new THREE4.SphereGeometry(0.03, 10, 8), new THREE4.MeshStandardMaterial({ color: [14729312, 11585760, 14721184][i % 3], roughness: 0.6 }), Math.cos(a) * 0.22, -0.26, Math.sin(a) * 0.22, { parent: mob });
+      const s = this.mesh(new THREE6.CylinderGeometry(1e-3, 1e-3, 0.25), M.steel, Math.cos(a) * 0.22, -0.12, Math.sin(a) * 0.22, { parent: mob });
+      this.mesh(i % 2 ? new THREE6.OctahedronGeometry(0.035) : new THREE6.SphereGeometry(0.03, 10, 8), new THREE6.MeshStandardMaterial({ color: [14729312, 11585760, 14721184][i % 3], roughness: 0.6 }), Math.cos(a) * 0.22, -0.26, Math.sin(a) * 0.22, { parent: mob });
     }
-    this.mesh(new THREE4.TorusGeometry(0.22, 4e-3, 6, 32), M.steel, 0, 0, 0, { parent: mob }).rotation.x = Math.PI / 2;
+    this.mesh(new THREE6.TorusGeometry(0.22, 4e-3, 6, 32), M.steel, 0, 0, 0, { parent: mob }).rotation.x = Math.PI / 2;
     this.refs.mobile = mob;
-    const rc = new THREE4.Group();
+    const rc = new THREE6.Group();
     rc.position.set(-3, 0, 6.9);
     rc.rotation.y = Math.PI * 0.82;
     this.scene.add(rc);
-    const rcInner = new THREE4.Group();
+    const rcInner = new THREE6.Group();
     rc.add(rcInner);
     for (const s of [-1, 1]) {
-      const r = this.mesh(new THREE4.TorusGeometry(0.9, 0.02, 6, 24, 0.75), M.oak, s * 0.22, 0.9, 0, { parent: rcInner });
+      const r = this.mesh(new THREE6.TorusGeometry(0.9, 0.02, 6, 24, 0.75), M.oak, s * 0.22, 0.9, 0, { parent: rcInner });
       r.rotation.y = Math.PI / 2;
       r.rotation.z = -Math.PI / 2 - 0.375;
     }
-    this.mesh(new THREE4.BoxGeometry(0.5, 0.04, 0.48), M.oak, 0, 0.42, 0, { parent: rcInner });
-    for (const [x, z] of [[-0.22, 0.2], [0.22, 0.2], [-0.22, -0.2], [0.22, -0.2]]) this.mesh(new THREE4.BoxGeometry(0.035, 0.4, 0.035), M.oak, x, 0.22, z, { parent: rcInner });
-    for (let i = 0; i < 6; i++) this.mesh(new THREE4.BoxGeometry(0.025, 0.7, 0.02), M.oak, -0.2 + i * 0.08, 0.8, -0.24, { parent: rcInner }).rotation.x = -0.15;
-    this.mesh(new THREE4.BoxGeometry(0.5, 0.06, 0.04), M.oak, 0, 1.15, -0.29, { parent: rcInner });
+    this.mesh(new THREE6.BoxGeometry(0.5, 0.04, 0.48), M.oak, 0, 0.42, 0, { parent: rcInner });
+    for (const [x, z] of [[-0.22, 0.2], [0.22, 0.2], [-0.22, -0.2], [0.22, -0.2]]) this.mesh(new THREE6.BoxGeometry(0.035, 0.4, 0.035), M.oak, x, 0.22, z, { parent: rcInner });
+    for (let i = 0; i < 6; i++) this.mesh(new THREE6.BoxGeometry(0.025, 0.7, 0.02), M.oak, -0.2 + i * 0.08, 0.8, -0.24, { parent: rcInner }).rotation.x = -0.15;
+    this.mesh(new THREE6.BoxGeometry(0.5, 0.06, 0.04), M.oak, 0, 1.15, -0.29, { parent: rcInner });
     this.collide(-3.35, 6.55, -2.65, 7.25);
-    this.refs.rocker = { group: rcInner, rock: 0, pos: new THREE4.Vector3(-3, 0.5, 6.9) };
-    const sc = new THREE4.Mesh(new THREE4.PlaneGeometry(3.8, 1.9), nurseryScrawl(this.name));
+    this.refs.rocker = { group: rcInner, rock: 0, pos: new THREE6.Vector3(-3, 0.5, 6.9) };
+    const sc = new THREE6.Mesh(new THREE6.PlaneGeometry(3.8, 1.9), nurseryScrawl(this.name));
     sc.position.set(-2, 1.05, 7.927);
     sc.rotation.y = Math.PI;
     this.scene.add(sc);
     this.refs.scrawl = sc;
-    const cm = [10098712, 9048080, 6949900].map((c) => new THREE4.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+    const cm = [10098712, 9048080, 6949900].map((c) => new THREE6.MeshStandardMaterial({ color: c, roughness: 0.7 }));
     for (let i = 0; i < 6; i++) {
-      const c = this.mesh(new THREE4.CylinderGeometry(5e-3, 5e-3, 0.08, 8), cm[i % 3], -2.6 + Math.random() * 1.2, 5e-3, 7.3 + Math.random() * 0.5);
+      const c = this.mesh(new THREE6.CylinderGeometry(5e-3, 5e-3, 0.08, 8), cm[i % 3], -2.6 + Math.random() * 1.2, 5e-3, 7.3 + Math.random() * 0.5);
       c.rotation.z = Math.PI / 2;
       c.rotation.y = Math.random() * 3;
     }
   }
   outside() {
-    const ground = new THREE4.Mesh(new THREE4.PlaneGeometry(80, 80), new THREE4.MeshStandardMaterial({ color: 1317396, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(5, -0.08, 6);
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-    const ring = new THREE4.Mesh(new THREE4.CylinderGeometry(30, 30, 24, 48, 1, true), new THREE4.MeshBasicMaterial({ map: nightBackdrop(), side: THREE4.BackSide, color: 10134708, fog: false }));
-    ring.material.map.wrapS = THREE4.RepeatWrapping;
+    const ring = new THREE6.Mesh(new THREE6.CylinderGeometry(30, 30, 24, 48, 1, true), new THREE6.MeshBasicMaterial({ map: nightBackdrop(), side: THREE6.BackSide, color: 10134708, fog: false }));
+    ring.material.map.wrapS = THREE6.RepeatWrapping;
     ring.material.map.repeat.x = 4;
     ring.position.set(5, 10, 6);
     this.scene.add(ring);
     this.refs.sky = ring;
-    const fm = darkWood(53, [60, 55, 50]);
-    for (let i = -10; i < 22; i += 0.4) {
-      this.box(i - 0.05, 0, -4.52, i + 0.05, 1.1, -4.49, fm);
-      this.box(i - 0.05, 0, 15.99, i + 0.05, 1.1, 16.02, fm);
-    }
-    this.box(-10, 0.75, -4.55, 22, 0.85, -4.52, fm);
-    for (let i = 0; i < 24; i++) {
-      const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 12;
-      this.addStatic(new THREE4.CylinderGeometry(0.15, 0.3, 9, 8).translate(5 + Math.cos(a) * r, 4.5, 6 + Math.sin(a) * r), fm);
-    }
+    const fm = this.M.fence;
+    for (let i = -10; i < 22; i += 0.4) this.box(i - 0.05, 0, 15.99, i + 0.05, 1.1, 16.02, fm);
+    this.box(-10, 0.75, 15.95, 22, 0.85, 15.99, fm);
   }
   // which floor are we standing on?
-  surfaceAt(x, z) {
-    for (const f of this.floorZones) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.surface;
-    return "wood";
+  surfaceAt(x, z, lv = 0) {
+    for (const f of this.floorZones) if ((f.lv || 0) === lv && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.surface;
+    return lv === 0 ? "grass" : "wood";
   }
-  roomAt(x, z) {
-    for (const f of this.floorZones) if (f.name && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.name;
+  roomAt(x, z, lv = 0) {
+    for (const f of this.floorZones) if (f.name && (f.lv || 0) === lv && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return f.name;
     return null;
   }
 };
@@ -2895,7 +3709,7 @@ var Sound = class {
     if (!this.ctx) return;
     const t = this.now;
     const s = this.noiseSrc();
-    const f = surface === "tile" ? this.filt("bandpass", 2200, 1.2) : surface === "rug" ? this.filt("lowpass", 500) : this.filt("lowpass", 900);
+    const f = surface === "tile" ? this.filt("bandpass", 2200, 1.2) : surface === "concrete" ? this.filt("bandpass", 1500, 0.9) : surface === "grass" ? this.filt("bandpass", 3200, 0.6) : surface === "rug" ? this.filt("lowpass", 500) : this.filt("lowpass", 900);
     const g = this.out(pos, 0.25);
     this.env(g, t, 4e-3, (surface === "rug" ? 0.12 : 0.22) * vol, surface === "tile" ? 0.05 : 0.09);
     s.connect(f);
@@ -2911,6 +3725,61 @@ var Sound = class {
     o.start(t);
     o.stop(t + 0.12);
     if (surface === "wood" && Math.random() < 0.18) this.creak(pos, 0.5 * vol, 0.35 + Math.random() * 0.4);
+    if (surface === "grass") {
+      const s2 = this.noiseSrc();
+      const f2 = this.filt("highpass", 4e3);
+      const g3 = this.out(pos, 0.1);
+      this.env(g3, t + 0.02, 0.02, 0.08 * vol, 0.18);
+      s2.connect(f2);
+      f2.connect(g3);
+      s2.start(t, Math.random());
+      s2.stop(t + 0.3);
+    }
+  }
+  // your own breathing: held and shaky while hiding, ragged when out of breath
+  breath(on) {
+    if (!this.ctx) return;
+    if (on === void 0) {
+      for (let i = 0; i < 4; i++) setTimeout(() => this.breathOnce(0.09, 0.5), i * 650);
+      return;
+    }
+    clearInterval(this._br);
+    if (on) {
+      this._br = setInterval(() => this.breathOnce(0.045, 1.1), 2100);
+      this.breathOnce(0.05, 1.1);
+    }
+  }
+  breathOnce(vol, len) {
+    const t = this.now;
+    const s = this.noiseSrc();
+    const f = this.filt("bandpass", 900 + Math.random() * 300, 1.2);
+    const g = this.out(null, 0.05);
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + len * 0.4);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + len);
+    s.connect(f);
+    f.connect(g);
+    s.start(t, Math.random() * 2);
+    s.stop(t + len + 0.05);
+  }
+  // mains hum while the power is on
+  hum(on) {
+    if (!this.ctx) return;
+    if (!this._hum) {
+      this._hum = this.ctx.createGain();
+      this._hum.gain.value = 0;
+      this._hum.connect(this.master);
+      [60, 120, 180].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        o.frequency.value = f;
+        const g = this.ctx.createGain();
+        g.gain.value = [0.5, 0.3, 0.12][i];
+        o.connect(g);
+        g.connect(this._hum);
+        o.start();
+      });
+    }
+    this._hum.gain.setTargetAtTime(on ? 0.012 : 0, this.now, 0.3);
   }
   creak(pos, vol = 1, dur = 0.8) {
     if (!this.ctx) return;
@@ -3200,65 +4069,70 @@ var LULLABY = [76, 74, 72, 74, 76, 76, 76, null, 74, 74, 74, null, 76, 79, 79, n
 var BIRTHDAY = [67, 67, 69, 67, 72, 71, null, 67, 67, 69, 67, 74, 72, null, 67, 67, 79, 76, 72, 71, 69];
 
 // src/story.js
-import * as THREE6 from "three";
+import * as THREE9 from "three";
+import { RoundedBoxGeometry as RoundedBoxGeometry4 } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 // src/figures.js
-import * as THREE5 from "three";
+import * as THREE7 from "three";
+import { mergeGeometries as mergeGeometries3 } from "three/addons/utils/BufferGeometryUtils.js";
 var KINDS = {
   warm: { color: 16767400, emissive: 16754784, ei: 0.55, opacity: 0.42 },
-  cold: { color: 1711654, emissive: 857120, ei: 0.25, opacity: 0.9 }
+  cold: { color: 1711654, emissive: 857120, ei: 0.25, opacity: 0.9 },
+  other: { color: 12170154, emissive: 0, ei: 0, opacity: 1 }
 };
 function makeFigure({ h = 1.72, kind = "warm", child = false } = {}) {
   const k = KINDS[kind];
-  const mat = new THREE5.MeshStandardMaterial({ color: k.color, emissive: k.emissive, emissiveIntensity: k.ei, roughness: 0.9, transparent: true, opacity: k.opacity, depthWrite: kind === "cold" });
-  const root = new THREE5.Group();
+  const solid = kind === "other";
+  const mat = solid ? new THREE7.MeshPhysicalMaterial({ color: k.color, roughness: 0.55, sheen: 0.4, sheenColor: 10128010, sheenRoughness: 0.6 }) : new THREE7.MeshStandardMaterial({ color: k.color, emissive: k.emissive, emissiveIntensity: k.ei, roughness: 0.9, transparent: true, opacity: k.opacity, depthWrite: kind === "cold" });
+  const root = new THREE7.Group();
   const s = h / 1.72;
-  const body = new THREE5.Group();
+  const body = new THREE7.Group();
   body.scale.setScalar(s);
   root.add(body);
   const add = (parent, geo, y, sx = 1, sz = 1) => {
-    const m = new THREE5.Mesh(geo, mat);
+    const m = new THREE7.Mesh(geo, mat);
     m.position.y = y;
     m.scale.set(sx, 1, sz);
-    m.castShadow = kind === "cold";
+    m.castShadow = kind !== "warm";
     parent.add(m);
     return m;
   };
   const g = (parent, x, y, z = 0) => {
-    const o = new THREE5.Group();
+    const o = new THREE7.Group();
     o.position.set(x, y, z);
     parent.add(o);
     return o;
   };
   const hips = g(body, 0, 0.92);
   const torso = g(hips, 0, 0);
-  add(torso, new THREE5.CapsuleGeometry(0.14, 0.3, 6, 14), 0.27, 1.15, 0.68);
+  add(torso, new THREE7.CapsuleGeometry(0.14, 0.3, 6, 14), 0.27, 1.15, 0.68);
   const neck = g(torso, 0, 0.55);
   const head = g(neck, 0, 0.12);
   const hs = child ? 1.28 : 1;
-  const headMesh = add(head, new THREE5.SphereGeometry(0.105 * hs, 24, 18), 0.02, 0.92, 1.05);
+  const headMesh = add(head, new THREE7.SphereGeometry(0.105 * hs, 24, 18), 0.02, 0.92, 1.05);
   headMesh.scale.y = 1.12;
-  const hair = add(head, new THREE5.SphereGeometry(0.11 * hs, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), 0.04, 0.95, 1.08);
+  const hair = add(head, new THREE7.SphereGeometry(0.11 * hs, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), 0.04, 0.95, 1.08);
   hair.rotation.x = -0.25;
   const arm = (side) => {
     const sh = g(torso, side * 0.19, 0.48);
-    add(sh, new THREE5.CapsuleGeometry(0.045, 0.24, 4, 10), -0.15);
+    add(sh, new THREE7.CapsuleGeometry(0.045, 0.24, 4, 10), -0.15);
     const el = g(sh, 0, -0.31);
-    add(el, new THREE5.CapsuleGeometry(0.04, 0.22, 4, 10), -0.14);
-    const hand = add(el, new THREE5.SphereGeometry(0.045, 10, 8), -0.3, 0.8, 0.5);
+    add(el, new THREE7.CapsuleGeometry(0.04, 0.22, 4, 10), -0.14);
+    const hand = add(el, new THREE7.SphereGeometry(0.045, 10, 8), -0.3, 0.8, 0.5);
     return { sh, el };
   };
   const leg = (side) => {
     const hp = g(hips, side * 0.09, -0.02);
-    add(hp, new THREE5.CapsuleGeometry(0.07, 0.3, 4, 10), -0.22);
+    add(hp, new THREE7.CapsuleGeometry(0.07, 0.3, 4, 10), -0.22);
     const kn = g(hp, 0, -0.45);
-    add(kn, new THREE5.CapsuleGeometry(0.055, 0.32, 4, 10), -0.21);
-    add(kn, new THREE5.BoxGeometry(0.09, 0.06, 0.22), -0.44).position.z = 0.04;
+    add(kn, new THREE7.CapsuleGeometry(0.055, 0.32, 4, 10), -0.21);
+    add(kn, new THREE7.BoxGeometry(0.09, 0.06, 0.22), -0.44).position.z = 0.04;
     return { hp, kn };
   };
   const aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
   const J = { hips, torso, neck, head, shL: aL.sh, elL: aL.el, shR: aR.sh, elR: aR.el, hpL: lL.hp, knL: lL.kn, hpR: lR.hp, knR: lR.kn };
   let faceMesh = null;
+  if (solid) dressOther({ torso, head, hs, hair, J });
   const fig = {
     root,
     J,
@@ -3269,8 +4143,8 @@ function makeFigure({ h = 1.72, kind = "warm", child = false } = {}) {
     targetOpacity: 1,
     showFace() {
       if (faceMesh) return;
-      const fm = new THREE5.MeshStandardMaterial({ map: otherFace(), roughness: 0.8, emissive: 3353124, emissiveIntensity: 0.25 });
-      faceMesh = new THREE5.Mesh(new THREE5.SphereGeometry(0.107 * hs, 32, 24, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.18, Math.PI * 0.62), fm);
+      const fm = new THREE7.MeshStandardMaterial({ map: otherFace(), roughness: 0.8, emissive: 3353124, emissiveIntensity: 0.25 });
+      faceMesh = new THREE7.Mesh(new THREE7.SphereGeometry(0.107 * hs, 32, 24, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.18, Math.PI * 0.62), fm);
       faceMesh.scale.set(0.93, 1.13, 1.06);
       faceMesh.position.y = 0.02;
       head.add(faceMesh);
@@ -3302,13 +4176,61 @@ function makeFigure({ h = 1.72, kind = "warm", child = false } = {}) {
       body.position.y += ((fig.targetY || 0) - body.position.y) * a;
       fig.opacity += (fig.targetOpacity - fig.opacity) * (1 - Math.exp(-dt * 2.5));
       const flick = kind === "warm" ? 0.85 + Math.sin(t * 13 + root.id) * 0.05 + (Math.random() < 0.02 ? -0.4 : 0) : 1;
-      mat.opacity = k.opacity * fig.opacity * flick;
+      if (!solid) mat.opacity = k.opacity * fig.opacity * flick;
       root.visible = fig.opacity > 0.01;
       J.torso.scale.y = 1 + Math.sin(t * 1.6 + root.id) * 0.01;
     }
   };
   fig.pose(POSES.stand, true);
+  if (solid) fig.showFace();
   return fig;
+}
+var gownMat;
+var hairMat;
+function dressOther({ torso, head, hs, hair }) {
+  gownMat = gownMat || photo(fabric(60, [186, 178, 160]), "rough_linen", { uv: 1.2, color: false, normal: 1.2 });
+  gownMat.side = THREE7.DoubleSide;
+  hairMat = hairMat || new THREE7.MeshPhysicalMaterial({ color: 657415, roughness: 0.35, sheen: 1, sheenColor: 3156518 });
+  const prof = [[0.05, 0.6], [0.11, 0.57], [0.185, 0.5], [0.17, 0.3], [0.16, 0.12], [0.2, -0.05], [0.25, -0.35], [0.29, -0.62]].map((p) => new THREE7.Vector2(p[0], p[1]));
+  const g = new THREE7.LatheGeometry(prof, 40, 0, Math.PI * 2);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i), x = pos.getX(i), z = pos.getZ(i), a = Math.atan2(z, x);
+    const fold = Math.sin(a * 9) * 0.012 * Math.max(0, -y) + Math.sin(a * 23) * 4e-3;
+    const r = Math.hypot(x, z) + fold;
+    pos.setXYZ(i, Math.cos(a) * r, y + (y < -0.55 ? Math.sin(a * 5) * 0.03 : 0), Math.sin(a) * r * 0.72);
+  }
+  g.computeVertexNormals();
+  const gown = new THREE7.Mesh(g, gownMat);
+  gown.castShadow = true;
+  gown.receiveShadow = true;
+  torso.add(gown);
+  hair.visible = false;
+  const strands = [];
+  const cap = new THREE7.SphereGeometry(0.118 * hs, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  cap.rotateX(-0.3);
+  cap.translate(0, 0.035, -5e-3);
+  strands.push(cap);
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, front = Math.cos(a) > 0.55 ? Math.random() < 0.7 : false;
+    if (Math.cos(a) > 0.3 && !front) continue;
+    const r = 0.1 * hs, L = front ? 0.34 + Math.random() * 0.16 : 0.42 + Math.random() * 0.25;
+    const c = new THREE7.CylinderGeometry(6e-3, 2e-3, L, 4, 6);
+    const p = c.attributes.position;
+    for (let j = 0; j < p.count; j++) {
+      const yy = p.getY(j), t = 0.5 - yy / L;
+      p.setX(j, p.getX(j) + Math.sin(t * 3 + i) * 0.01);
+      p.setZ(j, p.getZ(j) + t * t * 0.05);
+    }
+    c.translate(0, -L / 2, 0);
+    const hx = Math.sin(a) * r, hz = Math.cos(a) * r;
+    c.rotateY(a);
+    c.translate(hx, 0.08 * hs, hz * 1.02 + (front ? 0.02 : 0));
+    strands.push(c.toNonIndexed());
+  }
+  const hm = new THREE7.Mesh(mergeGeometries3(strands.map((x) => x.index ? x.toNonIndexed() : x), false), hairMat);
+  hm.castShadow = true;
+  head.add(hm);
 }
 var P = Math.PI;
 var POSES = {
@@ -3323,9 +4245,472 @@ var POSES = {
   wave: { shR: [-2.6, 0, -0.3], elR: [-0.4, 0, 0] }
 };
 
+// src/hunter.js
+import * as THREE8 from "three";
+var V = (x, y, z) => new THREE8.Vector3(x, y, z);
+var NODES = {
+  K1: [3.9, 1.6],
+  K2: [3, 4.3],
+  KL: [5, 2.5],
+  KH: [3, 5],
+  L1: [6.3, 2.2],
+  L2: [7.6, 1],
+  L3: [10, 0.8],
+  L4: [12.2, 1],
+  L5: [9.6, 4.1],
+  L6: [7.9, 3.9],
+  LH: [9.5, 5],
+  H0: [0.7, 6],
+  H1: [2, 6],
+  H2: [3, 6],
+  H3: [6.5, 6],
+  H4: [9.5, 6],
+  H5: [11.5, 6],
+  H6: [13, 6],
+  Bd: [2, 7],
+  B1: [2, 8.6],
+  B2: [2.5, 10.4],
+  Cd: [6.5, 7],
+  C1: [6.5, 8.3],
+  C2: [6.6, 10.4],
+  Pd: [11.5, 7],
+  P1: [11, 8.2],
+  P2: [10.6, 10.6],
+  Nd: [0, 6],
+  N1: [-1.2, 6],
+  N2: [-2.2, 5.6]
+};
+var EDGES = [
+  "K1-K2",
+  "K1-KL",
+  "K2-KH",
+  "KH-H2",
+  "KL-L1",
+  "L1-L2",
+  "L2-L3",
+  "L3-L4",
+  "L1-L6",
+  "L6-L5",
+  "L3-L5",
+  "L5-LH",
+  "LH-H4",
+  "H0-H1",
+  "H1-H2",
+  "H2-H3",
+  "H3-H4",
+  "H4-H5",
+  "H5-H6",
+  "H1-Bd",
+  "Bd-B1",
+  "B1-B2",
+  "H3-Cd",
+  "Cd-C1",
+  "C1-C2",
+  "H5-Pd",
+  "Pd-P1",
+  "P1-P2",
+  "H0-Nd",
+  "Nd-N1",
+  "N1-N2"
+];
+var Hunter = class {
+  constructor(game2, story) {
+    this.g = game2;
+    this.st = story;
+    this.s = game2.sound;
+    this.h = game2.house;
+    this.adj = {};
+    for (const k in NODES) this.adj[k] = [];
+    for (const e of EDGES) {
+      const [a, b] = e.split("-");
+      this.adj[a].push(b);
+      this.adj[b].push(a);
+    }
+    this.state = "off";
+    this.path = [];
+    this.t = 0;
+    this.fig = makeFigure({ h: 1.2, kind: "other", child: true });
+    this.fig.opacity = 1;
+    this.fig.targetOpacity = 1;
+    this.fig.root.visible = false;
+    this.fig.update(0, 0);
+    this.fig.root.traverse((o) => {
+      if (o.isMesh) o.frustumCulled = false;
+    });
+    game2.scene.add(this.fig.root);
+    this.pos = V(0, 0, 0);
+    this.dir = 0;
+    this.speed = 0;
+    this.walkT = 0;
+    this.stepT = 0;
+    this.lastSeen = -99;
+    this.lastKnown = null;
+    this.seenHide = false;
+    this.active = false;
+    this.quietT = 0;
+  }
+  // ---------------------------------------------------------------- graph helpers
+  nodePos(k) {
+    const n = NODES[k];
+    return V(n[0], 0, n[1]);
+  }
+  usable(a, b) {
+    if ((a === "Nd" || b === "Nd") && this.h.refs.nurseryDoor.locked) return false;
+    return true;
+  }
+  nearest(p, visible = false) {
+    let best = null, bd = 1e9;
+    for (const k in NODES) {
+      if (k.startsWith("N") && this.h.refs.nurseryDoor.locked) continue;
+      const n = NODES[k];
+      const d = (n[0] - p.x) ** 2 + (n[1] - p.z) ** 2;
+      if (d < bd && (!visible || !this.blocked(p.x, p.z, n[0], n[1]))) {
+        bd = d;
+        best = k;
+      }
+    }
+    return best || "H3";
+  }
+  route(from, to) {
+    const prev = { [from]: null }, q = [from];
+    while (q.length) {
+      const c = q.shift();
+      if (c === to) break;
+      for (const n of this.adj[c]) if (!(n in prev) && this.usable(c, n)) {
+        prev[n] = c;
+        q.push(n);
+      }
+    }
+    if (!(to in prev)) return [];
+    const out = [];
+    for (let c = to; c; c = prev[c]) out.unshift(c);
+    return out;
+  }
+  // does a wall or closed door lie between two points?
+  blocked(ax, az, bx, bz) {
+    const dx = bx - ax, dz = bz - az;
+    for (const c of this.h.colliders) {
+      if (!c.on || (c.lv || 0) !== 0) continue;
+      let t0 = 0, t1 = 1;
+      for (const [p, d, lo, hi] of [[ax, dx, c.x0, c.x1], [az, dz, c.z0, c.z1]]) {
+        if (Math.abs(d) < 1e-9) {
+          if (p < lo || p > hi) {
+            t0 = 2;
+            break;
+          }
+          continue;
+        }
+        let a = (lo - p) / d, b = (hi - p) / d;
+        if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a);
+        t1 = Math.min(t1, b);
+        if (t0 > t1) break;
+      }
+      if (t0 <= t1 && t0 < 1 && t1 > 0) return true;
+    }
+    return false;
+  }
+  // ---------------------------------------------------------------- control
+  place(k) {
+    const p = this.nodePos(k);
+    this.pos.copy(p);
+    this.node = k;
+    this.path = [];
+    this.fig.root.position.copy(p);
+    this.fig.root.visible = true;
+  }
+  // start (or restart) a round: it counts somewhere you can hear, then looks
+  async begin(fromNode) {
+    const g = this.g;
+    this.active = true;
+    this.state = "counting";
+    this.fig.root.visible = false;
+    const far = fromNode || this.farNode();
+    this.place(far);
+    this.fig.root.visible = false;
+    const p = this.nodePos(far).setY(1);
+    const nums = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+    g.say(`<i>A child's voice, somewhere in the house:</i> "...${nums.slice(0, 3).join("... ")}..."`, 4);
+    for (let i = 0; i < nums.length; i++) {
+      if (!this.active) return;
+      this.s.voice(nums[i], { f0: 300, whisper: i % 3 === 2, pos: p, vol: 0.14 });
+      await g.wait(1);
+    }
+    if (!this.active) return;
+    g.say('"...twenty-eight... twenty-nine... thirty."', 3);
+    await g.wait(1.6);
+    this.s.voice("ready or not", { f0: 320, pos: p, vol: 0.2 });
+    g.say('"Ready or not."', 2.5);
+    await g.wait(1.2);
+    if (!this.active) return;
+    this.fig.root.visible = true;
+    this.state = "patrol";
+    this.roundT = 75 + Math.random() * 40;
+    this.pickPatrol();
+  }
+  stop() {
+    this.active = false;
+    this.state = "off";
+    this.fig.root.visible = false;
+  }
+  pause(on) {
+    this.paused = on;
+    if (on) this.fig.root.visible = false;
+    else if (this.active && this.state !== "counting" && this.state !== "quiet") this.fig.root.visible = true;
+  }
+  farNode() {
+    const gp = this.g.pos;
+    const ks = Object.keys(NODES).filter((k) => !k.startsWith("N") && !k.endsWith("d") && !["KH", "LH", "KL"].includes(k));
+    ks.sort((a, b) => this.nodePos(b).distanceToSquared(gp) - this.nodePos(a).distanceToSquared(gp));
+    return ks[Math.random() * 4 | 0];
+  }
+  pickPatrol() {
+    const g = this.g;
+    const ks = Object.keys(NODES).filter((k) => !k.endsWith("d") && this.nearest(this.pos) !== k);
+    let target;
+    if (g.level === 0 && !g.outdoors && Math.random() < 0.55) target = this.nearest(g.pos);
+    else target = ks[Math.random() * ks.length | 0];
+    this.goTo(target);
+  }
+  goTo(k) {
+    this.path = this.route(this.nearest(this.pos), k).map((n) => this.nodePos(n));
+    this.goal = k;
+  }
+  // ---------------------------------------------------------------- per frame
+  canSee() {
+    const g = this.g;
+    if (g.level !== 0 || g.outdoors || this.state === "counting") return false;
+    const pp = g.pos, d = Math.hypot(pp.x - this.pos.x, pp.z - this.pos.z);
+    if (g.hidden) return false;
+    const range = g.flashOn ? 11 : 4.5;
+    if (d > range) return false;
+    const fx = Math.sin(this.dir), fz = Math.cos(this.dir), dot = ((pp.x - this.pos.x) * fx + (pp.z - this.pos.z) * fz) / Math.max(d, 1e-3);
+    if (d > 1.6 && dot < 0.35 && !(g.flashOn && dot > -0.2 && d < 5)) return false;
+    return !this.blocked(this.pos.x, this.pos.z, pp.x, pp.z);
+  }
+  canHear() {
+    const g = this.g;
+    if (g.level !== 0 || g.hidden) return false;
+    const d = Math.hypot(g.pos.x - this.pos.x, g.pos.z - this.pos.z);
+    return g.running && d < 8 || g.bobAmt > 0.3 && d < 2.8;
+  }
+  update(dt) {
+    const g = this.g;
+    if (!this.active || this.paused || g.busy && !this.catching) return;
+    if (this.state === "counting" || this.catching) return;
+    this.t += dt;
+    if (this.state === "quiet") {
+      this.quietT -= dt;
+      if (this.quietT <= 0) this.begin();
+      return;
+    }
+    const sees = this.canSee();
+    if (sees) {
+      if (this.state !== "chase") {
+        this.s.sting(0.25);
+        g.flicker = 0.3;
+        this.s.voice("found you", { f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 });
+      }
+      this.state = "chase";
+      this.lastSeen = this.t;
+      this.lastKnown = g.pos.clone();
+    } else if (this.state !== "chase" && this.canHear()) {
+      this.state = "investigate";
+      this.lastKnown = g.pos.clone();
+      this.goTo(this.nearest(this.lastKnown, true));
+    }
+    if (g.hidden && this.t - this.lastSeen < 1.6 && this.state === "chase") {
+      this.seenHide = g.hidden;
+    }
+    let target = null, speed = 0.85;
+    if (this.state === "chase") {
+      speed = 2.05;
+      if (this.seenHide && g.hidden === this.seenHide) {
+        target = this.seenHide.reach;
+        if (this.pos.distanceTo(target) < 0.35) return this.catchPlayer(true);
+      } else if (sees) target = g.pos;
+      else if (this.t - this.lastSeen < 3.5) {
+        if (!this.path.length) this.goTo(this.nearest(this.lastKnown, true));
+        target = this.path[0] || this.lastKnown;
+        if (!this.blocked(this.pos.x, this.pos.z, this.lastKnown.x, this.lastKnown.z)) target = this.lastKnown;
+      } else {
+        this.state = "search";
+        this.searchT = 7;
+        this.goTo(this.nearest(this.lastKnown));
+      }
+      if (!g.hidden && Math.hypot(g.pos.x - this.pos.x, g.pos.z - this.pos.z) < 0.72) return this.catchPlayer(false);
+    }
+    if (this.state === "search") {
+      speed = 1.2;
+      this.searchT -= dt;
+      if (!this.path.length) {
+        if (this.searchT <= 0) {
+          this.state = "patrol";
+          this.pickPatrol();
+        } else this.goTo(Object.keys(NODES).filter((k) => this.adj[this.nearest(this.pos)].includes(k))[0] || "H3");
+      }
+    }
+    if (this.state === "investigate") {
+      speed = 1.25;
+      if (!this.path.length) {
+        this.state = "search";
+        this.searchT = 4;
+      }
+    }
+    if (this.state === "patrol") {
+      this.roundT -= dt;
+      if (this.roundT <= 0 && !this.inView()) {
+        this.state = "quiet";
+        this.quietT = 30 + Math.random() * 25;
+        this.fig.root.visible = false;
+        return;
+      }
+      if (!this.path.length) {
+        this.pauseT = (this.pauseT ?? 0) - dt;
+        if (this.pauseT <= 0) {
+          this.pauseT = 1.5 + Math.random() * 3;
+          this.pickPatrol();
+        }
+      }
+    }
+    if (!target && this.path.length) target = this.path[0];
+    if (target) {
+      const dx = target.x - this.pos.x, dz = target.z - this.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.12 && target === this.path[0]) this.path.shift();
+      else if (d > 0.01) {
+        const step = Math.min(d, speed * dt);
+        let nx = this.pos.x + dx / d * step, nz = this.pos.z + dz / d * step;
+        if (this.state === "chase" && target === g.pos) [nx, nz] = g.collide(nx, nz, 0.2, 0);
+        this.pos.x = nx;
+        this.pos.z = nz;
+        let want = Math.atan2(dx, dz), da = want - this.dir;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+        this.dir += da * (1 - Math.exp(-dt * (this.state === "chase" ? 10 : 4)));
+        this.speed = speed;
+        this.openDoors();
+      }
+    } else this.speed = 0;
+    this.animate(dt);
+    this.nearby(dt);
+  }
+  inView() {
+    const cam = this.g.camera, p = this.pos.clone().setY(0.9), v = p.clone().project(cam);
+    return Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && v.z < 1 && this.g.level === 0 && !this.blocked(this.g.pos.x, this.g.pos.z, this.pos.x, this.pos.z);
+  }
+  openDoors() {
+    for (const d of this.h.doors) {
+      if (d.locked || d.target > 0.5 || d === this.h.refs.frontDoor || d === this.h.refs.backDoor) continue;
+      if (Math.hypot(d.pos.x - this.pos.x, d.pos.z - this.pos.z) < 0.9) {
+        d.slam = this.state === "chase";
+        d.target = 1;
+        this.s.door(d.pos, true);
+      }
+    }
+  }
+  animate(dt) {
+    const f = this.fig, r = f.root, J = f.J;
+    r.position.set(this.pos.x, 0, this.pos.z);
+    r.rotation.y = this.dir;
+    const k = this.speed / 2.05;
+    this.walkT += dt * (2.5 + this.speed * 4.2);
+    const sw = Math.sin(this.walkT) * (0.25 + k * 0.4) * (this.speed > 0 ? 1 : 0);
+    J.hpL.rotation.x = sw;
+    J.hpR.rotation.x = -sw;
+    J.knL.rotation.x = Math.max(0, -sw) * 0.9;
+    J.knR.rotation.x = Math.max(0, sw) * 0.9;
+    J.shL.rotation.set(this.state === "chase" ? -0.15 : -sw * 0.25, 0, 0.06);
+    J.shR.rotation.set(this.state === "chase" ? -0.15 : sw * 0.25, 0, -0.06);
+    J.torso.rotation.x = 0.12 + k * 0.25;
+    J.head.rotation.x = -0.1 + Math.sin(this.t * 0.7) * 0.05;
+    this.twitch = (this.twitch ?? 0) - dt;
+    if (this.twitch <= 0) {
+      this.twitch = 2 + Math.random() * 4;
+      this.tw = (Math.random() - 0.5) * 1.2;
+    }
+    J.head.rotation.z += ((this.twitch > this.twitch - 0.15 && Math.random() < 0.02 ? this.tw : 0.35) - J.head.rotation.z) * Math.min(1, dt * 8);
+    f.root.children[0].position.y = Math.abs(Math.sin(this.walkT)) * 0.03 * (this.speed > 0 ? 1 : 0);
+    if (this.speed > 0) {
+      this.stepT -= dt;
+      if (this.stepT <= 0) {
+        this.stepT = Math.PI / (2.5 + this.speed * 4.2);
+        this.s.footstep(this.h.surfaceAt(this.pos.x, this.pos.z) === "tile" ? "tile" : "rug", this.pos.clone().setY(0.1), this.state === "chase" ? 0.6 : 0.35);
+      }
+    }
+  }
+  // what being near it does to you
+  nearby(dt) {
+    const g = this.g, d = g.level === 0 ? Math.hypot(g.pos.x - this.pos.x, g.pos.z - this.pos.z) : 99;
+    this.dist = d;
+    this.hbT = (this.hbT ?? 0) - dt;
+    if (d < 7 && this.hbT <= 0) {
+      this.hbT = 0.45 + d * 0.12;
+      this.s.heartbeat(0.25 + (7 - d) * 0.06);
+    }
+    if (d < 5 && Math.random() < dt * 0.8) g.flicker = 0.08 + Math.random() * 0.15;
+    this.giggleT = (this.giggleT ?? 6) - dt;
+    if (this.giggleT <= 0) {
+      this.giggleT = 9 + Math.random() * 12;
+      if (d < 12) this.s.voice(["hee hee", "where are you", "{name}".replace("{name}", g.name), "la la la la"][Math.random() * 4 | 0], { f0: 310, whisper: Math.random() < 0.5, pos: this.pos.clone().setY(1), vol: 0.12 });
+    }
+    this.s.setDread(Math.max(this.st.dread || 0.3, d < 10 ? 1 - d / 12 : 0));
+  }
+  // ---------------------------------------------------------------- caught
+  async catchPlayer(fromHide) {
+    const g = this.g;
+    if (this.catching) return;
+    this.catching = true;
+    g.busy = true;
+    g.lockMove = true;
+    g.lockLook = true;
+    const f = this.fig, J = f.J;
+    const cp = g.camera.position, fwd = new THREE8.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
+    fwd.y = 0;
+    fwd.normalize();
+    if (fromHide && g.hidden) {
+      const h = g.hidden;
+      f.root.position.set(h.reach.x, 0, h.reach.z);
+    } else f.root.position.set(cp.x + fwd.x * 0.55, 0, cp.z + fwd.z * 0.55);
+    f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - 1.38;
+    f.root.rotation.y = Math.atan2(cp.x - f.root.position.x, cp.z - f.root.position.z);
+    J.head.rotation.set(0.15, 0, 0.5);
+    J.torso.rotation.x = 0.35;
+    J.shL.rotation.set(-1.4, 0, 0.2);
+    J.shR.rotation.set(-1.4, 0, -0.2);
+    const toIt = new THREE8.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z);
+    g.yaw = Math.atan2(-toIt.x, -toIt.z);
+    g.pitch = -0.08;
+    g.flashOn = true;
+    g.flashPower = 1;
+    g.G.distort.value = 1;
+    this.s.sting(1);
+    this.s.voice("found you", { f0: 330, pos: cp, vol: 0.35 });
+    await g.wait(0.9);
+    g.G.fade.value = 1;
+    this.s.silence(2.5);
+    g.G.distort.value = 0;
+    this.fig.root.visible = false;
+    g.caught++;
+    await g.wait(2.2);
+    this.catching = false;
+    this.seenHide = false;
+    g.lockLook = false;
+    this.st.caught(g.caught);
+  }
+};
+
 // src/story.js
 var $ = (id) => document.getElementById(id);
-var V = (x, y, z) => new THREE6.Vector3(x, y, z);
+var V2 = (x, y, z) => new THREE9.Vector3(x, y, z);
+var CODE = "0317";
+var DIARY = [
+  { at: [1.25, 0.906, 0.36], rot: 0.3, text: `<p><i>March 17.</i></p><p>Ellis. Six pounds, two ounces. He never opened his eyes.</p><p>They let me hold him for an hour. I counted his fingers four times. I wanted to be sure I would remember.</p>` },
+  { at: [4.9, LEVEL_Y["-1"] + 0.906, 0.55], rot: -0.4, text: `<p>Frank buried him under the oak at the bottom of the garden. The hospital wanted to take him and I would not let them.</p><p>Frank made a cross out of two sticks. He couldn't bring himself to write the whole name.</p>` },
+  { at: [6.3, LEVEL_Y["1"] + 5e-3, 7.05], rot: 1.2, text: `<p>I hear him at night. Crying in the little room.</p><p>Frank says it is the pipes. Frank locked the door and hid the key somewhere I can't reach. As if I'd ever stop looking.</p>` },
+  { at: [15.2, 0.906, -12.6], rot: 0.15, text: `<p>We have {name} now. A good baby. A quiet baby.</p><p>But not mine. Not the way Ellis was mine. Is that a wicked thing to write down?</p>` },
+  { at: [13.6, 0.556, 10.08], rot: -0.2, text: `<p>Ellis is walking now. Nobody else can see him. He follows {name} from room to room.</p><p>He wants {name}'s things. {name}'s bed. {name}'s name.</p><p>He says there was only ever supposed to be one of them.</p>` },
+  { at: [-2.1, 0.456, 4.55], rot: 0.5, text: `<p>If I forget {name}, Ellis can stay.</p><p>I am trying so hard to forget. Every day a little more. It is easier than I thought it would be.</p><p>Forgive me.</p>` }
+];
 var Story = class {
   constructor(game2) {
     this.g = game2;
@@ -3333,49 +4718,51 @@ var Story = class {
     this.s = game2.sound;
     this.R = game2.house.refs;
     this.st = game2.state;
-    Object.assign(this.st, { mem: {}, noteRead: false, hasKey: false, phase: "arrive" });
+    Object.assign(this.st, { mem: {}, noteRead: false, hasKey: false, phase: "arrive", pages: [], items: {} });
     this.figs = [];
     this.h.past.forEach((o) => o.visible = false);
     game2.updaters.push((dt, t) => this.figs.forEach((f) => f.update(dt, t)));
     this.hintT = 0;
+    this.hunter = new Hunter(game2, this);
+    game2.updaters.push((dt) => this.hunter.update(dt));
+    this.dread = 0.2;
     this.wire();
   }
   // ---------------------------------------------------------------- props
   wire() {
     const g = this.g, h = this.h, R = this.R, st = this.st, N = () => g.name;
+    const free = () => !g.busy && this.hunter.state !== "chase";
+    const hit = (w, hh, d, x, y, z) => {
+      const m = new THREE9.Mesh(new THREE9.BoxGeometry(w, hh, d), new THREE9.MeshBasicMaterial({ visible: false }));
+      m.position.set(x, y, z);
+      g.scene.add(m);
+      return m;
+    };
     h.interact(R.note, { prompt: () => "Read the note", act: () => this.readNote() });
-    h.interact(R.heightMarks, { prompt: () => st.mem.marks ? "Pencil marks" : "Look at the pencil marks", act: () => st.mem.marks ? g.say("Two columns of pencil marks. Only one has your name. The other keeps going, years after you left.") : this.memMarks(), enabled: () => !g.busy });
-    h.interact(R.photo, { prompt: () => st.mem.photo ? "The photograph" : "Pick up the photograph", act: () => st.mem.photo ? g.say("Two children in the photo. One face has been scratched away with something sharp.") : this.memPhoto(), enabled: () => !g.busy });
+    h.interact(R.heightMarks, { prompt: () => st.mem.marks ? "Pencil marks" : "Look at the pencil marks", act: () => st.mem.marks ? g.say("Two columns of pencil marks. Only one has your name. The other keeps going, years after you left.") : this.memMarks(), enabled: free });
+    h.interact(R.photo, { prompt: () => st.mem.photo ? "The photograph" : "Pick up the photograph", act: () => st.mem.photo ? g.say("Two children in the photo. One face has been scratched away with something sharp.") : this.memPhoto(), enabled: free });
     h.interact(R.drawing, { prompt: () => "Look at the drawing", act: () => g.say(`A crayon drawing. MOM. DAD. ${N().toUpperCase()}. And a fourth figure, scribbled over in black so hard the paper tore. Underneath, someone wrote <i>ME</i>.`, 7) });
     h.interact(R.bear, { prompt: () => "Your old bear", act: () => g.say("One eye is missing. The other has been sewn back on, facing the wall.") });
     h.interact(R.scrawl, { prompt: () => "The wall", act: () => g.say(`Your name. Over and over, in red crayon, pressed so hard the wax flaked.`), enabled: () => g.room === "nursery" });
-    const bunkHit = new THREE6.Mesh(new THREE6.BoxGeometry(0.9, 0.5, 1.9), new THREE6.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-    bunkHit.position.set(R.bunk.x, 0.55, 10);
-    this.g.scene.add(bunkHit);
+    h.interact(R.calendar, { prompt: () => "The calendar", act: () => g.say("March. The 17th is circled in red, and someone has written a small <i>E.</i> inside the circle. The calendar is twenty-three years old.", 6) });
+    const bunkHit = hit(0.9, 0.5, 1.9, R.bunk.x, 0.55, 10);
     h.interact(bunkHit, {
       prompt: () => st.phase === "finale" ? "Hide under the bed" : "Touch the bottom bunk",
       act: () => st.phase === "finale" ? this.finale() : this.memBunk(),
-      enabled: () => !g.busy && (st.phase === "finale" || !st.mem.bunk)
+      enabled: () => free() && (st.phase === "finale" || !st.mem.bunk)
     });
     h.interact(R.phone.group, { prompt: () => "Answer the phone", act: () => this.answerPhone(), enabled: () => !!this.ringing });
     h.interact(R.drawer.group, {
-      prompt: () => R.drawer.target === 0 ? "Open the drawer" : R.key.visible ? "Take the key" : "Close the drawer",
+      prompt: () => R.drawer.target === 0 ? "Open the drawer" : "Close the drawer",
       act: () => {
         const d = R.drawer;
         if (d.target === 0) {
           d.target = 1;
-          this.s.creak(V(9.6, 0.9, 10), 0.4, 0.4);
-          if (!st.phoned) setTimeout(() => g.say("Old receipts. A red hair ribbon. Not yours."), 500);
-        } else if (R.key.visible) {
-          R.key.visible = false;
-          st.hasKey = true;
-          R.nurseryDoor.locked = false;
-          this.s.click();
-          g.say("A small brass key. It's warm, like someone was holding it.");
-          g.objective("Open the small room at the end of the hall.");
+          this.s.creak(V2(9.6, 0.9, 10), 0.4, 0.4);
+          setTimeout(() => g.say("Old receipts. A hospital bracelet, cut off, with no name on it. A red hair ribbon. Not yours."), 500);
         } else {
           d.target = 0;
-          this.s.thud(V(9.6, 0.9, 10), 0.2);
+          this.s.thud(V2(9.6, 0.9, 10), 0.2);
         }
       }
     });
@@ -3384,23 +4771,97 @@ var Story = class {
       d.open += (d.target - d.open) * (1 - Math.exp(-dt * 6));
       d.group.position.x = 9.56 + d.open * 0.34;
     });
-    h.interact(R.rocker.group, { prompt: () => st.mem.rocker ? "Stop the chair" : "Touch the rocking chair", act: () => st.mem.rocker ? this.stopChair() : this.memRocker(), enabled: () => !g.busy });
+    h.interact(R.rocker.group, { prompt: () => st.mem.rocker ? "Stop the chair" : "Touch the rocking chair", act: () => st.mem.rocker ? this.stopChair() : this.memRocker(), enabled: free });
     g.updaters.push((dt, t) => {
       const r = R.rocker;
       r.rock *= Math.exp(-dt * (r.keep ? 0 : 0.4));
       r.group.rotation.x = Math.sin(t * 2.4) * 0.12 * r.rock;
     });
-    h.interact(R.tv.mat ? this.tvMesh() : null, { prompt: () => "Turn off the TV", act: () => this.tvOff(), enabled: () => R.tv.on });
+    h.interact(this.tvMesh(), { prompt: () => "Turn off the TV", act: () => this.tvOff(), enabled: () => R.tv.on });
     g.updaters.push((dt) => {
       if (st.nurseryEntered) R.mobile.rotation.y += dt * 0.25;
     });
+    const BD = R.basementDoor;
+    h.interact(BD.pivot, { prompt: () => "Go down to the basement", act: () => this.toBasement(), enabled: () => !g.busy });
+    h.interact(R.stairs, { prompt: () => "Go back upstairs", act: () => this.fromBasement(), enabled: () => !g.busy });
+    h.interact(R.breaker.group, { prompt: () => g.power ? "The main switch" : "Pull the main switch", act: () => this.breaker() });
+    h.interact(R.pole, { prompt: () => "Take the hooked pole", act: () => {
+      R.pole.visible = false;
+      st.items.pole = true;
+      this.s.click();
+      g.say("A long wooden pole with a brass hook on the end. For the hatch in the hall ceiling.");
+      this.items();
+      if (st.wantPole) g.objective("Open the attic hatch in the hall ceiling.");
+    }, enabled: () => R.pole.visible });
+    h.interact(R.workbench, { prompt: () => st.mem.bench ? "The unfinished crib" : "Touch the crib rails", act: () => st.mem.bench ? g.say("Crib rails, sanded smooth and never put together. Somebody started on the little room long before there was a baby to put in it.", 6) : this.memBench(), enabled: free });
+    h.interact(R.freezer.hit, { prompt: () => "The freezer", act: () => g.say("It's humming, though the power is off. Inside, only frost. And small handprints on the inside of the lid.", 6) });
+    h.interact(R.crawl.hit, { prompt: () => "Look into the crawlspace", act: () => this.crawl() });
+    this.makeHatch();
+    h.interact(R.atticHatch, { prompt: () => "Climb down the ladder", act: () => this.fromAttic(), enabled: () => !g.busy && g.level === 1 });
+    h.interact(R.musicBox.group, { prompt: () => R.musicBox.key.visible ? "Take the key" : "Open the music box", act: () => this.musicBox(), enabled: () => !g.busy });
+    h.interact(hit(1.4, 0.6, 0.9, 2.3, LEVEL_Y["1"] + 0.3, 4.45), { prompt: () => st.mem.boxes ? `Boxes marked ${N().toUpperCase()}` : `Open the box marked ${N().toUpperCase()}'S THINGS`, act: () => st.mem.boxes ? g.say("Your winter coat. Your shoes. Your school photos, with the faces cut out.", 5) : this.memBoxes(), enabled: free });
+    h.interact(R.dressForm, { prompt: () => "The dress form", act: () => g.say("An old dress form under a dust sheet. It is about the height of a child.") });
+    h.interact(R.rockingHorse, { prompt: () => "Rocking horse", act: () => {
+      g.say("Its paint is worn away where small hands held the ears. Two sets of handprints.");
+      this.s.creak(R.rockingHorse.position.clone().setY(3.3), 0.4, 0.8);
+    } });
+    h.interact(R.swing.group, { prompt: () => st.mem.swing ? "The swing" : "Touch the swing", act: () => st.mem.swing ? g.say("The ropes are rotten through. It still sways, though there is no wind under the tree.") : this.memSwing(), enabled: free });
+    g.updaters.push((dt, t) => {
+      R.swing.group.rotation.z = Math.sin(t * 1.3) * (this.swingAmp ?? 0.05);
+    });
+    h.interact(R.grave.cross, { prompt: () => st.items.shovel && !R.grave.dug ? "Dig" : "A cross made of two sticks", act: () => this.grave() });
+    h.interact(hit(1.1, 0.3, 0.8, R.grave.pos.x, 0.1, R.grave.pos.z), { prompt: () => st.items.shovel && !R.grave.dug ? "Dig" : R.grave.dug ? "The hole" : "A small mound of earth", act: () => this.grave() });
+    h.interact(R.tin, { prompt: () => "Open the tin", act: () => this.openTin(), enabled: () => R.tin.visible && !st.items.tin });
+    h.interact(R.gate, { prompt: () => "Try the gate", act: () => {
+      this.s.click(R.gate.position);
+      g.say("Padlocked, and rusted solid. The fence is taller than you remember.");
+    } });
+    h.interact(R.gown, { prompt: () => "The washing line", act: () => g.say("A child's nightgown, pegged out in the rain. It is still warm.") });
+    h.interact(R.shovel, { prompt: () => "Take the shovel", act: () => {
+      R.shovel.visible = false;
+      st.items.shovel = true;
+      this.s.click();
+      g.say("A rusted shovel. There is dried earth on the blade.");
+      this.items();
+      g.objective("The mound under the oak.");
+    }, enabled: () => R.shovel.visible });
+    h.interact(R.teethJar, { prompt: () => "The jar", act: () => g.say("A jar of baby teeth. Far too many for one child.") });
+    this.hides = [
+      { name: "wardrobe", prompt: "Hide in the wardrobe", box: [0.6, 1.6, 0.5, 12.95, 1, 7.45], cam: V2(13.2, 1.5, 7.35), yaw: Math.PI, out: V2(12, 0, 7.75), reach: V2(12.95, 0, 7.95) },
+      { name: "bath", prompt: "Hide in the bath", box: [1.6, 0.6, 0.7, 0.95, 0.5, 11.55], cam: V2(0.95, 0.75, 11.6), yaw: 0.15, out: V2(1.5, 0, 10.6), reach: V2(1.4, 0, 10.85) },
+      { name: "bed", prompt: "Crawl under the bed", box: [1.9, 0.4, 1.5, 12.9, 0.2, 8.8], cam: V2(12.4, 0.2, 8.8), yaw: Math.PI / 2, out: V2(11.4, 0, 8.8), reach: V2(11.6, 0, 8.8) },
+      { name: "bunk", prompt: "Hide under the bunk", box: [0.9, 0.3, 1.9, R.bunk.x, 0.15, 10], cam: V2(R.bunk.x - 0.05, 0.17, 10.05), yaw: -Math.PI / 2, out: V2(5.6, 0, 10), reach: V2(5.45, 0, 10) }
+    ];
+    for (const hd of this.hides) {
+      const [w, hh, d, x, y, z] = hd.box;
+      h.interact(hit(w, hh, d, x, y, z), { prompt: () => hd.prompt, act: () => this.hide(hd), enabled: () => !g.busy && !g.hidden && (hd.name !== "bunk" || st.mem.bunk && st.phase !== "finale") });
+    }
+    this.pageMeshes = DIARY.map((p, i) => {
+      const m = new THREE9.Mesh(new THREE9.PlaneGeometry(0.15, 0.2), label(["", "~~~~~~~~", "~~~~~~", "~~~~~~~~~", "~~~~~"], { w: 150, h: 200, font: "16px Georgia", color: "rgba(40,40,90,.6)", tone: [226, 216, 190] }));
+      m.rotation.x = -Math.PI / 2;
+      m.rotation.z = p.rot;
+      m.position.set(...p.at);
+      g.scene.add(m);
+      h.interact(m, { prompt: () => "A torn diary page", act: () => this.readPage(i, m), enabled: () => m.visible });
+      return m;
+    });
+    h.refs.backDoor.onLocked = () => this.backDoor();
   }
   tvMesh() {
     let m = null;
     this.g.scene.traverse((o) => {
       if (o.isMesh && o.material === this.R.tv.mat) m = o;
     });
-    return m || new THREE6.Object3D();
+    return m || new THREE9.Object3D();
+  }
+  items() {
+    const st = this.st, it = [];
+    if (st.items.pole && !st.atticOpen) it.push("hooked pole");
+    if (st.hasKey && !st.nurseryOpened) it.push("small brass key");
+    if (st.items.shovel) it.push("shovel");
+    if (st.items.tin) it.push("hospital bracelet: ELLIS");
+    if (st.pages.length) it.push(`diary pages: ${st.pages.length} of ${DIARY.length}`);
+    $("items").innerHTML = it.join("<br>");
   }
   // ---------------------------------------------------------------- flow
   async begin() {
@@ -3412,7 +4873,7 @@ var Story = class {
     g.yaw = Math.PI / 2;
     g.pitch = -0.05;
     await this.cards(["Twenty-three years since you last stood in this house.", "It sells on Monday.", "The realtor asked you to walk through it one last time."]);
-    this.s.thud(V(14.2, 1, 6), 0.8);
+    this.s.thud(V2(14.2, 1, 6), 0.8);
     g.lockLook = false;
     g.tween(g.G.fade, "value", 0, 3.5);
     await g.wait(1.2);
@@ -3421,7 +4882,7 @@ var Story = class {
     g.lockMove = false;
     await g.wait(3);
     g.objective("The realtor left a note in the hall.");
-    g.say('<span class="hint">WASD to move \xB7 Mouse or swipe to look around \xB7 E or tap to interact \xB7 F to toggle flashlight \xB7 Shift to run</span>', 6);
+    g.say(g.touch.active ? '<span class="hint">Left stick to walk \xB7 Swipe to look around \xB7 USE or tap to interact \xB7 LIGHT for the flashlight \xB7 RUN to run</span>' : '<span class="hint">WASD to move \xB7 Mouse or swipe to look around \xB7 E or tap to interact \xB7 F to toggle flashlight \xB7 Shift to run</span>', 7);
   }
   cards(lines, each = 3.6) {
     return new Promise(async (res) => {
@@ -3441,26 +4902,42 @@ var Story = class {
   }
   readNote() {
     const g = this.g;
-    g.showNote(`<p>Hi!</p><p>Power is off until the sale on Monday, sorry. Please walk through and take anything you want to keep. The family said everything left is yours.</p><p>The little room at the end of the hall was locked when we got here. Key might be in the main bedroom?</p><p>Thanks so much,<br>Dana</p>`);
+    g.showNote(`<p>Hi!</p><p>Power's off until the sale on Monday, sorry. The breaker box is in the basement if you want to try it. Please walk through and take anything you want to keep. The family said everything left is yours.</p><p>Your old boxes are up in the attic (the pole for the hatch should be downstairs). The little room at the end of the hall was locked when we got here.</p><p>Thanks so much,<br>Dana</p>`);
     if (!this.st.noteRead) {
       this.st.noteRead = true;
       g._noteCb = () => g.objective("Walk through the house. Every room.");
     }
   }
+  readPage(i, m) {
+    const g = this.g, st = this.st;
+    m.visible = false;
+    if (!st.pages.includes(i)) st.pages.push(i);
+    this.s.click();
+    this.items();
+    g.showNote(`<p style="font-size:.8em;color:#6a604c">Diary page (${st.pages.length} of ${DIARY.length})</p>` + DIARY[i].text.replace(/\{name\}/g, g.name));
+    if (i === 0 || i === 1) st.knowsGrave = true;
+  }
   memDone(id) {
     this.st.mem[id] = true;
     const n = ["marks", "photo", "bunk"].filter((k) => this.st.mem[k]).length;
-    if (n === 3 && !this.st.phoned) this.g.wait(7).then(() => this.ringPhone());
-    if (n === 1) this.g.wait(12).then(() => {
-      this.s.door(this.R.bathDoor.pos, false);
-      this.R.bathDoor.target = 0;
-    });
+    if (n === 3 && !this.st.phoned && !this.st.phoneQueued) {
+      this.st.phoneQueued = true;
+      this.g.wait(7).then(() => this.ringPhone());
+    }
+    if (n === 1 && !this.st.bathSlam) {
+      this.st.bathSlam = true;
+      this.g.wait(12).then(() => {
+        this.s.door(this.R.bathDoor.pos, false);
+        this.R.bathDoor.target = 0;
+      });
+    }
   }
   // ---------------------------------------------------------------- memory plumbing
   async enter({ light, color = 16762506, power = 9, rain = 0.012 }) {
     const g = this.g;
     g.busy = true;
     g.lockMove = true;
+    this.hunter.pause(true);
     this.s.memoryIn();
     await g.tween(g.G.flash, "value", 0.9, 1.5);
     this.h.present.forEach((o) => o.visible = false);
@@ -3500,11 +4977,13 @@ var Story = class {
     g.flashOn = this.savedFlash ?? true;
     g.G.memory.value = 0;
     g.G.distort.value = 0;
-    this.s.setRain(0.06);
+    this.s.setRain(g.outdoors ? 0.22 : 0.06);
+    g._wasOut = void 0;
     this.s.setDread(this.dread || 0.2);
     await g.tween(g.G.flash, "value", 0, abrupt ? 0.5 : 1.4);
     g.busy = false;
     g.lockMove = false;
+    this.hunter.pause(false);
   }
   fig(opts, x, z, rotY, pose = "stand", y = 0) {
     const f = makeFigure(opts);
@@ -3518,12 +4997,11 @@ var Story = class {
     return f;
   }
   clearFigs() {
-    this.figs.forEach((f) => this.g.scene.remove(f.root));
+    this.figs.forEach((f) => f.root.removeFromParent());
     this.figs = [];
   }
-  // turn a figure's head toward the camera (can go past what a neck should allow)
   look(f, over = 1) {
-    const c = this.g.camera.position, p = new THREE6.Vector3();
+    const c = this.g.camera.position, p = new THREE9.Vector3();
     f.J.head.getWorldPosition(p);
     let a = Math.atan2(c.x - p.x, c.z - p.z) - f.root.rotation.y;
     while (a > Math.PI) a -= Math.PI * 2;
@@ -3553,22 +5031,23 @@ var Story = class {
     this.g.updaters.splice(this.g.updaters.indexOf(up), 1);
     f.J.hpL.rotation.x = f.J.hpR.rotation.x = f.J.shL.rotation.x = f.J.shR.rotation.x = 0;
   }
-  faceCam() {
-    const g = this.g;
-    return { x: g.camera.position.x, z: g.camera.position.z };
+  line(who, text, f0, fig, opts = {}) {
+    const p = new THREE9.Vector3();
+    if (fig) fig.J.head.getWorldPosition(p);
+    return this.g.line(who, text, { f0, pos: fig ? p : null, vol: 0.12, ...opts });
   }
-  // ---------------------------------------------------------------- MEMORY 1: the height marks
+  // ---------------------------------------------------------------- MEMORY: the height marks
   async memMarks() {
     const g = this.g;
-    await this.enter({ light: V(2.5, 2.3, 3.2) });
+    await this.enter({ light: V2(2.5, 2.3, 3.2) });
     const mom = this.fig({ h: 1.68 }, 3.68, 4.25, 0, "measure");
     const kid = this.fig({ h: 1.12, child: true }, 3.68, 4.74, Math.PI, "straight");
     await g.wait(1);
     await this.line("Mom", "Back against the wall. Heels on the floor.", 205, mom);
     await this.line("Mom", "Stand up straight, {name}.", 205, mom);
-    this.s.click(V(3.68, 1.2, 4.9));
+    this.s.click(V2(3.68, 1.2, 4.9));
     await g.wait(0.3);
-    this.s.click(V(3.7, 1.2, 4.9));
+    this.s.click(V2(3.7, 1.2, 4.9));
     await this.line("Mom", "Look at that. Taller than last year.", 205, mom, { hold: 0.4 });
     kid.targetOpacity = 0;
     this.walk(kid, 2.2, 3.6, 1.2);
@@ -3580,19 +5059,19 @@ var Story = class {
     other.targetOpacity = 1;
     this.s.setDread(0.5);
     await g.wait(1.6);
-    this.s.click(V(3.68, 1.3, 4.9));
+    this.s.click(V2(3.68, 1.3, 4.9));
     await this.line("Mom", "Oh, sweetheart. You've grown so much.", 190, mom, { hold: 0.8 });
     this.look(other);
     await g.wait(2.2);
     await this.exit(true);
     g.say("Two columns of pencil marks. Only one has your name. The other keeps going, years after you left.", 7);
-    this.dread = 0.25;
+    this.dread = Math.max(this.dread, 0.25);
     this.memDone("marks");
   }
-  // ---------------------------------------------------------------- MEMORY 2: the birthday
+  // ---------------------------------------------------------------- MEMORY: the birthday
   async memPhoto() {
     const g = this.g, C = this.R.cake;
-    await this.enter({ light: V(10.4, 2.3, 2.5), power: 3 });
+    await this.enter({ light: V2(10.4, 2.3, 2.5), power: 3 });
     C.light.intensity = 1.6;
     C.flames.forEach((f) => f.visible = true);
     const flick = (dt, t) => {
@@ -3606,7 +5085,7 @@ var Story = class {
     you.root.position.y = 0.2;
     other.root.position.y = 0.2;
     await g.wait(0.8);
-    const dur = this.s.musicBox(BIRTHDAY, { tempo: 0.38, pos: V(10.5, 1, 2.5), vol: 0.18 });
+    const dur = this.s.musicBox(BIRTHDAY, { tempo: 0.38, pos: V2(10.5, 1, 2.5), vol: 0.18 });
     await this.line("Dad", "Happy birthday, kiddo!", 120, dad);
     await this.line("Mom", "Make a wish, {name}.", 205, mom);
     await g.wait(Math.max(0, dur - 4));
@@ -3614,7 +5093,7 @@ var Story = class {
     for (const f of C.flames) {
       f.visible = false;
       C.light.intensity *= 0.8;
-      this.s.voice("f", { whisper: true, vol: 0.05, pos: V(10.5, 0.7, 2.5) });
+      this.s.voice("f", { whisper: true, vol: 0.05, pos: V2(10.5, 0.7, 2.5) });
       await g.wait(0.22);
     }
     C.light.intensity = 0;
@@ -3627,15 +5106,15 @@ var Story = class {
     g.updaters.splice(g.updaters.indexOf(flick), 1);
     await this.exit(true);
     g.say("In the photograph, one of the two children has had its face scratched away. You can't tell which one.", 7);
-    this.dread = 0.35;
+    this.dread = Math.max(this.dread, 0.35);
     this.memDone("photo");
     this.st.hallGhost = "armed";
     this.st.mirrorGhost = "armed";
   }
-  // ---------------------------------------------------------------- MEMORY 3: the bunk bed
+  // ---------------------------------------------------------------- MEMORY: the bunk bed
   async memBunk() {
     const g = this.g, B = this.R.bunk;
-    await this.enter({ light: V(6.5, 0.3, 11.6), color: 9085183, power: 1.2, rain: 0.04 });
+    await this.enter({ light: V2(6.5, 0.3, 11.6), color: 9085183, power: 1.2, rain: 0.04 });
     const top = this.fig({ h: 1.12, child: true }, B.x, 10.85, 0, "lie", 1.45);
     top.root.rotation.set(-Math.PI / 2, 0, 0);
     top.root.position.set(B.x, 1.48, 10.85);
@@ -3650,22 +5129,113 @@ var Story = class {
     await this.line("You", "I'm not going anywhere.", 300, top);
     await g.wait(2);
     await this.line("Below", "You will. She said she'd forget you. Like the others.", 240, bot, { whisper: true, vol: 0.18, hold: 0.6 });
-    this.s.creak(V(B.x, 0.6, 10), 0.6, 1.2);
+    this.s.creak(V2(B.x, 0.6, 10), 0.6, 1.2);
     await g.tween(bot.root.rotation, "x", -0.05, 2.2);
     this.look(bot);
     await g.wait(1.6);
     await this.exit(true);
     g.say("The bottom bunk is made up. Fresh sheets. You slept on the top. Nobody ever slept down here.", 7);
-    this.dread = 0.45;
+    this.dread = Math.max(this.dread, 0.45);
     this.memDone("bunk");
     this.st.bearTurn = "armed";
   }
-  line(who, text, f0, fig, opts = {}) {
-    const p = new THREE6.Vector3();
-    if (fig) fig.J.head.getWorldPosition(p);
-    return this.g.line(who, text, { f0, pos: fig ? p : null, vol: 0.12, ...opts });
+  // ---------------------------------------------------------------- MEMORY: the workbench (basement)
+  async memBench() {
+    const g = this.g, Y = LEVEL_Y["-1"];
+    await this.enter({ light: V2(4.3, Y + 2.2, 1.4), power: 5 });
+    const dad = this.fig({ h: 1.82 }, 4.4, 1.05, Math.PI, "lean", Y);
+    const you = this.fig({ h: 1.05, child: true }, 5.6, 1.6, -Math.PI * 0.7, "stand", Y);
+    let sand = 0;
+    const sander = (dt, t) => {
+      sand += dt;
+      dad.J.shR.rotation.x = -1 + Math.sin(t * 7) * 0.25;
+      dad.J.shL.rotation.x = -1 + Math.sin(t * 7 + 1) * 0.2;
+    };
+    g.updaters.push(sander);
+    const rasp = setInterval(() => this.s.voice("shh", { whisper: true, vol: 0.04, pos: V2(4.4, Y + 0.95, 0.5) }), 900);
+    await g.wait(1.2);
+    await this.line("Dad", "Pass me the sandpaper, {name}. The fine one.", 120, dad);
+    await this.line("You", "What are you making?", 300, you);
+    await this.line("Dad", "Your mother wants the little room ready.", 118, dad, { hold: 0.4 });
+    await this.line("You", "Is there going to be a baby?", 300, you, { hold: 0.6 });
+    clearInterval(rasp);
+    g.updaters.splice(g.updaters.indexOf(sander), 1);
+    await g.wait(1);
+    await this.line("Dad", "There already is.", 112, dad, { hold: 1 });
+    const other = this.fig({ h: 1.16, kind: "cold", child: true }, 1, 3.3, Math.PI, "sit", Y + 1.35);
+    this.s.creak(V2(1, Y + 1.4, 3.3), 0.5, 0.9);
+    await g.wait(1.2);
+    await this.line("Dad", "Don't tell your mother you've seen him. She thinks only she can.", 112, dad, { hold: 0.6 });
+    this.look(other);
+    await g.wait(2);
+    await this.exit(true);
+    g.say("Crib rails, sanded smooth and never put together.", 5);
+    this.dread = Math.max(this.dread, 0.4);
+    this.st.mem.bench = true;
   }
-  // ---------------------------------------------------------------- the phone
+  // ---------------------------------------------------------------- MEMORY: the boxes (attic)
+  async memBoxes() {
+    const g = this.g, Y = LEVEL_Y["1"], DF = this.R.dressForm;
+    await this.enter({ light: V2(4, Y + 1.9, 6), power: 4 });
+    DF.visible = false;
+    const mom = this.fig({ h: 1.68 }, 2.4, 5.1, Math.PI, "lean", Y);
+    const you = this.fig({ h: 1.08, child: true }, 3.6, 6, -Math.PI * 0.6, "stand", Y);
+    await g.wait(1);
+    await this.line("Mom", "Just the winter things, for now.", 200, mom);
+    await this.line("You", "But I still wear those.", 300, you);
+    await this.line("Mom", "Not for much longer, sweetheart.", 195, mom, { hold: 0.5 });
+    const other = this.fig({ h: 1.18, kind: "cold", child: true }, 5.4, 5.4, -Math.PI / 2, "stand", Y);
+    other.J.shL.rotation.z = 0.5;
+    other.J.shR.rotation.z = -0.5;
+    await g.wait(1.3);
+    mom.root.rotation.y = Math.PI / 2;
+    mom.pose(POSES.stand);
+    await this.line("Mom", "There. See? It fits him perfectly.", 205, mom, { hold: 0.8 });
+    this.look(other);
+    await g.wait(1.8);
+    await this.exit(true);
+    DF.visible = true;
+    DF.position.set(4.6, Y, 5.9);
+    this.h.colliders.filter((c) => c.lv === 1 && c.x0 > 5.1 && c.x0 < 5.3).forEach((c) => Object.assign(c, { x0: 4.4, x1: 4.8, z0: 5.7, z1: 6.1 }));
+    g.say("Your winter coat. Your shoes. Your school photos, with the faces cut out.", 6);
+    this.dread = Math.max(this.dread, 0.45);
+    this.st.mem.boxes = true;
+  }
+  // ---------------------------------------------------------------- MEMORY: the swing (garden)
+  async memSwing() {
+    const g = this.g, S = this.R.swing;
+    await this.enter({ light: V2(S.pos.x - 1, 3.2, S.pos.z + 1.5), color: 16769200, power: 7, rain: 0 });
+    this.swingAmp = 0.45;
+    const sw = this.fig({ h: 1.14, kind: "cold", child: true }, 0, 0, 0, "sit");
+    S.group.add(sw.root);
+    sw.root.position.set(0, -3.09, 0);
+    sw.root.rotation.y = Math.PI / 2;
+    const mom = this.fig({ h: 1.68 }, S.pos.x - 1, S.pos.z, Math.PI / 2, "stand");
+    const pushT = (dt, t) => {
+      const k = Math.sin(t * 1.3);
+      mom.J.shL.rotation.x = mom.J.shR.rotation.x = k < -0.6 ? -1.4 : -0.3;
+    };
+    g.updaters.push(pushT);
+    const you = this.fig({ h: 1.08, child: true }, S.pos.x + 0.3, S.pos.z + 1.8, Math.PI, "stand");
+    await g.wait(1.2);
+    await this.line("Mom", "Higher? Higher!", 215, mom, { hold: 0.3 });
+    this.s.voice("ha ha ha", { f0: 320, vol: 0.1, pos: S.pos });
+    await g.wait(1.5);
+    await this.line("You", "Mom, can I have a turn?", 300, you);
+    await g.wait(1);
+    await this.line("Mom", "Hold on tight, sweetheart!", 215, mom);
+    await this.line("You", "Mom?", 300, you, { hold: 0.6 });
+    await this.line("Mom", "{name}, go inside. It's getting cold.", 190, mom, { hold: 0.4 });
+    g.updaters.splice(g.updaters.indexOf(pushT), 1);
+    this.swingAmp = 0.05;
+    this.look(sw);
+    await this.line("???", "She doesn't hear you anymore.", 150, sw, { whisper: true, vol: 0.2, hold: 0.6 });
+    await this.exit(true);
+    g.say("The ropes are rotten through. Under the tree, a small mound of earth, and a cross made of two sticks.", 7);
+    this.dread = Math.max(this.dread, 0.4);
+    this.st.mem.swing = true;
+  }
+  // ---------------------------------------------------------------- the phone & the hunt
   ringPhone() {
     if (this.ringing || this.st.phoned) return;
     this.ringing = this.s.phone(this.R.phone.pos);
@@ -3690,23 +5260,57 @@ var Story = class {
     g.say("<i>...static. And breathing, very close to the receiver.</i>", 4);
     await g.wait(3.5);
     await g.line("Phone", "You're in my house.", { f0: 250, whisper: true, vol: 0.2 });
-    await g.wait(1);
+    await g.wait(0.8);
     await g.line("Phone", "She doesn't remember you. Why do you remember her?", { f0: 250, whisper: true, vol: 0.2 });
+    await g.wait(0.6);
+    await g.line("Phone", "Let's play hide and seek. The key is in the music box.", { f0: 260, whisper: true, vol: 0.2 });
+    await g.line("Phone", "If I find you, I get to keep you.", { f0: 250, whisper: true, vol: 0.22, hold: 0.4 });
     ng.gain.setTargetAtTime(0, c.currentTime, 0.02);
     n.stop(c.currentTime + 0.2);
     this.s.click();
     this.s.thud(this.R.phone.pos, 0.3);
     this.R.phone.handset.position.y = 0.11;
     this.R.phone.handset.rotation.x = 0;
+    if (g.power) {
+      g.powerFlicker = 1.2;
+      await g.wait(1.2);
+      this.setPower(false);
+      this.st.powerCut = true;
+      g.say("Every light in the house dies at once.", 4);
+    }
     g.busy = false;
     g.lockMove = false;
-    this.R.key.visible = true;
+    this.R.musicBox.key.visible = true;
     this.dread = 0.55;
     this.s.setDread(0.55);
     g.state.dread = true;
-    g.objective("Find the key to the small room.");
-    await g.wait(6);
+    g.objective("Find the key in the music box. Don't let it find you.");
+    await g.wait(1);
+    this.hunter.begin("B2");
+    await g.wait(3.5);
+    g.say('<span class="hint">If it sees you, run. Hide in a wardrobe, under a bed, or in the bath. It sees your flashlight from further away.</span>', 7);
+    await g.wait(20);
     this.tvOn();
+  }
+  caught(n) {
+    const g = this.g;
+    if (n >= 3) return this.endingTaken();
+    if (g.hidden) this.unhide(true);
+    g.camOverride = null;
+    g.level = 0;
+    g.pos.set(13, 0, 6);
+    g.yaw = Math.PI / 2;
+    g.pitch = -0.3;
+    g.vel.set(0, 0);
+    g.busy = false;
+    g.lockMove = true;
+    g.tween(g.G.fade, "value", 0, 3);
+    this.s.heartbeat(0.5);
+    g.wait(1).then(() => {
+      g.say(n === 1 ? "You come to on the hall floor. It let you go. Somewhere in the house, it starts counting again." : `"One more time," it whispers, from everywhere. "Then you're mine."`, 6);
+      g.lockMove = false;
+    });
+    g.wait(4).then(() => this.hunter.begin());
   }
   tvOn() {
     const T = this.R.tv;
@@ -3746,10 +5350,328 @@ var Story = class {
     this.s.click(T.pos);
     this.g.say("The plug is lying on the floor beside the socket.", 4);
   }
-  // ---------------------------------------------------------------- MEMORY 4: the nursery
+  // ---------------------------------------------------------------- power
+  setPower(on) {
+    const g = this.g;
+    g.power = on;
+    if (!this._glow) {
+      this._glow = /* @__PURE__ */ new Set();
+      g.scene.traverse((o) => {
+        if (o.isMesh && o.material && o.material.userData && o.material.userData.glow) this._glow.add(o.material);
+      });
+    }
+    for (const m of this._glow) m.emissiveIntensity = on ? m.userData.glow : 0;
+    if (on) this.s.hum && this.s.hum(true);
+    else this.s.hum && this.s.hum(false);
+  }
+  async breaker() {
+    const g = this.g, B = this.R.breaker, st = this.st;
+    if (g.power) {
+      g.say("The main switch is up. Upstairs, the lights are buzzing.");
+      return;
+    }
+    if (st.powerCut) {
+      this.s.click(B.group.position);
+      g.say("The main switch has been snapped clean off.");
+      return;
+    }
+    B.lever.rotation.x = -0.6;
+    this.s.thud(B.group.position, 0.5);
+    this.s.click(B.group.position);
+    g.powerFlicker = 0.8;
+    this.setPower(true);
+    await g.wait(1);
+    if (st.phoned) {
+      await g.wait(2.5);
+      g.powerFlicker = 0.6;
+      await g.wait(0.6);
+      this.s.sting(0.4);
+      this.setPower(false);
+      st.powerCut = true;
+      g.say("The bulbs flare white and burst, one after another, all through the house.", 5);
+      return;
+    }
+    g.say("Somewhere above you, the lights flicker on. Most of them.", 4);
+  }
+  // ---------------------------------------------------------------- basement
+  async toBasement() {
+    const g = this.g, D = this.R.basementDoor;
+    this.s.door(D.pos, true);
+    await g.tween(D.pivot.rotation, "y", D.base - 1.2, 0.8);
+    await g.goLevel(-1, 1, 1.45, 0, { steps: 12 });
+    D.pivot.rotation.y = D.base;
+    if (!this.st.basementSeen) {
+      this.st.basementSeen = true;
+      g.say("Fourteen steps. You used to count them in the dark. It smells of wet stone and something sweet.", 6);
+    }
+  }
+  async fromBasement() {
+    const g = this.g;
+    await g.goLevel(0, 1, 4.3, 0, { steps: 12 });
+    this.s.door(this.R.basementDoor.pos, false);
+  }
+  crawl() {
+    const g = this.g;
+    if (this.st.crawlSeen) {
+      g.say(`Small shoes, in pairs, in rows. A paper tag on each one. One of the tags says <i>${g.name}</i>.`, 6);
+      return;
+    }
+    this.st.crawlSeen = true;
+    this.s.sting(0.2);
+    g.say(`Shoes. Children's shoes, in pairs, lined up in rows in the dirt. Some are very old. Each has a paper tag with a name.`, 6);
+    g.wait(6.5).then(() => g.say(`Thomas. Ruth. Ada. Michael. Lily... and <i>${g.name}</i>. Your first school shoes.`, 6));
+  }
+  // ---------------------------------------------------------------- attic
+  makeHatch() {
+    const g = this.g, h = this.h, M = h.M;
+    const piv = new THREE9.Group();
+    piv.position.set(8, 2.69, 5.69);
+    g.scene.add(piv);
+    const panel = h.mesh(new RoundedBoxGeometry4(0.62, 0.03, 0.62, 2, 6e-3), M.paint, 0, -0.015, 0.31, { parent: piv });
+    h.mesh(new THREE9.TorusGeometry(0.02, 4e-3, 6, 12), M.brass, 0, -0.04, 0.55, { parent: piv }).rotation.x = Math.PI / 2;
+    const hole = new THREE9.Mesh(new THREE9.PlaneGeometry(0.6, 0.6), new THREE9.MeshBasicMaterial({ color: 0 }));
+    hole.rotation.x = Math.PI / 2;
+    hole.position.set(8, 2.695, 6);
+    hole.visible = false;
+    g.scene.add(hole);
+    const lad = new THREE9.Group();
+    lad.position.set(8, 2.69, 5.75);
+    lad.visible = false;
+    g.scene.add(lad);
+    const L = 2.95, ang = Math.atan2(1, 2.69);
+    for (const dx of [-0.22, 0.22]) {
+      const r = h.mesh(new THREE9.BoxGeometry(0.05, L, 0.03), M.oak, dx, -L / 2, 0, { parent: lad });
+    }
+    for (let i = 1; i < 11; i++) h.mesh(new THREE9.BoxGeometry(0.44, 0.025, 0.07), M.oak, 0, -i * 0.27, 0, { parent: lad });
+    lad.rotation.x = -ang;
+    this.hatch = { piv, hole, lad, open: false };
+    const hitM = new THREE9.Mesh(new THREE9.BoxGeometry(0.7, 0.3, 0.7), new THREE9.MeshBasicMaterial({ visible: false }));
+    hitM.position.set(8, 2.55, 6);
+    g.scene.add(hitM);
+    h.interact(hitM, {
+      prompt: () => this.hatch.open ? "Climb into the attic" : this.st.items.pole ? "Pull down the attic hatch" : "A hatch in the ceiling",
+      act: () => this.hatchAct(),
+      enabled: () => !g.busy && g.level === 0
+    });
+    h.interact(lad, { prompt: () => "Climb into the attic", act: () => this.toAttic(), enabled: () => !g.busy && this.hatch.open && g.level === 0 });
+  }
+  async hatchAct() {
+    const g = this.g, st = this.st, H = this.hatch;
+    if (H.open) return this.toAttic();
+    if (!st.items.pole) {
+      st.wantPole = true;
+      g.say("A hatch in the ceiling. Too high to reach. There used to be a pole with a hook for it.");
+      g.objective("Find the pole for the attic hatch. The basement?");
+      return;
+    }
+    H.open = true;
+    st.atticOpen = true;
+    this.items();
+    this.s.creak(V2(8, 2.6, 6), 0.8, 1.4);
+    await g.tween(H.piv.rotation, "x", 1.45, 1);
+    H.hole.visible = true;
+    H.lad.visible = true;
+    this.s.thud(V2(8, 0.2, 6.6), 0.5);
+    g.say("The ladder unfolds with a shriek of old springs. Above it, the dark smells of dust and mothballs.", 5);
+    if (st.wantPole) g.objective(st.phoned ? "Find the key in the music box." : "Walk through the house. Every room.");
+  }
+  async toAttic() {
+    await this.g.goLevel(1, 8, 6.85, Math.PI / 2, { steps: 9, climb: true });
+    if (!this.st.atticSeen) {
+      this.st.atticSeen = true;
+      this.g.say("Rain drums on the roof, inches above your head.", 4);
+      this.s.setRain(0.14);
+    }
+  }
+  async fromAttic() {
+    await this.g.goLevel(0, 7.3, 6.3, -Math.PI / 2, { steps: 9, climb: true });
+    this.s.setRain(0.06);
+  }
+  async musicBox() {
+    const g = this.g, MB = this.R.musicBox, st = this.st;
+    if (MB.key.visible) {
+      MB.key.visible = false;
+      st.hasKey = true;
+      this.R.nurseryDoor.locked = false;
+      this.s.click();
+      this.items();
+      g.say("A small brass key. It's warm, like someone was holding it.");
+      g.objective("Open the little room at the end of the hall.");
+      return;
+    }
+    if (MB.lid.rotation.x < -0.5) {
+      MB.lid.rotation.x = 0;
+      this.s.click(MB.pos);
+      return;
+    }
+    MB.lid.rotation.x = -1.6;
+    MB.dancer.visible = true;
+    this.s.musicBox(LULLABY.slice(0, 8), { tempo: 0.5, detune: 0.6, pos: MB.pos, vol: 0.13 });
+    g.say(st.phoned ? "" : "It plays the lullaby, slow and out of tune. The little velvet tray is empty.", 5);
+  }
+  // ---------------------------------------------------------------- the garden & the shed
+  async backDoor() {
+    const g = this.g, D = this.R.backDoor;
+    if (!this.st.backUnbolted) {
+      this.st.backUnbolted = true;
+      this.s.click(D.pos);
+      g.say("Bolted from the inside. The bolt is stiff, but it slides.", 4);
+    }
+    D.locked = false;
+    D.target = 1;
+    this.s.door(D.pos, true);
+  }
+  shedLock() {
+    const g = this.g;
+    if (g.codeOpen) return;
+    g.say("A number padlock. Four dials.");
+    this.openCode((code) => {
+      if (code === CODE) {
+        this.R.shedDoor.locked = false;
+        this.R.padlock.visible = false;
+        this.s.click(this.R.shedDoor.pos);
+        this.s.thud(this.R.shedDoor.pos, 0.3);
+        g.say("The lock drops open.");
+        return true;
+      }
+      this.s.click(this.R.shedDoor.pos);
+      this.st.codeTries = (this.st.codeTries || 0) + 1;
+      g.say(this.st.codeTries > 2 ? "It won't open. A date, maybe. Something that mattered to this family." : "It won't open.");
+      return false;
+    });
+  }
+  openCode(onTry) {
+    const g = this.g, el = $("code"), digs = el.querySelector(".digs");
+    const v = [0, 0, 0, 0];
+    g.codeOpen = true;
+    g.lockMove = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    const draw = () => {
+      digs.innerHTML = v.map((d, i) => `<div class="dig"><button data-i="${i}" data-d="1">&#9650;</button><span>${d}</span><button data-i="${i}" data-d="-1">&#9660;</button></div>`).join("");
+    };
+    draw();
+    el.classList.remove("hidden");
+    const close = () => {
+      el.classList.add("hidden");
+      g.codeOpen = false;
+      g.lockMove = false;
+      removeEventListener("keydown", key);
+      g.lock();
+    };
+    let cur = 0;
+    const tryIt = () => {
+      if (onTry(v.join(""))) close();
+    };
+    const key = (e) => {
+      if (/^Digit\d$/.test(e.code)) {
+        v[cur] = +e.code.slice(5);
+        cur = (cur + 1) % 4;
+        draw();
+      }
+      if (e.code === "Enter") tryIt();
+      if (e.code === "Escape" || e.code === "KeyE") close();
+    };
+    addEventListener("keydown", key);
+    digs.onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const i = +b.dataset.i;
+      v[i] = (v[i] + +b.dataset.d + 10) % 10;
+      this.s.click();
+      draw();
+    };
+    $("codeTry").onclick = tryIt;
+    $("codeBack").onclick = close;
+  }
+  async grave() {
+    const g = this.g, st = this.st, G = this.R.grave;
+    if (G.dug) {
+      g.say(st.items.tin ? "A small, empty hole." : "A rusted tin box in the bottom of the hole.");
+      return;
+    }
+    if (!st.items.shovel) {
+      g.say(st.knowsGrave ? "A small mound under the oak. The cross has an <i>E.</i> scratched into it. You need something to dig with." : "A small mound of earth under the tree. A cross made of two sticks, with an <i>E.</i> scratched into it.", 6);
+      if (!st.wantShovel) {
+        st.wantShovel = true;
+        g.objective("Something to dig with. The shed?");
+      }
+      return;
+    }
+    g.busy = true;
+    g.lockMove = true;
+    await g.tween(g.G.fade, "value", 0.85, 0.6);
+    for (let i = 0; i < 7; i++) {
+      this.s.footstep("grass", G.pos, 1.2);
+      this.s.thud(G.pos, 0.25);
+      await g.wait(0.65);
+    }
+    G.dug = true;
+    G.mound.visible = false;
+    G.hole.visible = true;
+    this.R.tin.visible = true;
+    this.R.tin.position.y = -0.04;
+    await g.tween(g.G.fade, "value", 0, 0.8);
+    g.busy = false;
+    g.lockMove = false;
+    g.say("Not deep. The shovel strikes metal. A small tin box.", 4);
+  }
+  openTin() {
+    const g = this.g, st = this.st;
+    st.items.tin = true;
+    this.R.tin.visible = false;
+    this.s.click();
+    this.items();
+    g.showNote(`<p>Inside the tin, wrapped in a baby blanket gone grey:</p><p>A hospital bracelet, small enough to fit around two of your fingers. <b>ELLIS</b>. March 17.</p><p>A lock of fine dark hair, tied with red thread.</p><p>A photograph of a woman in a hospital bed. She is holding something very small and looking at the camera as if daring it to take him away.</p>`);
+    g._noteCb = () => {
+      g.say("He had a name. Nobody has said it out loud in this house for a very long time.", 6);
+      this.dread = Math.max(this.dread, 0.5);
+    };
+  }
+  // ---------------------------------------------------------------- hiding
+  hide(hd) {
+    const g = this.g;
+    g.hidden = hd;
+    g.lockLook = false;
+    g.camOverride = { pos: hd.cam.clone() };
+    g.yaw = hd.yaw;
+    g.pitch = 0;
+    this.hideYaw = hd.yaw;
+    this._clamp = () => {
+      if (!g.hidden) return;
+      let d = g.yaw - this.hideYaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      g.yaw = this.hideYaw + Math.max(-0.8, Math.min(0.8, d));
+      g.pitch = Math.max(-0.35, Math.min(0.35, g.pitch));
+    };
+    g.updaters.push(this._clamp);
+    if (hd.name === "wardrobe") {
+      this.R.wardrobe.rotation.y = -0.08;
+      this.s.creak(hd.cam, 0.4, 0.5);
+    }
+    if (hd.name === "bath") this.s.footstep("tile", hd.cam, 0.6);
+    $("hideV").classList.add("on");
+    this.s.breath && this.s.breath(true);
+  }
+  unhide(silent) {
+    const g = this.g, hd = g.hidden;
+    if (!hd) return;
+    g.hidden = null;
+    g.camOverride = null;
+    g.pos.set(hd.out.x, 0, hd.out.z);
+    g.vel.set(0, 0);
+    g.updaters.splice(g.updaters.indexOf(this._clamp), 1);
+    if (hd.name === "wardrobe") {
+      this.R.wardrobe.rotation.y = -0.5;
+      if (!silent) this.s.creak(hd.cam, 0.4, 0.6);
+    }
+    $("hideV").classList.remove("on");
+    this.s.breath && this.s.breath(false);
+  }
+  // ---------------------------------------------------------------- MEMORY: the nursery
   async memRocker() {
     const g = this.g, Rk = this.R.rocker;
-    await this.enter({ light: V(-2, 2.3, 6), power: 3.5 });
+    await this.enter({ light: V2(-2, 2.3, 6), power: 3.5 });
     Rk.rock = 1;
     Rk.keep = true;
     const mom = this.fig({ h: 1.68 }, -3, 6.9, Math.PI * 0.82, "sitHug", 0);
@@ -3765,7 +5687,7 @@ var Story = class {
     };
     g.updaters.push(rockUp);
     this.s.rocking(Rk.pos, 10);
-    this.s.musicBox(LULLABY, { tempo: 0.55, detune: 0.4, pos: V(-2, 1, 4.5), vol: 0.15 });
+    this.s.musicBox(LULLABY, { tempo: 0.55, detune: 0.4, pos: V2(-2, 1, 4.5), vol: 0.15 });
     await g.wait(1.5);
     await this.line("Mom", "Shh. There you are. There you are.", 185, mom, { hold: 0.5 });
     await this.line("Mom", "My sweet one. My real one.", 185, mom, { hold: 0.8 });
@@ -3820,10 +5742,11 @@ var Story = class {
       return;
     }
     this.finaleArmed = true;
+    this.hunter.stop();
     g.say("The lock turns under your hand. Then, slowly, it turns back.", 4);
-    this.s.click(V(14, 1, 6));
+    this.s.click(V2(14, 1, 6));
     await g.wait(0.6);
-    this.s.click(V(14, 1, 6));
+    this.s.click(V2(14, 1, 6));
     await g.wait(2.5);
     const D = this.R.childDoor;
     D.slam = true;
@@ -3831,7 +5754,7 @@ var Story = class {
     this.s.thud(D.pos, 1);
     this.s.sting(0.25);
     await g.wait(1.5);
-    this.s.musicBox(LULLABY, { tempo: 0.6, detune: 0.7, pos: V(5.5, 0.8, 10), vol: 0.16 });
+    this.s.musicBox(LULLABY, { tempo: 0.6, detune: 0.7, pos: V2(5.5, 0.8, 10), vol: 0.16 });
     this.R.bunk.blanket.scale.y = 4;
     this.R.bunk.blanket.position.y = 0.7;
     st.phase = "finale";
@@ -3843,9 +5766,9 @@ var Story = class {
     g.lockMove = true;
     this.R.bunk.blanket.scale.y = 1;
     this.R.bunk.blanket.position.y = 0.63;
-    this.s.footstep("wood", V(B.x + 0.6, 0, 10), 1);
+    this.s.footstep("wood", V2(B.x + 0.6, 0, 10), 1);
     await g.tween(g.G.fade, "value", 1, 0.8);
-    g.camOverride = { pos: V(B.x - 0.05, 0.17, 10.05) };
+    g.camOverride = { pos: V2(B.x - 0.05, 0.17, 10.05) };
     g.yaw = -Math.PI / 2;
     g.pitch = 0.04;
     g.flashOn = true;
@@ -3864,7 +5787,7 @@ var Story = class {
     await g.wait(1.2);
     this.s.heartbeat(0.45);
     await g.wait(1.4);
-    await this.enter({ light: V(6.8, 2.3, 9.5), power: 6 });
+    await this.enter({ light: V2(6.8, 2.3, 9.5), power: 6 });
     D.target = 1;
     D.amt = 1;
     const mom = this.fig({ h: 1.68 }, 6.5, 7.4, 0, "stand");
@@ -3872,9 +5795,9 @@ var Story = class {
     const other = this.fig({ h: 1.16, kind: "cold", child: true }, 6.3, 7.6, 0, "stand");
     await Promise.all([this.walk(other, 5.4, 10.4, 0.8), this.walk(mom, 5.55, 9.7, 0.8), g.wait(0.6).then(() => this.walk(dad, 6.2, 10.9, 0.8))]);
     other.targetOpacity = 0;
-    this.s.creak(V(B.x, 0.5, 10), 0.8, 1.4);
+    this.s.creak(V2(B.x, 0.5, 10), 0.8, 1.4);
     await g.wait(0.5);
-    this.s.thud(V(B.x, 0.5, 10), 0.3);
+    this.s.thud(V2(B.x, 0.5, 10), 0.3);
     mom.root.rotation.y = -Math.PI / 2;
     dad.root.rotation.y = -Math.PI / 2;
     await this.line("Mom", "In you get.", 205, mom);
@@ -3882,7 +5805,7 @@ var Story = class {
     await this.line("Dad", "Big day tomorrow. Lots of new things.", 120, dad);
     await this.line("Mom", "Goodnight, {name}.", 200, mom, { hold: 0.6 });
     await this.line("Dad", "Sleep tight, {name}.", 118, dad, { hold: 0.4 });
-    await this.line(g.name, "Goodnight, Mom. Goodnight, Dad.", 255, null, { whisper: true, pos: V(B.x, 0.7, 10), vol: 0.14, hold: 0.8 });
+    await this.line(g.name, "Goodnight, Mom. Goodnight, Dad.", 255, null, { whisper: true, pos: V2(B.x, 0.7, 10), vol: 0.14, hold: 0.8 });
     mom.pose(POSES.stand);
     await Promise.all([this.walk(mom, 6.5, 7.5, 0.8), this.walk(dad, 6.7, 7.6, 0.8)]);
     mom.targetOpacity = 0;
@@ -3905,19 +5828,25 @@ var Story = class {
       this.s.heartbeat(0.5 + i * 0.08);
       await g.wait(1 - i * 0.08);
     }
-    this.s.creak(V(B.x, 0.6, 10), 0.6, 1.6);
+    this.s.creak(V2(B.x, 0.6, 10), 0.6, 1.6);
     await g.wait(2.2);
     const head = this.makeHangingHead();
     head.position.set(B.x + 0.68, 0.95, 10.05);
     g.scene.add(head);
-    this.s.creak(V(B.x + 0.6, 0.6, 10), 0.4, 2);
+    this.s.creak(V2(B.x + 0.6, 0.6, 10), 0.4, 2);
     g.yaw = -Math.PI / 2;
     g.flashOn = true;
     g.flashPower = 0.6;
     await g.tween(head.position, "y", 0.33, 3.2, (t) => 1 - Math.pow(1 - t, 3));
     await g.wait(1.2);
     await this.g.line("", `${g.name}.`, { whisper: true, vol: 0.25, pos: head.position, f0: 240 });
-    await g.wait(0.6);
+    if (this.st.items.tin) {
+      const said = await this.choice("Say his name", 7);
+      if (said) {
+        g.updaters.splice(g.updaters.indexOf(clamp2), 1);
+        return this.endingRemembered(head);
+      }
+    } else await g.wait(0.6);
     await this.g.line("", "It's my turn to remember you.", { whisper: true, vol: 0.28, pos: head.position, f0: 240, gap: 0 });
     g.tween(head.position, "x", B.x + 0.38, 0.25, (t) => t);
     g.G.distort.value = 1;
@@ -3930,32 +5859,62 @@ var Story = class {
     await g.wait(3);
     this.epilogue();
   }
+  // a timed choice: shows a prompt, resolves true if the player presses E / taps USE in time
+  choice(text, secs) {
+    const g = this.g;
+    return new Promise((res) => {
+      const pr = $("prompt");
+      let done = false;
+      g.choiceCb = () => {
+        if (done) return;
+        done = true;
+        g.choiceCb = null;
+        pr.classList.remove("show");
+        res(true);
+      };
+      const show = () => {
+        if (done) return;
+        pr.innerHTML = `<b>${g.touch.active ? "USE" : "E"}</b> ${text}`;
+        pr.classList.add("show");
+      };
+      const iv = setInterval(show, 100);
+      g.wait(secs).then(() => {
+        clearInterval(iv);
+        if (!done) {
+          done = true;
+          g.choiceCb = null;
+          pr.classList.remove("show");
+          res(false);
+        }
+      });
+    });
+  }
   makeHangingHead() {
-    const outer = new THREE6.Group();
+    const outer = new THREE9.Group();
     outer.rotation.y = -Math.PI / 2;
-    const inner = new THREE6.Group();
+    const inner = new THREE9.Group();
     inner.rotation.z = Math.PI;
     outer.add(inner);
-    const skin = new THREE6.MeshStandardMaterial({ color: 14209218, roughness: 0.75 });
-    const face = new THREE6.Mesh(new THREE6.SphereGeometry(0.11, 40, 30, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.12, Math.PI * 0.7), new THREE6.MeshStandardMaterial({ map: otherFace(), roughness: 0.7 }));
+    const skin = new THREE9.MeshStandardMaterial({ color: 14209218, roughness: 0.75 });
+    const face = new THREE9.Mesh(new THREE9.SphereGeometry(0.11, 40, 30, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.12, Math.PI * 0.7), new THREE9.MeshStandardMaterial({ map: otherFace(), roughness: 0.7 }));
     face.scale.set(0.9, 1.15, 1);
     inner.add(face);
-    const back = new THREE6.Mesh(new THREE6.SphereGeometry(0.108, 30, 20), skin);
+    const back = new THREE9.Mesh(new THREE9.SphereGeometry(0.108, 30, 20), skin);
     back.scale.set(0.9, 1.14, 0.98);
     inner.add(back);
-    const hairM = new THREE6.MeshStandardMaterial({ color: 722950, roughness: 0.6 });
-    const cap = new THREE6.Mesh(new THREE6.SphereGeometry(0.115, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
+    const hairM = new THREE9.MeshStandardMaterial({ color: 722950, roughness: 0.6 });
+    const cap = new THREE9.Mesh(new THREE9.SphereGeometry(0.115, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
     cap.position.set(0, 0.02, -0.01);
     cap.rotation.x = -0.35;
     inner.add(cap);
     for (let i = 0; i < 70; i++) {
       const a = Math.random() * Math.PI * 2, r = 0.06 + Math.random() * 0.05, l = 0.25 + Math.random() * 0.35;
-      const s = new THREE6.Mesh(new THREE6.CylinderGeometry(4e-3, 15e-4, l, 4), hairM);
+      const s = new THREE9.Mesh(new THREE9.CylinderGeometry(4e-3, 15e-4, l, 4), hairM);
       s.position.set(Math.cos(a) * r, 0.1 + l / 2, Math.sin(a) * r * 0.9 - 0.02);
       s.rotation.set((Math.random() - 0.5) * 0.2, 0, (Math.random() - 0.5) * 0.2);
       inner.add(s);
     }
-    const neck = new THREE6.Mesh(new THREE6.CylinderGeometry(0.04, 0.045, 0.5), new THREE6.MeshStandardMaterial({ color: 2106412, roughness: 0.9 }));
+    const neck = new THREE9.Mesh(new THREE9.CylinderGeometry(0.04, 0.045, 0.5), new THREE9.MeshStandardMaterial({ color: 2106412, roughness: 0.9 }));
     neck.position.y = -0.33;
     inner.add(neck);
     outer.traverse((o) => {
@@ -3963,60 +5922,149 @@ var Story = class {
     });
     return outer;
   }
+  // ---------------------------------------------------------------- endings
+  endCard(n, name, lines) {
+    for (const id of ["hud", "obj", "items", "prompt", "dot", "stam", "touch", "sub"]) {
+      const e = $(id);
+      if (e) e.style.display = "none";
+    }
+    const el = $("cards");
+    el.classList.remove("hidden");
+    el.innerHTML = `<div class="end in"><h1>THE HOUSE REMEMBERS YOU</h1><p>Ending ${n} of 3: <i>${name}</i></p>${lines || ""}<p>Thank you for playing.</p><button id="again">Walk through again</button></div>`;
+    $("again").onclick = () => location.reload();
+  }
+  voicemail(from, paras) {
+    const el = $("cards");
+    el.classList.remove("hidden");
+    el.innerHTML = `<div class="vm in"><div class="vmh">1 new voicemail &middot; ${from} &middot; 9:14 AM</div>${paras.map((p) => `<p>"${p}"</p>`).join("")}</div>`;
+  }
   async epilogue() {
     const g = this.g;
     await this.cards(["Monday."], 2.8);
-    const el = $("cards");
-    el.classList.remove("hidden");
-    el.innerHTML = `<div class="vm in"><div class="vmh">1 new voicemail &middot; Dana (Agency) &middot; 9:14 AM</div>
-      <p>"Hi, it's Dana. Quick thing, a bit odd. I mentioned you to the family and they were... confused. They said they only ever had the one child."</p>
-      <p>"Anyway! The buyers loved the house. Their little one has already picked out a room."</p></div>`;
+    this.voicemail("Dana (Agency)", ["Hi, it's Dana. Quick thing, a bit odd. I mentioned you to the family and they were... confused. They said they only ever had the one child.", "Anyway! The buyers loved the house. Their little one has already picked out a room."]);
     await g.wait(11);
-    el.innerHTML = `<div class="end in"><h1>THE HOUSE REMEMBERS YOU</h1><p>Thank you for playing.</p><button id="again">Walk through again</button></div>`;
-    $("again").onclick = () => location.reload();
+    this.endCard(1, "Replaced", this.st.items.tin ? "" : '<p style="font-size:13px;color:#5e584e">There was something buried under the oak. Did he have a name?</p>');
+  }
+  async endingRemembered(head) {
+    const g = this.g, B = this.R.bunk;
+    this.s.voice("ellis", { f0: 255, pos: g.camera.position, vol: 0.25 });
+    g.say(`<span class="who">${g.name}</span>Ellis.`, 3);
+    await g.wait(2.2);
+    await g.line("", "...", { whisper: true, vol: 0.1, pos: head.position, f0: 240 });
+    await g.line("", "Say it again.", { whisper: true, vol: 0.2, pos: head.position, f0: 240 });
+    this.s.voice("ellis", { f0: 250, pos: g.camera.position, vol: 0.25 });
+    g.say(`<span class="who">${g.name}</span>Ellis. Your name is Ellis.`, 3.5);
+    await g.wait(3);
+    await g.tween(head.position, "y", 0.95, 2.4);
+    g.scene.remove(head);
+    await this.enter({ light: V2(6.5, 2.3, 9.6), color: 16767144, power: 6, rain: 0 });
+    g.camOverride = null;
+    g.pos.set(6.4, 0, 8.4);
+    g.yaw = Math.PI * 0.85;
+    g.pitch = -0.05;
+    const mom = this.fig({ h: 1.68 }, 7.4, 10.6, Math.PI * 1.15, "sitHug", 0);
+    const baby = this.fig({ h: 0.7, kind: "warm", child: true }, 0, 0, 0, "sit");
+    mom.J.torso.add(baby.root);
+    baby.root.position.set(0, -0.1, 0.24);
+    baby.root.scale.setScalar(0.7);
+    const ellis = this.fig({ h: 1.16, kind: "cold", child: true }, 5.6, 9.2, Math.PI * 0.4, "stand");
+    await g.wait(1.5);
+    await this.line("Mom", "Ellis. My Ellis. Six pounds, two ounces.", 185, mom, { hold: 0.8 });
+    await this.line("Mom", "I counted your fingers four times so I would remember.", 180, mom, { hold: 0.8 });
+    await this.walk(ellis, 7, 10.3, 0.6);
+    ellis.mat.color.set(16767400);
+    ellis.mat.emissive.set(16754784);
+    ellis.mat.emissiveIntensity = 0.5;
+    ellis.targetOpacity = 0;
+    this.look(mom);
+    await this.line("Mom", "And {name}. I remember {name} too. I'm so sorry.", 180, mom, { hold: 1.2 });
+    mom.targetOpacity = 0;
+    baby.targetOpacity = 0;
+    await g.wait(2.5);
+    await this.exit(false);
+    this.s.setRain(0);
+    g.moonBase = 3.2;
+    g.moon.intensity = 3.2;
+    g.moon.color.set(16763024);
+    g.hemi.color.set(13152400);
+    g.hemi.intensity = 0.55;
+    this.h.refs.sky.material.color.set(14203040);
+    g.flashOn = false;
+    this.s.setDread(0);
+    g.say("Grey morning light through the curtains. The rain has stopped. Somewhere downstairs, the front door is standing open.", 7);
+    await g.wait(8);
+    g.G.fade.value = 0;
+    await g.tween(g.G.fade, "value", 1, 3);
+    g.ending = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    await this.cards(["Monday."], 2.8);
+    this.voicemail("Dana (Agency)", ["Hi, it's Dana. So, the mother called me herself this morning. She asked if someone could put flowers under the oak in the back garden. She was crying.", `She said to tell you she remembers you. She said to say your name, so I am. ${g.name}.`, "Anyway. The sale went through. Take care of yourself, okay?"]);
+    await g.wait(13);
+    this.endCard(2, "Remembered");
+  }
+  async endingTaken() {
+    const g = this.g;
+    g.ending = true;
+    this.hunter.stop();
+    if (document.pointerLockElement) document.exitPointerLock();
+    await this.cards(["It is very dark in the little room.", "Downstairs, you can hear them calling your name.", "They aren't talking to you."], 3.4);
+    this.voicemail("Dana (Agency)", ["Hi, it's Dana! I've been trying to reach you. The family says you never came by? The key's still under the mat.", "Oh, and the buyers asked me something funny. Their little one keeps saying there's a kid in the walls who wants to play hide and seek."]);
+    await g.wait(12);
+    this.endCard(3, "Taken");
   }
   // ---------------------------------------------------------------- ambient scares & triggers
   update(dt) {
     const g = this.g, st = this.st, R = this.R;
     if (g.busy) return;
-    const cam = g.camera, fwd = new THREE6.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const cam = g.camera, fwd = new THREE9.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.hintT -= dt;
     if (this.hintT <= 0 && st.noteRead) {
       this.hintT = 4 + Math.random() * 3;
       const spots = [];
-      if (!st.mem.marks) spots.push(V(3.68, 1.2, 4.85));
-      if (!st.mem.photo) spots.push(V(13.6, 1.45, 2.55));
-      if (!st.mem.bunk) spots.push(V(R.bunk.x, 0.7, 10));
+      if (!st.mem.marks) spots.push(V2(3.68, 1.2, 4.85));
+      if (!st.mem.photo) spots.push(V2(13.6, 1.45, 2.55));
+      if (!st.mem.bunk) spots.push(V2(R.bunk.x, 0.7, 10));
       if (st.nurseryEntered && !st.mem.rocker) spots.push(R.rocker.pos);
+      if (!st.mem.bench) spots.push(V2(4.4, LEVEL_Y["-1"] + 1, 0.45));
+      if (!st.mem.boxes) spots.push(V2(2.3, LEVEL_Y["1"] + 0.5, 4.45));
+      if (!st.mem.swing) spots.push(R.swing.pos);
       for (const p of spots) if (p.distanceTo(cam.position) < 4.5) {
         this.s.musicBox([[76, 79, 72, 74][Math.random() * 4 | 0]], { pos: p, vol: 0.09 });
         break;
       }
     }
-    if (st.hallGhost === "armed" && g.room === "hall" && g.pos.x > 6 && fwd.x < -0.9) {
-      st.hallGhost = "done";
-      this.hallGhost();
+    if (g.level === 0) {
+      if (st.hallGhost === "armed" && g.room === "hall" && g.pos.x > 6 && fwd.x < -0.9 && this.hunter.state === "off") {
+        st.hallGhost = "done";
+        this.hallGhost();
+      }
+      if (st.mirrorGhost === "armed" && g.room === "bath" && g.pos.z < 9.8 && g.pos.x < 1.9 && fwd.x < -0.85) {
+        st.mirrorGhost = "done";
+        this.mirrorGhost();
+      }
+      if (!st.nurseryEntered && g.room === "nursery") {
+        st.nurseryEntered = true;
+        st.nurseryOpened = true;
+        this.items();
+        this.s.musicBox(LULLABY, { tempo: 0.62, detune: 0.5, pos: V2(-2, 1.2, 4.5), vol: 0.13 });
+        g.objective("");
+        setTimeout(() => g.say("The mobile above the crib is turning. There is no draught."), 2500);
+      }
+      if (st.bearTurn === "armed" && g.room !== "child" && g.room) {
+        st.bearTurn = "done";
+        R.bear.rotation.y = Math.PI * 0.95;
+        R.bear.position.set(6.4, 0, 11.6);
+      }
+      if (!st.gardenSeen && g.outdoors && g.room !== "porch") {
+        st.gardenSeen = true;
+        g.say("The back garden. Smaller than you remember. The old oak is still there, and the swing.", 5);
+      }
     }
-    if (st.mirrorGhost === "armed" && g.room === "bath" && g.pos.z < 9.8 && g.pos.x < 1.9 && fwd.x < -0.85) {
-      st.mirrorGhost = "done";
-      this.mirrorGhost();
-    }
-    if (!st.nurseryEntered && g.room === "nursery") {
-      st.nurseryEntered = true;
-      this.s.musicBox(LULLABY, { tempo: 0.62, detune: 0.5, pos: V(-2, 1.2, 4.5), vol: 0.13 });
-      g.objective("");
-      setTimeout(() => g.say("The mobile above the crib is turning. There is no draught."), 2500);
-    }
-    if (st.bearTurn === "armed" && g.room !== "child" && g.room) {
-      st.bearTurn = "done";
-      R.bear.rotation.y = Math.PI * 0.95;
-      R.bear.position.set(6.4, 0, 11.6);
-    }
-    if (this.dread >= 0.45) {
+    if (this.dread >= 0.45 && g.level === 0 && !g.outdoors) {
       this.overT = (this.overT ?? 25) - dt;
       if (this.overT <= 0) {
         this.overT = 30 + Math.random() * 40;
-        const a = V(g.pos.x - 3, CEIL_Y, g.pos.z), b = V(g.pos.x + 3, CEIL_Y, g.pos.z + 1);
+        const a = V2(g.pos.x - 3, 2.9, g.pos.z), b = V2(g.pos.x + 3, 2.9, g.pos.z + 1);
         this.s.childSteps(a, b, 9);
       }
     }
@@ -4044,13 +6092,13 @@ var Story = class {
     await g.wait(0.12);
     g.scene.remove(f.root);
     this.figs.splice(this.figs.indexOf(f), 1);
-    this.s.childSteps(V(0.5, 0, 6), V(0.2, 0, 5.2), 6);
+    this.s.childSteps(V2(0.5, 0, 6), V2(0.2, 0, 5.2), 6);
     await g.wait(0.8);
     g.flashPower = 1;
   }
   async mirrorGhost() {
     const g = this.g, M = this.R.mirror;
-    const fwd = new THREE6.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
+    const fwd = new THREE9.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
     fwd.y = 0;
     fwd.normalize();
     const f = makeFigure({ h: 1.18, kind: "cold", child: true });
@@ -4076,13 +6124,112 @@ var Story = class {
     g.scene.remove(f.root);
   }
 };
-var CEIL_Y = 2.9;
+
+// src/touch.js
+var $2 = (id) => document.getElementById(id);
+var Touch = class {
+  constructor(game2) {
+    this.g = game2;
+    this.move = { x: 0, y: 0 };
+    this.run = false;
+    this.active = false;
+    const enable = () => {
+      if (this.active) return;
+      this.active = true;
+      this.show();
+    };
+    addEventListener("touchstart", enable, { passive: true });
+    addEventListener("keydown", (e) => {
+      if (this.active && /^Key[WASD]$/.test(e.code)) {
+        this.active = false;
+        this.show();
+      }
+    });
+    const stick = $2("stick"), knob = $2("knob");
+    let sid = null, cx = 0, cy = 0;
+    const R = 52;
+    const setKnob = (dx, dy) => {
+      const l = Math.hypot(dx, dy), k = l > R ? R / l : 1;
+      dx *= k;
+      dy *= k;
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      this.move.x = dx / R;
+      this.move.y = -dy / R;
+    };
+    stick.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const t = e.changedTouches[0];
+      sid = t.identifier;
+      const r = stick.getBoundingClientRect();
+      cx = r.left + r.width / 2;
+      cy = r.top + r.height / 2;
+      setKnob(t.clientX - cx, t.clientY - cy);
+    }, { passive: false });
+    stick.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) if (t.identifier === sid) setKnob(t.clientX - cx, t.clientY - cy);
+    }, { passive: false });
+    const end = (e) => {
+      for (const t of e.changedTouches) if (t.identifier === sid) {
+        sid = null;
+        setKnob(0, 0);
+      }
+    };
+    stick.addEventListener("touchend", end);
+    stick.addEventListener("touchcancel", end);
+    const btn = (id, down, up) => {
+      const b = $2(id);
+      b.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        down(b);
+      }, { passive: false });
+      b.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        up && up(b);
+      }, { passive: false });
+      b.addEventListener("touchcancel", () => up && up(b));
+      b.addEventListener("click", (e) => {
+        if (!("ontouchstart" in window)) {
+          down(b);
+          up && up(b);
+        }
+      });
+    };
+    btn("tUse", () => {
+      if (game2.started && !game2.paused) game2.use();
+    });
+    btn("tLight", () => {
+      if (game2.started && !game2.paused && !game2.lockMove) {
+        game2.flashOn = !game2.flashOn;
+        game2.sound.click();
+      }
+    });
+    btn("tRun", (b) => {
+      this.run = !this.run;
+      b.classList.toggle("on", this.run);
+    });
+  }
+  show() {
+    $2("touch").classList.toggle("hidden", !(this.active && this.g.started && !this.g.ending));
+  }
+  update() {
+    const want = this.active && this.g.started && !this.g.ending && !this.g.paused;
+    const el = $2("touch");
+    if (el.classList.contains("hidden") === want) el.classList.toggle("hidden", !want);
+    if (this.run && this.g.exhausted) {
+      this.run = false;
+      $2("tRun").classList.remove("on");
+    }
+  }
+};
 
 // src/main.js
-var $2 = (id) => document.getElementById(id);
+var $3 = (id) => document.getElementById(id);
 var EYE = 1.62;
 var GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, res: { value: new THREE7.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, res: { value: new THREE10.Vector2(1, 1) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float time, grain, vignette, memory, fade, flash, distort; uniform vec2 res; varying vec2 vUv;
@@ -4118,8 +6265,8 @@ var Game = class {
     this.keys = {};
     this.yaw = Math.PI / 2;
     this.pitch = 0;
-    this.pos = new THREE7.Vector3(13.2, 0, 6);
-    this.vel = new THREE7.Vector2();
+    this.pos = new THREE10.Vector3(13.2, 0, 6);
+    this.vel = new THREE10.Vector2();
     this.bob = 0;
     this.bobAmt = 0;
     this.lastStepSign = 1;
@@ -4131,36 +6278,41 @@ var Game = class {
     this.updaters = [];
     this.flashOn = true;
     this.state = {};
+    this.level = 0;
+    this.power = false;
+    this.stamina = 1;
+    this.hidden = null;
+    this.caught = 0;
     this.sound = new Sound();
     this.setupRenderer();
     this.setupInput();
   }
   setupRenderer() {
-    const r = this.renderer = new THREE7.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+    const r = this.renderer = new THREE10.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
     r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     r.setSize(innerWidth, innerHeight);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE7.PCFShadowMap;
-    r.toneMapping = THREE7.ACESFilmicToneMapping;
+    r.shadowMap.type = THREE10.PCFShadowMap;
+    r.toneMapping = THREE10.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.1;
-    r.outputColorSpace = THREE7.SRGBColorSpace;
-    $2("game").appendChild(r.domElement);
+    r.outputColorSpace = THREE10.SRGBColorSpace;
+    $3("game").appendChild(r.domElement);
     setAnisotropy(Math.min(8, r.capabilities.getMaxAnisotropy()));
-    const s = this.scene = new THREE7.Scene();
-    s.background = new THREE7.Color(197638);
-    s.fog = new THREE7.FogExp2(329482, 0.045);
-    const c = this.camera = new THREE7.PerspectiveCamera(68, innerWidth / innerHeight, 0.03, 90);
+    const s = this.scene = new THREE10.Scene();
+    s.background = new THREE10.Color(197638);
+    s.fog = new THREE10.FogExp2(329482, 0.045);
+    const c = this.camera = new THREE10.PerspectiveCamera(68, innerWidth / innerHeight, 0.03, 90);
     c.rotation.order = "YXZ";
     s.add(c);
-    this.hemi = new THREE7.HemisphereLight(4872312, 1183242, 0.2);
+    this.hemi = new THREE10.HemisphereLight(4872312, 1183242, 0.2);
     s.add(this.hemi);
-    const moon = this.moon = new THREE7.DirectionalLight(11058400, 1.6);
-    moon.position.set(-9, 13, -11);
-    moon.target.position.set(6, 0, 6);
+    const moon = this.moon = new THREE10.DirectionalLight(11058400, 1.6);
+    moon.position.set(-9, 13, -17);
+    moon.target.position.set(6, 0, 0);
     s.add(moon.target);
     moon.castShadow = true;
     moon.shadow.mapSize.set(4096, 4096);
-    Object.assign(moon.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 50 });
+    Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 });
     moon.shadow.bias = -4e-4;
     moon.shadow.normalBias = 0.03;
     moon.shadow.autoUpdate = false;
@@ -4168,7 +6320,7 @@ var Game = class {
     moon.shadow.radius = 3;
     s.add(moon);
     this.moonBase = 1.6;
-    const fl = this.flash = new THREE7.SpotLight(16773336, 22, 22, 0.52, 0.6, 2);
+    const fl = this.flash = new THREE10.SpotLight(16773336, 22, 22, 0.52, 0.6, 2);
     fl.map = flashlightCookie();
     fl.castShadow = true;
     fl.shadow.mapSize.set(2048, 2048);
@@ -4179,18 +6331,48 @@ var Game = class {
     fl.shadow.radius = 2;
     s.add(fl);
     s.add(fl.target);
-    this.flashDir = new THREE7.Vector3(0, 0, -1);
-    this.bounce = new THREE7.PointLight(16771276, 0.5, 5, 2);
+    this.flashDir = new THREE10.Vector3(0, 0, -1);
+    this.bounce = new THREE10.PointLight(16771276, 0.5, 5, 2);
     s.add(this.bounce);
     this.flashPower = 1;
     this.flicker = 0;
-    const pm = new THREE7.PMREMGenerator(r);
+    const pm = new THREE10.PMREMGenerator(r);
     s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     s.environmentIntensity = 0.012;
-    this.memLight = new THREE7.PointLight(16762506, 0, 12, 1.6);
+    this.memLight = new THREE10.PointLight(16762506, 0, 12, 1.6);
     this.memLight.position.set(0, 2.3, 0);
     s.add(this.memLight);
-    const rt = new THREE7.WebGLRenderTarget(innerWidth, innerHeight, { samples: 4, type: THREE7.HalfFloatType });
+    this.pool = [0, 1].map(() => {
+      const l = new THREE10.PointLight(16764826, 0, 8, 2);
+      l.castShadow = false;
+      s.add(l);
+      return l;
+    });
+    {
+      const N2 = coarse ? 1200 : 2400, p = new Float32Array(N2 * 6);
+      for (let i = 0; i < N2; i++) {
+        const x = Math.random() * 16 - 8, y = Math.random() * 10, z = Math.random() * 16 - 8;
+        p.set([x, y, z, x + 0.02, y - 0.35, z + 0.01], i * 6);
+      }
+      const g = new THREE10.BufferGeometry();
+      g.setAttribute("position", new THREE10.BufferAttribute(p, 3));
+      this.rainU = { time: { value: 0 }, center: { value: new THREE10.Vector3() } };
+      const m = new THREE10.ShaderMaterial({
+        uniforms: this.rainU,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE10.AdditiveBlending,
+        vertexShader: `uniform float time; uniform vec3 center; varying float vA; void main(){ vec3 p = position; float top = floor(float(gl_VertexID)/2.0);
+          float sp = 9.0 + fract(top*0.618)*3.0; p.y = mod(p.y - time*sp, 10.0) - 2.0; p.xz = mod(p.xz - center.xz + 8.0, 16.0) - 8.0 + center.xz;
+          vA = 0.1 * smoothstep(9.0, 1.0, length(p.xz - center.xz)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.0); }`,
+        fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(0.7,0.78,0.9, vA); }`
+      });
+      this.rain = new THREE10.LineSegments(g, m);
+      this.rain.frustumCulled = false;
+      this.rain.visible = false;
+      s.add(this.rain);
+    }
+    const rt = new THREE10.WebGLRenderTarget(innerWidth, innerHeight, { samples: 4, type: THREE10.HalfFloatType });
     const comp = this.composer = new EffectComposer(r, rt);
     comp.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     comp.addPass(new RenderPass(s, c));
@@ -4200,13 +6382,13 @@ var Game = class {
     ao.blendIntensity = 1;
     const aoRender = ao.render.bind(ao);
     ao.render = (...a) => {
-      const hide = [this.dust, ...this.vol ? this.vol.all : []];
+      const hide = [this.dust, this.rain, ...this.vol ? this.vol.all : []];
       hide.forEach((o) => (o._v = o.visible, o.visible = false));
       aoRender(...a);
       hide.forEach((o) => o.visible = o._v);
     };
     comp.addPass(ao);
-    this.bloom = new UnrealBloomPass(new THREE7.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.82);
+    this.bloom = new UnrealBloomPass(new THREE10.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.82);
     comp.addPass(this.bloom);
     comp.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
@@ -4220,27 +6402,27 @@ var Game = class {
       pos[i * 3 + 2] = Math.random() * 8 - 4;
       seed[i] = Math.random();
     }
-    const dg = new THREE7.BufferGeometry();
-    dg.setAttribute("position", new THREE7.BufferAttribute(pos, 3));
-    dg.setAttribute("seed", new THREE7.BufferAttribute(seed, 1));
-    this.dustU = { time: { value: 0 }, center: { value: new THREE7.Vector3() }, lpos: { value: new THREE7.Vector3() }, ldir: { value: new THREE7.Vector3() }, on: { value: 1 } };
-    const dm = new THREE7.ShaderMaterial({
+    const dg = new THREE10.BufferGeometry();
+    dg.setAttribute("position", new THREE10.BufferAttribute(pos, 3));
+    dg.setAttribute("seed", new THREE10.BufferAttribute(seed, 1));
+    this.dustU = { time: { value: 0 }, base: { value: 0 }, center: { value: new THREE10.Vector3() }, lpos: { value: new THREE10.Vector3() }, ldir: { value: new THREE10.Vector3() }, on: { value: 1 } };
+    const dm = new THREE10.ShaderMaterial({
       uniforms: this.dustU,
       transparent: true,
       depthWrite: false,
-      blending: THREE7.AdditiveBlending,
-      vertexShader: `attribute float seed; uniform float time; uniform vec3 center, lpos, ldir; uniform float on; varying float vA;
+      blending: THREE10.AdditiveBlending,
+      vertexShader: `attribute float seed; uniform float time, base; uniform vec3 center, lpos, ldir; uniform float on; varying float vA;
         void main(){ vec3 p = position; p.x += sin(time*0.11 + seed*40.0)*0.4; p.y += sin(time*0.07 + seed*17.0)*0.25; p.z += cos(time*0.09 + seed*23.0)*0.4;
-          p.xz = mod(p.xz - center.xz + 4.0, 8.0) - 4.0 + center.xz; p.y = mod(p.y, 2.6);
+          p.xz = mod(p.xz - center.xz + 4.0, 8.0) - 4.0 + center.xz; p.y = mod(p.y, 2.6) + base;
           vec3 tl = p - lpos; float dist = length(tl); float cosA = dot(tl/dist, ldir);
           vA = on * smoothstep(0.86, 0.95, cosA) * smoothstep(9.0, 0.5, dist) * (0.4 + 0.6*fract(seed*91.0));
           vec4 mv = modelViewMatrix * vec4(p,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (0.8 + seed*1.4) * (2.2 / -mv.z); }`,
       fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vec3(1.0,0.95,0.85), vA * (1.0 - d*2.0) * 0.35); }`
     });
-    this.dust = new THREE7.Points(dg, dm);
+    this.dust = new THREE10.Points(dg, dm);
     this.dust.frustumCulled = false;
     s.add(this.dust);
-    this.ray = new THREE7.Raycaster();
+    this.ray = new THREE10.Raycaster();
     this.ray.far = 2.1;
     addEventListener("resize", () => {
       c.aspect = innerWidth / innerHeight;
@@ -4317,14 +6499,15 @@ var Game = class {
     };
     el.addEventListener("touchend", tEnd);
     el.addEventListener("touchcancel", tEnd);
+    this.touch = new Touch(this);
     document.addEventListener("pointerlockchange", () => {
-      if (!document.pointerLockElement && this.started && !this.paused && !this.ending) this.pause();
+      if (!document.pointerLockElement && this.started && !this.paused && !this.ending && !this.codeOpen) this.pause();
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && this.started && !this.paused) this.pause();
     });
-    $2("pause").addEventListener("click", () => this.resume());
-    $2("noteClose").addEventListener("click", () => this.closeNote());
+    $3("pause").addEventListener("click", () => this.resume());
+    $3("noteClose").addEventListener("click", () => this.closeNote());
   }
   lock() {
     try {
@@ -4336,12 +6519,12 @@ var Game = class {
   }
   pause() {
     this.paused = true;
-    $2("pause").classList.remove("hidden");
+    $3("pause").classList.remove("hidden");
     if (this.sound.ctx) this.sound.ctx.suspend();
   }
   resume() {
     this.paused = false;
-    $2("pause").classList.add("hidden");
+    $3("pause").classList.add("hidden");
     if (this.sound.ctx) this.sound.ctx.resume();
     this.lock();
   }
@@ -4357,7 +6540,7 @@ var Game = class {
   }
   say(text, dur) {
     if (!text) return;
-    const el = $2("sub");
+    const el = $3("sub");
     el.innerHTML = text;
     el.classList.add("show");
     clearTimeout(this._subT);
@@ -4367,7 +6550,7 @@ var Game = class {
   async line(who, text, opts = {}) {
     const t = text.replace(/\{name\}/g, this.name);
     const v = this.sound.voice(t, opts) || t.length * 0.06;
-    const el = $2("sub");
+    const el = $3("sub");
     el.innerHTML = `<span class="who">${who}</span>${t}`;
     el.classList.add("show");
     clearTimeout(this._subT);
@@ -4376,7 +6559,7 @@ var Game = class {
     await this.wait(opts.gap ?? 0.35);
   }
   objective(text) {
-    const el = $2("obj");
+    const el = $3("obj");
     el.classList.remove("show");
     setTimeout(() => {
       el.textContent = text;
@@ -4385,12 +6568,12 @@ var Game = class {
   }
   showNote(html) {
     this.noteOpen = true;
-    $2("noteText").innerHTML = html;
-    $2("note").classList.remove("hidden");
+    $3("noteText").innerHTML = html;
+    $3("note").classList.remove("hidden");
   }
   closeNote() {
     this.noteOpen = false;
-    $2("note").classList.add("hidden");
+    $3("note").classList.add("hidden");
     if (this._noteCb) {
       const cb = this._noteCb;
       this._noteCb = null;
@@ -4414,13 +6597,18 @@ var Game = class {
   // ---------------- start ----------------
   async boot(name) {
     this.name = name;
-    $2("loading").classList.remove("hidden");
+    $3("loading").classList.remove("hidden");
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     this.house = new House(this.scene, name);
     this.vol = new Volumetrics(this.scene, this.house, this.moon);
+    const lp = document.querySelector("#loading p");
+    const res = await applyPhotos(this.renderer, (f) => {
+      lp.textContent = `Unpacking the house\u2026 ${Math.round(f * 100)}%`;
+    });
+    this.photoResult = res;
     this.renderer.compile(this.scene, this.camera);
     this.story = new Story(this);
-    $2("loading").classList.add("hidden");
+    $3("loading").classList.add("hidden");
     this.started = true;
     this.paused = false;
     this.lock();
@@ -4436,9 +6624,9 @@ var Game = class {
     if (!this.paused) this.update(dt);
     this.composer.render();
   }
-  collide(x, z, r) {
+  collide(x, z, r, lv = this.level) {
     for (const c of this.house.colliders) {
-      if (!c.on) continue;
+      if (!c.on || (c.lv || 0) !== lv) continue;
       const nx = Math.max(c.x0, Math.min(x, c.x1)), nz = Math.max(c.z0, Math.min(z, c.z1));
       const dx = x - nx, dz = z - nz, d2 = dx * dx + dz * dz;
       if (d2 < r * r) {
@@ -4481,8 +6669,12 @@ var Game = class {
       if (K.ArrowDown) this.pitch = Math.max(-1.35, this.pitch - dt * 1.2);
     }
     let mx = 0, mz = 0;
-    if (!this.lockMove && !this.noteOpen) {
-      const f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
+    if (!this.lockMove && !this.noteOpen && !this.hidden) {
+      let f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
+      if (this.touch.active) {
+        f += this.touch.move.y;
+        s += this.touch.move.x;
+      }
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
       mx = -sy * f + cy * s;
       mz = -cy * f - sy * s;
@@ -4492,7 +6684,19 @@ var Game = class {
         mz /= l;
       }
     }
-    const speed = K.ShiftLeft || K.ShiftRight ? 2.5 : 1.45;
+    const wantRun = (K.ShiftLeft || K.ShiftRight || this.touch.run) && (mx || mz);
+    if (wantRun && this.stamina > 0 && !this.exhausted) this.stamina = Math.max(0, this.stamina - dt / 6);
+    else this.stamina = Math.min(1, this.stamina + dt / (this.exhausted ? 9 : 5));
+    if (this.stamina <= 0) {
+      if (!this.exhausted) this.sound.breath && this.sound.breath();
+      this.exhausted = true;
+    }
+    if (this.stamina > 0.35) this.exhausted = false;
+    this.running = wantRun && !this.exhausted && this.stamina > 0;
+    const speed = this.running ? 2.5 : 1.45;
+    $3("stam").style.opacity = this.stamina < 0.98 ? 1 : 0;
+    $3("stamFill").style.transform = `scaleX(${this.stamina})`;
+    $3("stam").classList.toggle("tired", !!this.exhausted);
     const acc = 1 - Math.exp(-dt * 9);
     this.vel.x += (mx * speed - this.vel.x) * acc;
     this.vel.y += (mz * speed - this.vel.y) * acc;
@@ -4506,23 +6710,23 @@ var Game = class {
     const sgn = Math.sign(Math.sin(this.bob));
     if (sgn !== this.lastStepSign && this.bobAmt > 0.25) {
       this.lastStepSign = sgn;
-      this.sound.footstep(this.house.surfaceAt(this.pos.x, this.pos.z), { x: this.pos.x, y: 0.1, z: this.pos.z }, 0.6 + this.bobAmt * 0.5);
+      this.sound.footstep(this.house.surfaceAt(this.pos.x, this.pos.z, this.level), { x: this.pos.x, y: this.floorY + 0.1, z: this.pos.z }, 0.6 + this.bobAmt * 0.5);
     }
     const cam = this.camera;
     if (this.camOverride) {
       cam.position.copy(this.camOverride.pos);
     } else {
       const breathe = Math.sin(this.time * 1.4) * 6e-3;
-      cam.position.set(this.pos.x, EYE + Math.abs(Math.sin(this.bob)) * 0.035 * this.bobAmt - 0.017 * this.bobAmt + breathe, this.pos.z);
+      cam.position.set(this.pos.x, this.floorY + EYE + Math.abs(Math.sin(this.bob)) * 0.035 * this.bobAmt - 0.017 * this.bobAmt + breathe, this.pos.z);
     }
     cam.rotation.y = this.yaw + Math.sin(this.time * 0.6) * 3e-3;
     cam.rotation.x = this.pitch + Math.sin(this.time * 0.8) * 2e-3;
     cam.rotation.z = Math.sin(this.bob) * 7e-3 * this.bobAmt;
     cam.updateMatrixWorld();
-    const fwd = new THREE7.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const fwd = new THREE10.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.sound.setListener(cam.position, fwd);
     this.flashDir.lerp(fwd, 1 - Math.exp(-dt * 14)).normalize();
-    const handOff = new THREE7.Vector3(0.16, -0.18, 0.05).applyQuaternion(cam.quaternion);
+    const handOff = new THREE10.Vector3(0.16, -0.18, 0.05).applyQuaternion(cam.quaternion);
     this.flash.position.copy(cam.position).add(handOff);
     this.flash.target.position.copy(this.flash.position).addScaledVector(this.flashDir, 5);
     this.flicker -= dt;
@@ -4533,6 +6737,7 @@ var Game = class {
     this.bounce.intensity = 0.55 * on;
     this.bounce.position.copy(cam.position).addScaledVector(fwd, 1);
     this.dustU.time.value = this.time;
+    this.dustU.base.value = this.floorY;
     this.dustU.center.value.copy(cam.position);
     this.dustU.lpos.value.copy(this.flash.position);
     this.dustU.ldir.value.copy(this.flashDir);
@@ -4549,9 +6754,19 @@ var Game = class {
       this.moon.shadow.needsUpdate = true;
       this._shadowT = this.time;
     }
-    const room = this.house.roomAt(this.pos.x, this.pos.z);
+    const room = this.house.roomAt(this.pos.x, this.pos.z, this.level);
     this.room = room;
-    this.house.refs.mirror.visible = room === "bath" || room === "hall" && this.pos.x < 3.2;
+    this.outdoors = this.level === 0 && (!room || room === "porch");
+    this.house.refs.mirror.visible = this.level === 0 && (room === "bath" || room === "hall" && this.pos.x < 3.2);
+    this.rain.visible = this.outdoors && !this.camOverride;
+    this.rainU.time.value = this.time;
+    this.rainU.center.value.copy(cam.position);
+    if (this.house.grassTime) this.house.grassTime.value = this.time;
+    if (this.outdoors !== this._wasOut) {
+      this._wasOut = this.outdoors;
+      this.sound.setRain(this.outdoors ? 0.22 : this.G.memory.value ? 0.012 : 0.06);
+    }
+    this.updatePool();
     this.house.rainMat.map.offset.y += dt * 0.25;
     this.target = null;
     if (!this.lockMove && !this.noteOpen) {
@@ -4565,32 +6780,116 @@ var Game = class {
         }
       }
     }
-    const pr = $2("prompt");
-    if (this.target) {
-      pr.innerHTML = `<b>E</b> ${this.target.prompt(this)}`;
+    const pr = $3("prompt");
+    if (this.hidden) {
+      pr.innerHTML = `<b>${this.touch.active ? "USE" : "E"}</b> Come out`;
+      pr.classList.add("show");
+    } else if (this.target) {
+      pr.innerHTML = `<b>${this.touch.active ? "USE" : "E"}</b> ${this.target.prompt(this)}`;
       pr.classList.add("show");
     } else pr.classList.remove("show");
+    this.touch.update();
     this.story.update(dt);
     this.G.time.value = this.time;
   }
   use() {
+    if (this.choiceCb) {
+      this.choiceCb();
+      return;
+    }
     if (this.noteOpen) {
       this.closeNote();
+      return;
+    }
+    if (this.codeOpen) return;
+    if (this.hidden) {
+      if (!this.lockMove) this.story.unhide();
       return;
     }
     if (this.target && !this.lockMove) this.target.act(this);
   }
 };
+Game.prototype.updatePool = function() {
+  const on = this.power && !this.G.memory.value;
+  const fx = this.house.fixtures, cp = this.camera.position;
+  const cand = on ? fx.filter((f) => f.lv === this.level).sort((a, b) => a.pos.distanceToSquared(cp) - b.pos.distanceToSquared(cp)) : [];
+  this.pool.forEach((l, i) => {
+    const f = cand[i];
+    if (!f) {
+      l.intensity = 0;
+      return;
+    }
+    l.position.copy(f.pos);
+    l.color.set(f.color);
+    l.distance = f.range;
+    const fl = this.powerFlicker > 0 ? Math.random() < 0.5 ? 0.1 : 1 : 1;
+    l.intensity = f.power * (this.powerLevel ?? 1) * fl;
+  });
+  if (this.powerFlicker > 0) this.powerFlicker -= 0.016;
+};
+Object.defineProperty(Game.prototype, "floorY", { get() {
+  return LEVEL_Y[this.level];
+} });
+Game.prototype.goLevel = async function(lv, x, z, yaw, { steps = 8, surface = "wood", climb = false } = {}) {
+  this.lockMove = true;
+  this.busy = true;
+  await this.tween(this.G.fade, "value", 1, 0.6);
+  for (let i = 0; i < steps; i++) {
+    this.sound.footstep(surface, null, 0.7);
+    if (climb && i % 2) this.sound.creak(null, 0.25, 0.3);
+    await this.wait(climb ? 0.42 : 0.34);
+  }
+  this.level = lv;
+  this.pos.set(x, 0, z);
+  this.vel.set(0, 0);
+  this.yaw = yaw;
+  this.pitch = 0;
+  this.moon.shadow.needsUpdate = true;
+  await this.tween(this.G.fade, "value", 0, 0.7);
+  this.lockMove = false;
+  this.busy = false;
+};
 var game = new Game();
 window.__game = game;
-$2("begin").addEventListener("click", start);
-$2("name").addEventListener("keydown", (e) => {
+prefetch([
+  ["wood_floor_worn"],
+  ["old_linoleum_flooring_01"],
+  ["long_white_tiles"],
+  ["worn_tile_floor"],
+  ["decrepit_wallpaper"],
+  ["painted_plaster_wall"],
+  ["ceiling_interior"],
+  ["wood_table_worn"],
+  ["wood_cabinet_worn_long"],
+  ["red_brick_03"],
+  ["rough_linen", false],
+  ["dirty_carpet", false],
+  ["waffle_pique_cotton", false],
+  ["white_plaster_02", false],
+  ["curly_teddy_natural", false],
+  ["weathered_plank_siding"],
+  ["grey_roof_tiles"],
+  ["roof_planks"],
+  ["old_planks_02"],
+  ["raw_plank_wall"],
+  ["concrete_floor_worn_001"],
+  ["concrete_block_wall"],
+  ["leafy_grass"],
+  ["worn_brick_path"],
+  ["brown_mud_leaves_01"],
+  ["bark_willow"],
+  ["weathered_planks"],
+  ["rough_pine_door"],
+  ["rusty_metal_02"]
+]);
+$3("begin").addEventListener("click", start);
+$3("name").addEventListener("keydown", (e) => {
   if (e.key === "Enter") start();
 });
 function start() {
-  const n = ($2("name").value || "").trim().replace(/[<>&"']/g, "").slice(0, 14) || "Sam";
+  const n = ($3("name").value || "").trim().replace(/[<>&"']/g, "").slice(0, 14) || "Sam";
   const name = n.charAt(0).toUpperCase() + n.slice(1);
   game.sound.init();
-  $2("title").classList.add("hidden");
+  $3("title").classList.add("hidden");
   game.boot(name);
 }
