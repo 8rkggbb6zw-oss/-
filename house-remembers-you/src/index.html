@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A first-person psychological horror game played in the browser. You walk through a dark, abandoned family home with a flashlight while rain hits the windows, touching objects that pull you into warm, glowing memories that slowly turn wrong. Realistic 3D rooms, synthesized sound, and a story-driven walking-simulator style similar to haunted house exploration games.">
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#d9d2c4;font-family:Georgia,"Times New Roman",serif}
-  #game canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+  #game canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .hidden{display:none!important}
   .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#000;z-index:20}
   #title{background:radial-gradient(ellipse at 50% 40%,#16130f 0%,#000 70%)}
@@ -72,7 +72,7 @@
   <label for="name">What did your mother call you?</label>
   <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="your name">
   <button id="begin">ENTER</button>
-  <div class="warn">Play with headphones, in the dark.<br>WASD to move &middot; Mouse to look around &middot; E to interact &middot; F to toggle flashlight &middot; Shift to run &middot; Esc to pause<br>Contains psychological horror, flashing lights and sudden loud sounds.</div>
+  <div class="warn">Play with headphones, in the dark.<br>WASD to move &middot; Mouse to look around (or swipe on iPad or phone) &middot; E to interact (or tap) &middot; F to toggle flashlight &middot; Shift to run &middot; Esc to pause<br>Contains psychological horror, flashing lights and sudden loud sounds.</div>
 </div>
 <script>/*__BUNDLE__*/</script>
 </body>

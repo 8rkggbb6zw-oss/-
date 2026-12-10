@@ -158,6 +158,30 @@ class Game {
       if (!this.started || this.paused || this.lockLook) return;
       if (document.pointerLockElement || this.drag) { this.yaw -= e.movementX * 0.0022; this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - e.movementY * 0.0022)); }
     });
+    // touch: swipe anywhere to look around, tap to interact
+    let tId = null, tx = 0, ty = 0, tMoved = 0, tStart = 0;
+    el.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (tId !== null) return;
+      const t = e.changedTouches[0]; tId = t.identifier; tx = t.clientX; ty = t.clientY; tMoved = 0; tStart = performance.now();
+    }, { passive: false });
+    el.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier !== tId) continue;
+        const dx = t.clientX - tx, dy = t.clientY - ty; tx = t.clientX; ty = t.clientY; tMoved += Math.abs(dx) + Math.abs(dy);
+        if (!this.started || this.paused || this.lockLook) continue;
+        this.yaw -= dx * 0.005; this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dy * 0.005));
+      }
+    }, { passive: false });
+    const tEnd = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== tId) continue;
+        tId = null;
+        if (e.type === 'touchend' && tMoved < 12 && performance.now() - tStart < 350 && this.started && !this.paused) this.use();
+      }
+    };
+    el.addEventListener('touchend', tEnd); el.addEventListener('touchcancel', tEnd);
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.started && !this.paused && !this.ending) this.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.started && !this.paused) this.pause(); });
     $('pause').addEventListener('click', () => this.resume());

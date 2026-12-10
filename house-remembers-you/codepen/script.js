@@ -3421,7 +3421,7 @@ var Story = class {
     g.lockMove = false;
     await g.wait(3);
     g.objective("The realtor left a note in the hall.");
-    g.say('<span class="hint">WASD to move \xB7 Mouse to look around \xB7 E to interact \xB7 F to toggle flashlight \xB7 Shift to run</span>', 6);
+    g.say('<span class="hint">WASD to move \xB7 Mouse or swipe to look around \xB7 E or tap to interact \xB7 F to toggle flashlight \xB7 Shift to run</span>', 6);
   }
   cards(lines, each = 3.6) {
     return new Promise(async (res) => {
@@ -4284,6 +4284,39 @@ var Game = class {
         this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - e.movementY * 22e-4));
       }
     });
+    let tId = null, tx = 0, ty = 0, tMoved = 0, tStart = 0;
+    el.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      if (tId !== null) return;
+      const t = e.changedTouches[0];
+      tId = t.identifier;
+      tx = t.clientX;
+      ty = t.clientY;
+      tMoved = 0;
+      tStart = performance.now();
+    }, { passive: false });
+    el.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier !== tId) continue;
+        const dx = t.clientX - tx, dy = t.clientY - ty;
+        tx = t.clientX;
+        ty = t.clientY;
+        tMoved += Math.abs(dx) + Math.abs(dy);
+        if (!this.started || this.paused || this.lockLook) continue;
+        this.yaw -= dx * 5e-3;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dy * 5e-3));
+      }
+    }, { passive: false });
+    const tEnd = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== tId) continue;
+        tId = null;
+        if (e.type === "touchend" && tMoved < 12 && performance.now() - tStart < 350 && this.started && !this.paused) this.use();
+      }
+    };
+    el.addEventListener("touchend", tEnd);
+    el.addEventListener("touchcancel", tEnd);
     document.addEventListener("pointerlockchange", () => {
       if (!document.pointerLockElement && this.started && !this.paused && !this.ending) this.pause();
     });

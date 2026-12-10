@@ -72,7 +72,7 @@ export class Story {
     g.lockMove = false;
     await g.wait(3);
     g.objective('The realtor left a note in the hall.');
-    g.say('<span class="hint">WASD to move · Mouse to look around · E to interact · F to toggle flashlight · Shift to run</span>', 6);
+    g.say('<span class="hint">WASD to move · Mouse or swipe to look around · E or tap to interact · F to toggle flashlight · Shift to run</span>', 6);
   }
 
   cards(lines, each = 3.6) {
