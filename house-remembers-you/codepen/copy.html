@@ -40,26 +40,28 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
 <body>
 <div class="band">
   <h1>The House Remembers You: code for CodePen</h1>
-  <p class="sub">The whole game in three pieces. Copy each into the matching panel of the classic CodePen editor.</p>
+  <p class="sub">The whole game in three files, for CodePen's file-based editor (the one with file tabs and a "Preview: /" bar). Each file's code goes into the file with exactly the same name.</p>
   <ol>
-    <li>Empty all three panels: <b>HTML</b>, <b>CSS</b> and <b>JS</b>.</li>
-    <li>Press <b>Copy HTML</b> below and paste into the HTML panel. It's a complete page, starting with the doctype. Do the same for <b>CSS</b> and <b>JS</b>.</li>
-    <li>Don't add Three.js in Pen Settings. The HTML already loads it.</li>
-    <li>Open <b>Change View → Full Page View</b>, click Enter, and put headphones on.</li>
+    <li>Your Pen needs three files named exactly <b>index.html</b>, <b>style.css</b> and <b>script.js</b>. Rename or add files so the names match.</li>
+    <li>Click into <b>index.html</b>, select everything (Ctrl+A, or ⌘A on a Mac) and delete it. Press <b>Copy index.html</b> below and paste.</li>
+    <li>Do the same for <b>style.css</b> and <b>script.js</b>. Check the tab name before pasting: the long code goes in <b>script.js</b>, not style.css.</li>
+    <li>index.html is a complete page: it starts with the doctype and links style.css and script.js itself.</li>
+    <li>Refresh the preview, click Enter, and put headphones on.</li>
   </ol>
   <section aria-labelledby="h-html">
     <header>
-      <h2 id="h-html">HTML</h2>
-      <span class="meta">Paste into the HTML panel · 31 lines · 1 KB</span>
+      <h2 id="h-html">index.html</h2>
+      <span class="meta">Paste into the file called index.html · 33 lines · 2 KB</span>
       <button class="ghost" data-sel="html">Select all</button>
-      <button data-copy="html">Copy HTML</button>
+      <button data-copy="html">Copy index.html</button>
     </header>
-    <textarea id="html" readonly spellcheck="false" aria-label="HTML code">&lt;!DOCTYPE html&gt;
+    <textarea id="html" readonly spellcheck="false" aria-label="index.html code">&lt;!DOCTYPE html&gt;
 &lt;html lang="en"&gt;
 &lt;head&gt;
 &lt;meta charset="utf-8"&gt;
 &lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
 &lt;title&gt;The House Remembers You&lt;/title&gt;
+&lt;link rel="stylesheet" href="./style.css"&gt;
 &lt;script type="importmap"&gt;
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
@@ -82,18 +84,19 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   &lt;button id="begin"&gt;ENTER&lt;/button&gt;
   &lt;div class="warn"&gt;Play with headphones, in the dark.&lt;br&gt;WASD to move &amp;middot; Mouse to look around &amp;middot; E to interact &amp;middot; F to toggle flashlight &amp;middot; Shift to run &amp;middot; Esc to pause&lt;br&gt;Contains psychological horror, flashing lights and sudden loud sounds.&lt;/div&gt;
 &lt;/div&gt;
+&lt;script type="module" src="./script.js"&gt;&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 </textarea>
   </section>
   <section aria-labelledby="h-css">
     <header>
-      <h2 id="h-css">CSS</h2>
-      <span class="meta">Paste into the CSS panel · 52 lines · 5 KB</span>
+      <h2 id="h-css">style.css</h2>
+      <span class="meta">Paste into the file called style.css · 52 lines · 5 KB</span>
       <button class="ghost" data-sel="css">Select all</button>
-      <button data-copy="css">Copy CSS</button>
+      <button data-copy="css">Copy style.css</button>
     </header>
-    <textarea id="css" readonly spellcheck="false" aria-label="CSS code">html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#d9d2c4;font-family:Georgia,"Times New Roman",serif}
+    <textarea id="css" readonly spellcheck="false" aria-label="style.css code">html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#d9d2c4;font-family:Georgia,"Times New Roman",serif}
   #game canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
   .hidden{display:none!important}
   .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#000;z-index:20}
@@ -148,12 +151,12 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   </section>
   <section aria-labelledby="h-js">
     <header>
-      <h2 id="h-js">JS</h2>
-      <span class="meta">Paste into the JS panel · 4,564 lines · 182 KB</span>
+      <h2 id="h-js">script.js</h2>
+      <span class="meta">Paste into the file called script.js · 4,564 lines · 182 KB</span>
       <button class="ghost" data-sel="js">Select all</button>
-      <button data-copy="js">Copy JS</button>
+      <button data-copy="js">Copy script.js</button>
     </header>
-    <textarea id="js" readonly spellcheck="false" aria-label="JS code">// The House Remembers You: paste into CodePen's JS panel.
+    <textarea id="js" readonly spellcheck="false" aria-label="script.js code">// The House Remembers You: this goes in script.js
 // src/main.js
 import * as THREE7 from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -4718,7 +4721,7 @@ function start() {
 }
 </textarea>
   </section>
-  <p class="note">If the title screen shows with no styling, or nothing happens when you press Enter, check that each panel holds the whole of its code, from the first line to the last. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
+  <p class="note">If the title screen shows with no styling, or nothing happens when you press Enter, check each file: style.css should start with <code>html,body{</code>, and script.js with <code>// The House Remembers You</code>. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
 </div>
 <script>
 {

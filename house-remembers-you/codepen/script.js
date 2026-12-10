@@ -1,4 +1,4 @@
-// The House Remembers You: paste into CodePen's JS panel.
+// The House Remembers You: this goes in script.js
 // src/main.js
 import * as THREE7 from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";

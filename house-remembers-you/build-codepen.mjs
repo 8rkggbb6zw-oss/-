@@ -24,14 +24,16 @@ const page = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The House Remembers You</title>
+<link rel="stylesheet" href="./style.css">
 ${importmap}
 </head>
 <body>
 ${body}
+<script type="module" src="./script.js"></script>
 </body>
 </html>
 `;
 writeFileSync('codepen/index.html', page);
 writeFileSync('codepen/style.css', css + '\n');
-writeFileSync('codepen/script.js', `// The House Remembers You: paste into CodePen's JS panel.\n` + res.outputFiles[0].text);
+writeFileSync('codepen/script.js', `// The House Remembers You: this goes in script.js\n` + res.outputFiles[0].text);
 for (const f of ['index.html', 'style.css', 'script.js']) console.log(f, (readFileSync('codepen/' + f).length / 1024).toFixed(0) + ' KB');

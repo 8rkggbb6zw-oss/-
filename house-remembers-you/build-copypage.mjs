@@ -2,9 +2,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const files = [
-  ['html', 'HTML', 'index.html', 'Paste into the HTML panel'],
-  ['css', 'CSS', 'style.css', 'Paste into the CSS panel'],
-  ['js', 'JS', 'script.js', 'Paste into the JS panel'],
+  ['html', 'index.html', 'index.html', 'Paste into the file called index.html'],
+  ['css', 'style.css', 'style.css', 'Paste into the file called style.css'],
+  ['js', 'script.js', 'script.js', 'Paste into the file called script.js'],
 ].map(([id, label, f, hint]) => { const t = readFileSync('codepen/' + f, 'utf8'); return { id, label, hint, t, kb: (t.length / 1024).toFixed(0), lines: t.split('\n').length }; });
 
 const page = `<!DOCTYPE html>
@@ -49,12 +49,13 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
 <body>
 <div class="band">
   <h1>The House Remembers You: code for CodePen</h1>
-  <p class="sub">The whole game in three pieces. Copy each into the matching panel of the classic CodePen editor.</p>
+  <p class="sub">The whole game in three files, for CodePen's file-based editor (the one with file tabs and a "Preview: /" bar). Each file's code goes into the file with exactly the same name.</p>
   <ol>
-    <li>Empty all three panels: <b>HTML</b>, <b>CSS</b> and <b>JS</b>.</li>
-    <li>Press <b>Copy HTML</b> below and paste into the HTML panel. It's a complete page, starting with the doctype. Do the same for <b>CSS</b> and <b>JS</b>.</li>
-    <li>Don't add Three.js in Pen Settings. The HTML already loads it.</li>
-    <li>Open <b>Change View → Full Page View</b>, click Enter, and put headphones on.</li>
+    <li>Your Pen needs three files named exactly <b>index.html</b>, <b>style.css</b> and <b>script.js</b>. Rename or add files so the names match.</li>
+    <li>Click into <b>index.html</b>, select everything (Ctrl+A, or ⌘A on a Mac) and delete it. Press <b>Copy index.html</b> below and paste.</li>
+    <li>Do the same for <b>style.css</b> and <b>script.js</b>. Check the tab name before pasting: the long code goes in <b>script.js</b>, not style.css.</li>
+    <li>index.html is a complete page: it starts with the doctype and links style.css and script.js itself.</li>
+    <li>Refresh the preview, click Enter, and put headphones on.</li>
   </ol>
 ${files.map(f => `  <section aria-labelledby="h-${f.id}">
     <header>
@@ -65,7 +66,7 @@ ${files.map(f => `  <section aria-labelledby="h-${f.id}">
     </header>
     <textarea id="${f.id}" readonly spellcheck="false" aria-label="${f.label} code">${esc(f.t)}</textarea>
   </section>`).join('\n')}
-  <p class="note">If the title screen shows with no styling, or nothing happens when you press Enter, check that each panel holds the whole of its code, from the first line to the last. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
+  <p class="note">If the title screen shows with no styling, or nothing happens when you press Enter, check each file: style.css should start with <code>html,body{</code>, and script.js with <code>// The House Remembers You</code>. If a Copy button doesn't work in your browser, press Select all and then Ctrl+C (⌘C on a Mac).</p>
 </div>
 <script>
 {
