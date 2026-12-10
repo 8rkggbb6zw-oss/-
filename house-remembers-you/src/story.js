@@ -220,12 +220,12 @@ export class Story {
     const r = f.root, sx = r.position.x, sz = r.position.z, d = Math.hypot(x - sx, z - sz);
     r.rotation.y = Math.atan2(x - sx, z - sz);
     const o = { k: 0 }; let tt = 0;
-    const up = dt => { tt += dt * speed * 7; const s = Math.sin(tt) * 0.45; f.J.hpL.rotation.x = s; f.J.hpR.rotation.x = -s; f.J.shL.rotation.x = -s * 0.6; f.J.shR.rotation.x = s * 0.6; r.position.x = sx + (x - sx) * o.k; r.position.z = sz + (z - sz) * o.k; };
+    const up = dt => { tt += dt * speed * 7; const s = Math.sin(tt) * 0.45; f.J.hpL.rotation.x = s; f.J.hpR.rotation.x = -s; f.J.knL.rotation.x = Math.max(0, -s) * 1.1 + 0.08; f.J.knR.rotation.x = Math.max(0, s) * 1.1 + 0.08; f.J.shL.rotation.x = -s * 0.5; f.J.shR.rotation.x = s * 0.5; f.J.torso.rotation.y = s * 0.08; r.position.x = sx + (x - sx) * o.k; r.position.z = sz + (z - sz) * o.k; };
     this.g.updaters.push(up);
     const steps = setInterval(() => this.s.footstep('wood', r.position, 0.35), 520 / speed);
     await this.g.tween(o, 'k', 1, d / speed, t => t);
     clearInterval(steps); this.g.updaters.splice(this.g.updaters.indexOf(up), 1);
-    f.J.hpL.rotation.x = f.J.hpR.rotation.x = f.J.shL.rotation.x = f.J.shR.rotation.x = 0;
+    f.J.hpL.rotation.x = f.J.hpR.rotation.x = f.J.shL.rotation.x = f.J.shR.rotation.x = f.J.knL.rotation.x = f.J.knR.rotation.x = f.J.torso.rotation.y = 0;
   }
   line(who, text, f0, fig, opts = {}) {
     const p = new THREE.Vector3(); if (fig) fig.J.head.getWorldPosition(p);

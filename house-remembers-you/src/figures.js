@@ -33,6 +33,7 @@ function makeRealFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
     },
     update(dt, t) {
       const a = 1 - Math.exp(-dt * 3);
+      for (const j in off) { const o = off[j], r = J[j].rotation; r.x -= o[0]; r.y -= o[1]; r.z -= o[2]; o[0] = o[1] = o[2] = 0; } // take last frame's life motion out first
       for (const j in fig.target) { const v = fig.target[j]; const r = J[j].rotation; r.x += (v[0] - r.x) * a; r.y += (v[1] - r.y) * a; r.z += (v[2] - r.z) * a; }
       // spread the torso bend up the spine so the back curves instead of folding
       const tr = J.torso.rotation; P.spine[0].rotation.set(tr.x * 0.35, tr.y * 0.3, tr.z * 0.3); P.spine[1].rotation.set(tr.x * 0.25, tr.y * 0.3, tr.z * 0.2);
@@ -45,9 +46,34 @@ function makeRealFigure({ h = 1.72, kind = 'warm', child = false } = {}) {
       for (const m of mats) { if (m.transparent !== tr2) { m.transparent = tr2; m.needsUpdate = true; } m.opacity = o; }
       if (kind === 'warm' && P.skin.userData.rimAmt) P.skin.userData.rimAmt.value = 0.4 + Math.sin(t * 2.1 + root.id) * 0.08;
       root.visible = fig.opacity > 0.01;
-      // breathing
-      const b = Math.sin(t * 1.6 + root.id); P.spine[1].scale.set(1 + b * 0.008, 1, 1 + b * 0.012);
+      // breathing: the chest rises, the shoulders lift a little with it
+      const b = Math.sin(t * (kind === 'other' ? 2.4 : 1.5) + root.id); P.spine[1].scale.set(1 + b * 0.008, 1 + b * 0.004, 1 + b * 0.014);
+      life(dt, t);
     },
+  };
+  // Small signs of life, added on top of whatever pose or animation is running:
+  // blinking, the eyes darting, weight shifting between the feet, the head drifting.
+  const seed = Math.random() * 100, off = {}, lv = { blinkT: 1 + Math.random() * 3, blink: 0, sacT: 0.5, eye: [0, 0], eyeTo: [0, 0] };
+  const add = (j, x, y, z) => { const o = off[j] || (off[j] = [0, 0, 0]); const r = J[j].rotation; r.x += x - o[0]; r.y += y - o[1]; r.z += z - o[2]; o[0] = x; o[1] = y; o[2] = z; };
+  const life = (dt, t) => {
+    if (!root.visible) return;
+    // blink every few seconds (now and then twice); the hunter hardly ever does
+    lv.blinkT -= dt;
+    if (lv.blinkT <= 0) { lv.blink = 0.16; lv.blinkT = kind === 'other' ? 6 + Math.random() * 8 : Math.random() < 0.15 ? 0.25 : 1.8 + Math.random() * 4.5; }
+    const bk = lv.blink > 0 ? Math.sin((1 - (lv.blink -= dt) / 0.16) * Math.PI) : 0;
+    P.skin.userData.blink.value = Math.max(0, bk);
+    // eyes: quick saccades to a new point, then hold
+    lv.sacT -= dt;
+    if (lv.sacT <= 0) { lv.sacT = 0.4 + Math.random() * 2.2; lv.eyeTo = Math.random() < 0.45 ? [0, 0] : [(Math.random() - 0.5) * 0.18, (Math.random() - 0.5) * 0.5]; }
+    const ek = 1 - Math.exp(-dt * 30); lv.eye[0] += (lv.eyeTo[0] - lv.eye[0]) * ek; lv.eye[1] += (lv.eyeTo[1] - lv.eye[1]) * ek;
+    for (const e of P.eyes) e.rotation.set(lv.eye[0] + bk * 0.15, lv.eye[1], 0);
+    if (kind === 'other') return; // the hunter is animated by its own code
+    // weight shift and drifting head (very slow, small)
+    const sw = Math.sin(t * 0.31 + seed) * 0.5 + Math.sin(t * 0.13 + seed * 2) * 0.5;
+    add('hips', 0, Math.sin(t * 0.17 + seed) * 0.02, sw * 0.025);
+    add('torso', Math.sin(t * 0.23 + seed) * 0.012, 0, -sw * 0.03);
+    add('head', Math.sin(t * 0.19 + seed * 3) * 0.035, Math.sin(t * 0.11 + seed * 5) * 0.07, Math.sin(t * 0.27 + seed) * 0.03 + sw * 0.01);
+    add('shL', Math.sin(t * 0.4 + seed) * 0.015, 0, sw * 0.02); add('shR', Math.sin(t * 0.37 + seed * 2) * 0.015, 0, sw * 0.02);
   };
   fig.pose(POSES.stand, true);
   return fig;

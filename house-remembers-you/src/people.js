@@ -52,9 +52,11 @@ const REST = {
   LeftForeArm: [0, -0.1, -0.1], RightForeArm: [0, 0.1, 0.1],
   LeftHand: [0, 0, -0.05], RightHand: [0, 0, 0.05],
 };
-for (const s of ['Left', 'Right']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let k = 1; k <= 3; k++) REST[`${s}Hand${f}${k}`] = [0, 0, (s === 'Left' ? -1 : 1) * (0.12 + k * 0.09)];
+for (const s of ['Left', 'Right']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let k = 1; k <= 3; k++) REST[`${s}Hand${f}${k}`] = [0, 0, (s === 'Left' ? -1 : 1) * (0.2 + k * 0.13)];
 for (const s of ['Left', 'Right']) REST[`${s}HandThumb2`] = [0.25, 0, 0];
 
+const TWIST = { LeftForeArm: 1.0, RightForeArm: -1.0 };
+let TWIST_SIGN = globalThis.HRY_TWIST ?? 1;
 function restPose(name) {
   const D = DATA, C = D.chars[name], nb = D.H.bones.length;
   // bind-space bone matrices from joint positions (translation only)
@@ -72,6 +74,8 @@ function restPose(name) {
     if (world[i]) return world[i];
     const nm = D.H.bones[i].replace('mixamorig:', ''), r = rest[nm] || [0, 0, 0];
     const local = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2]));
+    const tw = TWIST[nm]; // twist about the bone's own length (turns the palms toward the thighs)
+    if (tw) { const c = D.H.parents.findIndex(pp => pp === D.H.bones[i]); if (c >= 0) local.multiply(new THREE.Matrix4().makeRotationAxis(Jw[c].clone().sub(Jw[i]).normalize(), tw * TWIST_SIGN)); }
     const p = par[i];
     local.setPosition(p < 0 ? Jw[i].clone() : Jw[i].clone().sub(Jw[p]));
     world[i] = p < 0 ? local : new THREE.Matrix4().multiplyMatrices(solve(p), local);
@@ -123,6 +127,7 @@ function charGeo(name) {
   const g = { name, pos, nrm, clothN, uv, si, sw, dom, J: rp.J, par: rp.par, eyes, eyeR: C.eyeR, mouth, height: C.height };
   g.ao = bakeAO(g, allIdx);
   g.colors = skinColors(g);
+  g.lid = lidOffsets(g);
   return (geoCache[name] = g);
 }
 // Ambient occlusion baked per vertex: the body is voxelised and short rays are
@@ -161,12 +166,37 @@ function bakeAO(g, idx) {
   }
   return ao;
 }
+// Blinking: each upper-lid vertex (and its lashes) gets the offset that swings it
+// down over the eyeball, about a hinge through the eye's centre. The vertex shader
+// adds offset * blink, so one uniform opens and closes the eyes.
+function lidOffsets(g) {
+  const n = g.pos.length / 3, out = new Float32Array(n * 3), R = g.eyeR, p = new THREE.Vector3();
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < n; i++) {
+    p.fromArray(g.pos, i * 3);
+    for (const c of g.eyes) {
+      const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, r = Math.hypot(dy, dz);
+      if (dz < -R * 0.2 || r > R * 2.0 || Math.abs(dx) > R * 1.6) continue;
+      const e = Math.atan2(dy, dz); if (e < -0.15 || e > 1.5) continue;
+      const w = (1 - sm(R * 1.15, R * 1.9, Math.hypot(dx * 0.6, r))) * (1 - sm(0.9, 1.45, e)) * (1 - sm(R * 1.0, R * 1.6, Math.abs(dx)));
+      if (w <= 0) continue;
+      const th = (e + 0.28) * w; // swing down to just below the eye's centre
+      const cy = Math.cos(th), sy = Math.sin(th);
+      const ny = dy * cy - dz * sy, nz = dy * sy + dz * cy;
+      // keep the closed lid just outside the eyeball
+      const k = Math.max(1, (R * 1.04) / Math.max(1e-6, Math.hypot(dx, ny, nz)));
+      out[i * 3] = dx * k - dx; out[i * 3 + 1] = ny * k - dy; out[i * 3 + 2] = nz * k - dz;
+    }
+  }
+  return out;
+}
 function centroid(pos, idx) { const c = new THREE.Vector3(); for (const i of idx) { c.x += pos[i * 3]; c.y += pos[i * 3 + 1]; c.z += pos[i * 3 + 2]; } return c.multiplyScalar(1 / idx.length); }
 
 // Skin: a base tone with real variation: redder lips, cheeks, nose, ears,
 // knuckles and knees, a cooler tint under the eyes, paler palms.
 function skinColors(g) {
-  const n = g.pos.length / 3, col = new Float32Array(n * 3);
+  const n = g.pos.length / 3, col = new Float32Array(n * 3), L = LOOK[g.name];
+  const hc = L ? L.hairRGB.map(v => Math.pow(v / 255, 2.2) * 1.4) : null;
   const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5), ed = g.eyes[0].distanceTo(g.eyes[1]);
   const m = g.mouth.clone(); m.z += ed * 0.32; m.y -= ed * 0.08;
   const nose = em.clone(); nose.y -= ed * 0.55; nose.z += ed * 0.75;
@@ -195,6 +225,13 @@ function skinColors(g) {
     if (/Spine|Hips/.test(bone)) { r += 0.01; gg += 0.01; b += 0.01; }
     // soft blotchiness
     const s = Math.sin(p.x * 91 + p.y * 37) * Math.sin(p.z * 73 + p.y * 53) * 0.02;
+    // fine hairs and shadow just below the hairline, and the skin under the brows
+    if (L) {
+      const hd = hairline(g, L.hair, i), band = ed * 0.22;
+      let hk = hd > -band ? Math.min(1, 1 + hd / band) * 0.55 : 0;
+      for (const e of g.eyes) { const t = (p.x - e.x) * Math.sign(e.x - em.x) / ed; if (t > -0.36 && t < 0.44 && p.z > e.z - g.eyeR * 0.5) { const by = e.y + ed * (0.27 + Math.sin(Math.min(1, (t + 0.32) / 0.72 * 1.3) * 2.6) * 0.07); hk = Math.max(hk, (1 - Math.min(1, Math.abs(p.y - by) / (ed * (g.name === 'man' ? 0.15 : 0.11)))) * (g.name === 'baby' ? 0.1 : 0.55)); } }
+      if (hk > 0) { r += (hc[0] - r) * hk; gg += (hc[1] - gg) * hk; b += (hc[2] - b) * hk; }
+    }
     const ao = Math.pow(g.ao[i], 1.4), red = (1 - g.ao[i]) * 0.12; // occluded skin is darker and redder (light scatters through it)
     col[i * 3] = (r + s) * (ao + red); col[i * 3 + 1] = (gg + s * 0.8) * ao; col[i * 3 + 2] = (b + s * 0.6) * ao;
   }
@@ -225,13 +262,54 @@ function partGeo(g, part, opts = {}) {
     U[j * 2] = g.uv[i * 2]; U[j * 2 + 1] = g.uv[i * 2 + 1];
     for (let k = 0; k < 4; k++) { SI[j * 4 + k] = g.si[i * 4 + k]; SW[j * 4 + k] = g.sw[i * 4 + k]; }
   });
+  if (part === 'tights' || part === 'skirt') { foldCloth(g, part, sel, P, Nn, opts); reNormal(P, Nn, index, sel.map(i => DATA.orig[i])); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Nn, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  if (part === 'body' || part === 'lashes') { const LD = new Float32Array(N * 3); sel.forEach((i, j) => { LD[j * 3] = g.lid[i * 3]; LD[j * 3 + 1] = g.lid[i * 3 + 1]; LD[j * 3 + 2] = g.lid[i * 3 + 2]; }); geo.setAttribute('lidD', new THREE.BufferAttribute(LD, 3)); }
   if (part !== 'body') sel.forEach((i, j) => { const a = 0.25 + 0.75 * Math.pow(g.ao[i], 1.2); CO[j * 3] = CO[j * 3 + 1] = CO[j * 3 + 2] = a; });
   geo.setAttribute('color', new THREE.BufferAttribute(CO, 3));
   geo.setIndex(index); geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.6;
   return (geoCache[key] = geo);
+}
+
+// Cloth isn't skin-tight: it hangs a little loose, bunches into rings across the
+// limbs and the waist, and a skirt falls in vertical folds that deepen toward the hem.
+const hash3 = (x, y, z) => Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 0.5 + Math.sin(x * 5.3 - z * 7.1 + y * 3.7) * 0.5;
+function foldCloth(g, part, sel, P, Nn, opts) {
+  const D = DATA, J = g.J, nb = D.H.bones.length;
+  if (!g.axis) { // each bone's direction (toward its first child)
+    g.axis = []; for (let b = 0; b < nb; b++) { const c = g.par.indexOf(b); g.axis.push(c >= 0 ? J[c].clone().sub(J[b]).normalize() : new THREE.Vector3(0, 1, 0)); }
+  }
+  const hips = J[D.bi.Hips], p = new THREE.Vector3(), seed = opts.key ? opts.key.length * 1.7 : 1;
+  sel.forEach((i, j) => {
+    p.set(P[j * 3], P[j * 3 + 1], P[j * 3 + 2]);
+    let f;
+    if (part === 'skirt') {
+      const depth = Math.min(1, Math.max(0, (hips.y - p.y) / (hips.y * 0.75)));
+      const th = Math.atan2(p.x - hips.x, p.z - hips.z), ph = Math.sin(p.y * 9 + seed) * 0.6;
+      f = 0.004 + depth * (0.013 * (Math.sin(th * 8 + ph) * 0.65 + Math.sin(th * 15 + seed + ph * 2) * 0.35) + 0.012) + hash3(p.x * 30, p.y * 30, p.z * 30) * 0.0015;
+    } else {
+      const b = g.dom[i], ax = g.axis[b], s0 = p.clone().sub(J[b]).dot(ax), nm = D.H.bones[b];
+      const limb = /Arm|Leg/.test(nm), joint = /ForeArm|Leg$/.test(nm) && s0 < 0.09 ? 1.8 : 1; // bunching just past elbows and knees
+      const waist = /Spine$|Hips/.test(nm) ? 1.5 : 1;
+      const wav = Math.sin(s0 * (limb ? 150 : 110) + hash3(p.x * 9, p.y * 9, p.z * 9) * 2.5 + seed);
+      f = limb ? 0.0012 * joint * wav * (0.6 + 0.4 * hash3(p.x * 7, p.y * 7, p.z * 7)) + 0.001
+        : 0.0016 * waist * hash3(p.x * 13 + seed, p.y * 9, p.z * 13) + 0.0006 * hash3(p.x * 35, p.y * 35, p.z * 35) + 0.0022;
+    }
+    for (let k = 0; k < 3; k++) P[j * 3 + k] += Nn[j * 3 + k] * f;
+  });
+}
+// normals for displaced cloth, welded across UV seams
+function reNormal(P, Nn, index, key) {
+  const acc = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < index.length; t += 3) {
+    const i0 = index[t], i1 = index[t + 1], i2 = index[t + 2];
+    a.fromArray(P, i0 * 3); b.fromArray(P, i1 * 3); c.fromArray(P, i2 * 3);
+    const n = b.sub(a).cross(c.sub(a));
+    for (const i of [i0, i1, i2]) { const k = key[i]; const v = acc.get(k) || acc.set(k, [0, 0, 0]).get(k); v[0] += n.x; v[1] += n.y; v[2] += n.z; }
+  }
+  for (let i = 0; i < key.length; i++) { const v = acc.get(key[i]); if (!v) continue; const l = Math.hypot(v[0], v[1], v[2]); if (l > 1e-12) { Nn[i * 3] = v[0] / l; Nn[i * 3 + 1] = v[1] / l; Nn[i * 3 + 2] = v[2] / l; } }
 }
 
 // ----------------------------------------------------------------------------
@@ -278,12 +356,19 @@ function skinMat(kind) {
 }
 // a torch held close would burn skin to flat white: roll the highlights off softly
 const KNEE = `{ float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)); if (L > 0.55) outgoingLight *= (0.55 + 0.4 * (1.0 - exp(-(L - 0.55) / 0.4))) / L; }`;
+// add the eyelid offset before skinning
+function lidVS(sh, blink) {
+  sh.uniforms.blink = blink;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 lidD; uniform float blink;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += lidD * blink;');
+}
 // subsurface look: light wraps past the terminator and bleeds red; memories glow at the rim
 function skinShader(m, kind) {
   m.userData.rim = { value: new THREE.Color(kind === 'warm' ? 0xffb070 : kind === 'cold' ? 0x30405a : 0x000000) };
   m.userData.rimAmt = { value: kind === 'warm' ? 0.55 : kind === 'cold' ? 0.35 : 0 };
+  m.userData.blink = { value: 0 };
   m.onBeforeCompile = sh => {
-    sh.uniforms.rimCol = m.userData.rim; sh.uniforms.rimAmt = m.userData.rimAmt;
+    sh.uniforms.rimCol = m.userData.rim; sh.uniforms.rimAmt = m.userData.rimAmt; lidVS(sh, m.userData.blink);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimCol; uniform float rimAmt;')
       .replace('#include <opaque_fragment>', `
         float nv = saturate(dot(normal, normalize(vViewPosition)));
@@ -292,6 +377,18 @@ function skinShader(m, kind) {
         HRY_KNEE
         #include <opaque_fragment>`.replace('HRY_KNEE', KNEE));
   };
+}
+
+// what the eyes reflect: a dim room with a pale window and a warm lamp, so they look wet
+let ENV = null;
+function eyeEnv() {
+  if (ENV) return ENV;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2a2622'); gr.addColorStop(0.5, '#15120f'); gr.addColorStop(1, '#070605'); x.fillStyle = gr; x.fillRect(0, 0, 256, 128);
+  x.fillStyle = '#9aa6b8'; x.fillRect(118, 34, 22, 30); x.fillStyle = '#20242a'; x.fillRect(128, 34, 2, 30); x.fillRect(118, 48, 22, 2);
+  const l = x.createRadialGradient(60, 30, 0, 60, 30, 14); l.addColorStop(0, '#fff4dc'); l.addColorStop(1, 'rgba(255,220,170,0)'); x.fillStyle = l; x.fillRect(40, 10, 40, 40);
+  ENV = new THREE.CanvasTexture(c); ENV.mapping = THREE.EquirectangularReflectionMapping; ENV.colorSpace = THREE.SRGBColorSpace;
+  return ENV;
 }
 
 function eyeTex(kind, irisRGB) {
@@ -359,63 +456,82 @@ function hairMat(rgb, card) {
   if (HAIR[k]) return HAIR[k];
   const col = new THREE.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255).convertSRGBToLinear().multiplyScalar(1.6);
   const m = new THREE.MeshPhysicalMaterial({
-    color: col, map: card ? hairCard : hairCap, alphaTest: card ? 0.45 : 0, vertexColors: true, roughness: 0.38,
+    color: col, map: card ? hairCard : hairCap, alphaTest: card ? 0.45 : 0, vertexColors: true, roughness: card ? 0.4 : 0.62,
     sheen: 1, sheenColor: col.clone().multiplyScalar(1.8), sheenRoughness: 0.3, specularIntensity: 0.6, side: THREE.DoubleSide,
   });
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', KNEE + '\n#include <opaque_fragment>'); };
   return (HAIR[k] = m);
 }
 
-// Hair grown from the scalp as clumps of strand cards, in head-bone space.
-// Long hair falls down the back, behind the shoulders, instead of through them.
+// Hair grown from the scalp as clumps of strand cards, in head-bone space. Roots are
+// real scalp points; strands follow the actual shape of the skull (not a sphere),
+// long hair parts in the middle, frames the face, and falls down the back.
 function hairStrands(g, style, headJ) {
   const ed = g.eyes[0].distanceTo(g.eyes[1]);
   const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
-  const top = Math.max(...[...DATA.parts.hair].map(i => g.pos[i * 3 + 1]));
   const ctr = new THREE.Vector3(em.x, em.y + ed * 0.35, em.z - ed * 1.05); // centre of the cranium
-  const R = top - ctr.y;
+  // skull radius by direction from the centre (a coarse spherical grid of the head's skin)
+  const GA = 48, GE = 24, grid = new Float32Array(GA * GE), cell = d => { const a = Math.atan2(d.x, d.z), e = Math.asin(Math.max(-1, Math.min(1, d.y))); return Math.min(GE - 1, ((e / Math.PI + 0.5) * GE) | 0) * GA + Math.min(GA - 1, (((a / Math.PI) * 0.5 + 0.5) * GA) | 0); };
+  const scalp = [], v = new THREE.Vector3(), hb = DATA.bi.Head;
+  for (const i of new Set(DATA.parts.body)) {
+    if (g.dom[i] !== hb && g.dom[i] !== DATA.bi.Neck) continue;
+    v.fromArray(g.pos, i * 3).sub(ctr); const r = v.length(); const c = cell(v.normalize()); if (r > grid[c]) grid[c] = r;
+    if (hairline(g, style, i) > 0) scalp.push(i);
+  }
+  let R = 0; for (const r of grid) R = Math.max(R, r); R *= 0.85;
+  for (let k = 0; k < 2; k++) for (let e = 0; e < GE; e++) for (let a = 0; a < GA; a++) { const c = e * GA + a; if (!grid[c]) { const n = [grid[e * GA + (a + 1) % GA], grid[e * GA + (a + GA - 1) % GA], e > 0 ? grid[c - GA] : 0, e < GE - 1 ? grid[c + GA] : 0].filter(x => x); grid[c] = n.length ? Math.max(...n) : 0; } }
+  const surfR = d => grid[cell(d)] || R;
   // the back of the shoulders and neck, so hair can rest on them
-  let backZ = 1e9, shY = -1e9; const nk = g.J[DATA.bi.Neck], sh = g.J[DATA.bi.LeftArm];
-  shY = sh.y + R * 0.25;
+  let backZ = 1e9; const nk = g.J[DATA.bi.Neck], shY = g.J[DATA.bi.LeftArm].y + R * 0.25;
   for (const i of DATA.parts.body) { const y = g.pos[i * 3 + 1]; if (y < shY - R * 0.6 && y > shY - R * 3.5 && Math.abs(g.pos[i * 3] - nk.x) < R * 1.3) backZ = Math.min(backZ, g.pos[i * 3 + 2]); }
   const P = [], U = [], C = [], I = [];
-  const N = style === 'long' ? 480 : style === 'wet' ? 300 : style === 'bob' ? 360 : style === 'short' ? 260 : style === 'baby' ? 90 : 0;
-  for (let i = 0; i < N; i++) {
-    const a = Math.random() * Math.PI * 2, ca = Math.cos(a);
-    const front = ca > 0.35; // +z is the face
-    // roots cover the scalp; over the forehead only from high up, so the face stays clear
-    let el = (ca > 0 ? 0.25 : 0.0) + Math.random() * 0.9;
-    if (style !== 'wet' && ca > 0.05) el = 0.75 + ca * 0.35 + Math.random() * 0.45;
-    const root = new THREE.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el) + 0.05, ca * Math.cos(el)).multiplyScalar(R * 0.98).add(ctr);
-    const L = style === 'long' ? R * (2.6 + Math.random() * 1.4) : style === 'wet' ? R * (front ? 2.4 + Math.random() : 3 + Math.random() * 1.4) : style === 'bob' ? R * (1.25 + Math.random() * 0.35) : style === 'short' ? R * (0.5 + Math.random() * 0.3) : R * 0.3;
-    const seg = style === 'short' || style === 'baby' ? 4 : 10, w = R * (style === 'baby' ? 0.12 : style === 'short' ? 0.26 : 0.3) * (0.7 + Math.random() * 0.6);
-    const pts = [];
-    let p = root.clone(), d = root.clone().sub(ctr).normalize(); if (style !== 'wet' && ca > 0.05) d.set(Math.sin(a) * 0.2, 0, -1).normalize();
-    const fall = style === 'short' || style === 'baby' ? new THREE.Vector3(Math.sin(a) * 0.3, -0.5, -0.85).normalize()
-      : style === 'wet' && front ? new THREE.Vector3(0, -1, 0.15).normalize() : new THREE.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
+  const N = style === 'long' ? 560 : style === 'wet' ? 340 : style === 'bob' ? 420 : style === 'baby' ? 160 : 0; // short hair is the close-cropped scalp layer alone
+  const shortS = style === 'short' || style === 'baby';
+  for (let n = 0; n < N && scalp.length; n++) {
+    const ri = scalp[(Math.random() * scalp.length) | 0];
+    const root = new THREE.Vector3().fromArray(g.pos, ri * 3);
+    const rd = root.clone().sub(ctr).normalize();
+    const a = Math.atan2(rd.x, rd.z), side0 = Math.sign(root.x - em.x) || (Math.random() < 0.5 ? -1 : 1);
+    const frontR = rd.z > 0.15; // roots over the forehead
+    const framing = !shortS && style !== 'wet' && frontR; // parted hair that frames the face
+    const L = style === 'long' ? R * (framing ? 2.2 + Math.random() * 1.2 : 2.6 + Math.random() * 1.4) : style === 'wet' ? R * (frontR ? 2.4 + Math.random() : 3 + Math.random() * 1.4)
+      : style === 'bob' ? R * (1.25 + Math.random() * 0.35) : style === 'short' ? R * (0.45 + Math.random() * 0.25) : R * 0.25;
+    const seg = shortS ? 4 : 11, w = R * (style === 'baby' ? 0.1 : style === 'short' ? 0.2 : 0.28) * (0.7 + Math.random() * 0.6);
+    const fall = shortS ? new THREE.Vector3(Math.sin(a) * 0.4, -0.45, -0.8).normalize()
+      : style === 'wet' && frontR ? new THREE.Vector3(0, -1, 0.15).normalize()
+      : framing ? new THREE.Vector3(side0 * 0.22, -1, 0.04).normalize() : new THREE.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
+    let d = framing ? new THREE.Vector3(side0, 0.05, 0.12).normalize() : shortS ? fall.clone() : rd.clone();
+    const gap = shortS ? 0.0025 : 0.004 + Math.random() * 0.006; // layers sit at different depths
+    const pts = []; let p = root.clone();
     for (let k = 0; k <= seg; k++) {
+      // keep outside the skull (and, for short hair, close to it)
+      const q = p.clone().sub(ctr), dist = q.length(); q.multiplyScalar(1 / dist);
+      if (p.y > em.y - ed * 2.2) {
+        const sr = surfR(q), lo = sr + gap * (k ? 1 : 0.4) + k * 0.0004;
+        if (dist < lo) p.copy(ctr).addScaledVector(q, lo);
+        else if (shortS && dist > lo + 0.004) p.copy(ctr).addScaledVector(q, lo + 0.004);
+      }
+      // keep the face clear: framing locks stay outside the eyes
+      if (!(style === 'wet' && frontR) && p.y < em.y + ed * 0.75 && p.z > em.z - ed * 1.0) { const dx = p.x - em.x, lim = ed * 1.2; if (Math.abs(dx) < lim) p.x = em.x + Math.sign(dx || side0) * lim; }
+      // below the shoulders, hair rests on the back (framing locks fall in front of them)
+      if (p.y < shY && !frontR) { const lim = backZ - R * 0.06; if (p.z > lim) p.z += (lim - p.z) * (p.y < shY - R * 0.4 ? 1 : 0.6); }
+      if (!shortS && p.y < ctr.y && p.y > shY - R * 0.3) { const dx = p.x - ctr.x, lim = R * 1.12; if (Math.abs(dx) > lim) p.x = ctr.x + Math.sign(dx) * lim; }
       pts.push(p.clone());
-      // follow the skull, then fall
-      const q = p.clone().sub(ctr); const dist = q.length(), minR = R * (1.03 + k * 0.004);
-      if (dist < minR) { p.add(q.normalize().multiplyScalar(minR - dist)); pts[k].copy(p); }
-      // below the jaw, long hair rests on the back
-      if (p.y < shY && !(style === 'wet' && front)) { const lim = backZ - R * 0.06; if (p.z > lim) { p.z += (lim - p.z) * (p.y < shY - R * 0.4 ? 1 : 0.6); pts[k].copy(p); } }
-      // long hair stays close to the sides of the head above the shoulders
-      if (style !== 'short' && style !== 'baby' && p.y < ctr.y && p.y > shY) { const dx = p.x - ctr.x, lim = R * 1.08; if (Math.abs(dx) > lim) { p.x = ctr.x + Math.sign(dx) * lim; pts[k].copy(p); } }
-      // hair from the front of the crown is combed back over the head first
-      const fk = style !== 'wet' && p.z > ctr.z - R * 0.25 && p.y > ctr.y - R * 0.2 ? new THREE.Vector3(Math.sin(a) * 0.25, 0.05, -1).normalize() : fall;
-      d.lerp(fk, style === 'short' ? 0.5 : 0.4).normalize();
-      // while on the scalp, strands lie along it instead of sticking out
-      const q2 = p.clone().sub(ctr); if (q2.length() < R * 1.15) { q2.normalize(); d.addScaledVector(q2, -d.dot(q2) * (style === 'wet' && front ? 0.7 : 1)).normalize(); }
+      // parted hair sweeps sideways off the forehead before it falls
+      const fk = framing && Math.abs(p.x - em.x) < ed * 1.2 && p.y > em.y ? new THREE.Vector3(side0, -0.25, -0.05).normalize() : fall;
+      d.lerp(fk, shortS ? 0.45 : framing ? 0.5 : 0.38).normalize();
+      // while on the head, strands lie along it instead of sticking out
+      const q2 = p.clone().sub(ctr), l2 = q2.length(); q2.multiplyScalar(1 / l2);
+      if (l2 < surfR(q2) + 0.02 && p.y > em.y - ed * 1.5) d.addScaledVector(q2, -d.dot(q2) * (style === 'wet' && frontR ? 0.6 : 1)).normalize();
       p = p.clone().addScaledVector(d, L / seg);
-      p.x += (Math.random() - 0.5) * R * 0.03;
+      p.x += (Math.random() - 0.5) * R * 0.02;
     }
-    // card faces outward from the head; tapered toward the tip
-    const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(w);
+    // card lies flat on the head: its width runs across the strand, tangent to the skull
     const base = P.length / 3, shade = 0.75 + Math.random() * 0.4;
     pts.forEach((q, k) => {
-      const t = 1 - (k / seg) * 0.45;
-      P.push(q.x - side.x * t - headJ.x, q.y - headJ.y, q.z - side.z * t - headJ.z, q.x + side.x * t - headJ.x, q.y - headJ.y, q.z + side.z * t - headJ.z);
+      const dir = (k < seg ? pts[k + 1].clone().sub(q) : q.clone().sub(pts[k - 1])).normalize(), out = q.clone().sub(ctr).normalize();
+      const sd = new THREE.Vector3().crossVectors(dir, out); if (sd.lengthSq() < 1e-6) sd.set(Math.cos(a), 0, -Math.sin(a)); sd.normalize().multiplyScalar(w * (1 - (k / seg) * 0.45));
+      P.push(q.x - sd.x - headJ.x, q.y - sd.y - headJ.y, q.z - sd.z - headJ.z, q.x + sd.x - headJ.x, q.y + sd.y - headJ.y, q.z + sd.z - headJ.z);
       U.push(0, 1 - k / seg, 1, 1 - k / seg); // canvas is flipped: v = 1 is the root
       const sh2 = shade * (0.55 + 0.45 * Math.min(1, k / 2)); C.push(sh2, sh2, sh2, sh2, sh2, sh2); // darker at the roots
       if (k) { const b = base + (k - 1) * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
@@ -429,22 +545,28 @@ function hairStrands(g, style, headJ) {
   return gg;
 }
 
+// How far a vertex sits above the hairline (in metres; negative = below it, on the face).
+// The line arcs over the forehead, rises at the temples, drops to sideburns, and falls to the nape.
+function hairline(g, style, i) {
+  const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const cz = em.z - ed * 1.05;
+  const y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], x = Math.abs(g.pos[i * 3] - em.x) / ed;
+  if (g.dom[i] !== DATA.bi.Head && !(y > em.y - ed * 1.6 && z < cz)) return -1;
+  const front = style === 'short' ? 1.0 : 0.92, back = style === 'short' ? -0.9 : -1.4;
+  const t = Math.min(1, Math.max(0, (em.z - ed * 0.25 - z) / (ed * 1.4)));
+  let hl = front + (back - front) * t * t + 0.1 * x * x * (1 - t); // a gentle arc over the brow
+  if (x > 0.85 && t > 0.15 && t < 0.4) hl += 0.12 * (style === 'short' ? 1.6 : 1); // the temples
+  if (x > 1.0 && t > 0.35 && t < 0.85) hl += 0.35; // around the ears
+  return y - (em.y + ed * hl);
+}
+
 // Scalp: the head's own skin behind a hairline, lifted a few millimetres and
 // given UVs that run down the head so the strand texture flows the right way.
 function scalpGeo(g, style) {
   const key = g.name + '/scalp/' + style; if (geoCache[key]) return geoCache[key];
   const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
-  const cz = em.z - ed * 1.05, hb = DATA.bi.Head;
-  const front = style === 'short' ? 1.0 : 0.95, back = style === 'short' ? -0.9 : -1.4;
-  const onScalp = i => {
-    const y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], x = g.pos[i * 3] - em.x;
-    if (g.dom[i] !== hb && !(y > em.y - ed * 1.6 && z < cz)) return false;
-    // hairline height falls from the forehead, past the temples, to the nape; lower over the ears
-    const t = Math.min(1, Math.max(0, (em.z - ed * 0.25 - z) / (ed * 1.4)));
-    let hl = em.y + ed * (front + (back - front) * t * t);
-    if (Math.abs(x) > ed * 1.0 && t > 0.35 && t < 0.85) hl += ed * 0.35; // around the ears
-    return y > hl;
-  };
+  const cz = em.z - ed * 1.05;
+  const onScalp = i => hairline(g, style, i) > 0;
   const body = DATA.parts.body, map = new Map(), P = [], U = [], C = [], N = [], SI = [], SW = [], I = [];
   for (let t = 0; t < body.length; t += 3) {
     const tri = [body[t], body[t + 1], body[t + 2]]; if (!tri.every(onScalp)) continue;
@@ -452,7 +574,7 @@ function scalpGeo(g, style) {
       const o = DATA.orig[i]; let j = map.get(o);
       if (j === undefined) {
         j = P.length / 3; map.set(o, j);
-        const px = g.pos[i * 3], py = g.pos[i * 3 + 1], pz = g.pos[i * 3 + 2], nx = g.nrm[i * 3], ny = g.nrm[i * 3 + 1], nz = g.nrm[i * 3 + 2], lift = 0.0035;
+        const px = g.pos[i * 3], py = g.pos[i * 3 + 1], pz = g.pos[i * 3 + 2], nx = g.nrm[i * 3], ny = g.nrm[i * 3 + 1], nz = g.nrm[i * 3 + 2], lift = style === 'short' ? 0.0045 : 0.0035;
         P.push(px + nx * lift, py + ny * lift, pz + nz * lift); N.push(nx, ny, nz);
         U.push(Math.atan2(px - em.x, pz - cz) / (Math.PI * 2) + 0.5, (py - em.y) / (ed * 2.5));
         const a = 0.35 + 0.65 * g.ao[i]; C.push(a, a, a);
@@ -479,16 +601,18 @@ function eyebrows(g, headJ, man) {
   };
   for (const e of g.eyes) {
     const out = Math.sign(e.x - em.x) || 1;
-    const nh = man ? 120 : 90;
+    const nh = man ? 340 : 260;
     for (let k = 0; k < nh; k++) {
       const t = Math.random(); // 0 = by the nose, 1 = the outer end
       const x = e.x + out * ed * (-0.32 + t * 0.72), y = e.y + ed * (0.27 + Math.sin(Math.min(1, t * 1.3) * 2.6) * 0.07) + (Math.random() - 0.5) * ed * (0.1 - t * 0.05) * (man ? 1.4 : 1);
       const s = surf(x, y, e.z - g.eyeR * 0.5);
-      const root = s.p.addScaledVector(s.n, 0.0004);
+      // put the root exactly at (x, y) on the skin's tangent plane, not on the nearest vertex
+      const nz = Math.max(0.2, s.n.z), z = s.p.z - (s.n.x * (x - s.p.x) + s.n.y * (y - s.p.y)) / nz;
+      const root = new THREE.Vector3(x, y, z).addScaledVector(s.n, 0.0004);
       // hairs point up near the nose, then sweep outward along the brow
       const dir = new THREE.Vector3(out * (0.3 + t * 0.9), t < 0.25 ? 1 : 0.35 - t * 0.4, 0);
       dir.addScaledVector(s.n, -dir.dot(s.n)).normalize();
-      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.018 : 0.014);
+      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.02 : 0.016);
       const side = new THREE.Vector3().crossVectors(s.n, dir).normalize().multiplyScalar(wid);
       const tip = root.clone().addScaledVector(dir, len).addScaledVector(s.n, len * 0.15);
       const b = P.length / 3;
@@ -541,6 +665,7 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
   }
   // lashes, hair cap, eyes
   const lashM = new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 0.8, side: THREE.DoubleSide }); mats.push(lashM);
+  lashM.onBeforeCompile = sh => lidVS(sh, skin.userData.blink); lashM.customProgramCacheKey = () => 'hry-lash';
   add(partGeo(g, 'lashes'), lashM, false);
   const hRGB = kind === 'other' ? [14, 11, 9] : L.hairRGB;
   const style = kind === 'other' ? 'wet' : L.hair;
@@ -554,12 +679,13 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     const bm = hairMat(hRGB.map(v => v * 0.8), false); const bmc = bm.clone(); bmc.map = null; bmc.sheen = 0.3;
     const br = new THREE.Mesh(geoCache['brows/' + charName], bmc); head.add(br); mats.push(bmc);
   }
-  const eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.02 }); mats.push(eyeM);
+  const eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, envMap: eyeEnv(), envMapIntensity: 0.5 }); mats.push(eyeM);
+  const eyes = [];
   for (const e of g.eyes) {
     const geo = new THREE.SphereGeometry(g.eyeR * 0.98, 24, 16); geo.rotateY(-Math.PI / 2); // texture centre faces +z
     const s = new THREE.Mesh(geo, eyeM);
     s.position.copy(e).sub(headJ);
-    head.add(s);
+    head.add(s); eyes.push(s);
   }
   if (kind === 'other') skin.color.multiplyScalar(0.92);
 
@@ -572,5 +698,5 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     shL: bones[D.bi.RightArm], elL: bones[D.bi.RightForeArm], shR: bones[D.bi.LeftArm], elR: bones[D.bi.LeftForeArm],
     hpL: bones[D.bi.RightUpLeg], knL: bones[D.bi.RightLeg], hpR: bones[D.bi.LeftUpLeg], knR: bones[D.bi.LeftLeg],
   };
-  return { root, J, mats, skin, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+  return { root, J, mats, skin, eyes, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
 }

@@ -4397,8 +4397,10 @@ var REST = {
   LeftHand: [0, 0, -0.05],
   RightHand: [0, 0, 0.05]
 };
-for (const s of ["Left", "Right"]) for (const f of ["Index", "Middle", "Ring", "Pinky"]) for (let k = 1; k <= 3; k++) REST[`${s}Hand${f}${k}`] = [0, 0, (s === "Left" ? -1 : 1) * (0.12 + k * 0.09)];
+for (const s of ["Left", "Right"]) for (const f of ["Index", "Middle", "Ring", "Pinky"]) for (let k = 1; k <= 3; k++) REST[`${s}Hand${f}${k}`] = [0, 0, (s === "Left" ? -1 : 1) * (0.2 + k * 0.13)];
 for (const s of ["Left", "Right"]) REST[`${s}HandThumb2`] = [0.25, 0, 0];
+var TWIST = { LeftForeArm: 1, RightForeArm: -1 };
+var TWIST_SIGN = globalThis.HRY_TWIST ?? 1;
 function restPose(name) {
   const D = DATA, C = D.chars[name], nb = D.H.bones.length;
   const Jw = [];
@@ -4415,6 +4417,11 @@ function restPose(name) {
     if (world[i]) return world[i];
     const nm = D.H.bones[i].replace("mixamorig:", ""), r = rest[nm] || [0, 0, 0];
     const local = new THREE7.Matrix4().makeRotationFromEuler(new THREE7.Euler(r[0], r[1], r[2]));
+    const tw = TWIST[nm];
+    if (tw) {
+      const c = D.H.parents.findIndex((pp) => pp === D.H.bones[i]);
+      if (c >= 0) local.multiply(new THREE7.Matrix4().makeRotationAxis(Jw[c].clone().sub(Jw[i]).normalize(), tw * TWIST_SIGN));
+    }
     const p = par[i];
     local.setPosition(p < 0 ? Jw[i].clone() : Jw[i].clone().sub(Jw[p]));
     world[i] = p < 0 ? local : new THREE7.Matrix4().multiplyMatrices(solve(p), local);
@@ -4492,6 +4499,7 @@ function charGeo(name) {
   const g = { name, pos, nrm, clothN, uv, si, sw, dom, J: rp.J, par: rp.par, eyes, eyeR: C.eyeR, mouth, height: C.height };
   g.ao = bakeAO(g, allIdx);
   g.colors = skinColors(g);
+  g.lid = lidOffsets(g);
   return geoCache[name] = g;
 }
 var DIRS = (() => {
@@ -4556,6 +4564,32 @@ function bakeAO(g, idx) {
   }
   return ao;
 }
+function lidOffsets(g) {
+  const n = g.pos.length / 3, out = new Float32Array(n * 3), R = g.eyeR, p = new THREE7.Vector3();
+  const sm = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let i = 0; i < n; i++) {
+    p.fromArray(g.pos, i * 3);
+    for (const c of g.eyes) {
+      const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, r = Math.hypot(dy, dz);
+      if (dz < -R * 0.2 || r > R * 2 || Math.abs(dx) > R * 1.6) continue;
+      const e = Math.atan2(dy, dz);
+      if (e < -0.15 || e > 1.5) continue;
+      const w = (1 - sm(R * 1.15, R * 1.9, Math.hypot(dx * 0.6, r))) * (1 - sm(0.9, 1.45, e)) * (1 - sm(R * 1, R * 1.6, Math.abs(dx)));
+      if (w <= 0) continue;
+      const th = (e + 0.28) * w;
+      const cy = Math.cos(th), sy = Math.sin(th);
+      const ny = dy * cy - dz * sy, nz = dy * sy + dz * cy;
+      const k = Math.max(1, R * 1.04 / Math.max(1e-6, Math.hypot(dx, ny, nz)));
+      out[i * 3] = dx * k - dx;
+      out[i * 3 + 1] = ny * k - dy;
+      out[i * 3 + 2] = nz * k - dz;
+    }
+  }
+  return out;
+}
 function centroid(pos, idx) {
   const c = new THREE7.Vector3();
   for (const i of idx) {
@@ -4566,7 +4600,8 @@ function centroid(pos, idx) {
   return c.multiplyScalar(1 / idx.length);
 }
 function skinColors(g) {
-  const n = g.pos.length / 3, col = new Float32Array(n * 3);
+  const n = g.pos.length / 3, col = new Float32Array(n * 3), L = LOOK[g.name];
+  const hc = L ? L.hairRGB.map((v) => Math.pow(v / 255, 2.2) * 1.4) : null;
   const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5), ed = g.eyes[0].distanceTo(g.eyes[1]);
   const m = g.mouth.clone();
   m.z += ed * 0.32;
@@ -4622,6 +4657,22 @@ function skinColors(g) {
       b += 0.01;
     }
     const s = Math.sin(p.x * 91 + p.y * 37) * Math.sin(p.z * 73 + p.y * 53) * 0.02;
+    if (L) {
+      const hd = hairline(g, L.hair, i), band = ed * 0.22;
+      let hk = hd > -band ? Math.min(1, 1 + hd / band) * 0.55 : 0;
+      for (const e of g.eyes) {
+        const t = (p.x - e.x) * Math.sign(e.x - em.x) / ed;
+        if (t > -0.36 && t < 0.44 && p.z > e.z - g.eyeR * 0.5) {
+          const by = e.y + ed * (0.27 + Math.sin(Math.min(1, (t + 0.32) / 0.72 * 1.3) * 2.6) * 0.07);
+          hk = Math.max(hk, (1 - Math.min(1, Math.abs(p.y - by) / (ed * (g.name === "man" ? 0.15 : 0.11)))) * (g.name === "baby" ? 0.1 : 0.55));
+        }
+      }
+      if (hk > 0) {
+        r += (hc[0] - r) * hk;
+        gg += (hc[1] - gg) * hk;
+        b += (hc[2] - b) * hk;
+      }
+    }
     const ao = Math.pow(g.ao[i], 1.4), red = (1 - g.ao[i]) * 0.12;
     col[i * 3] = (r + s) * (ao + red);
     col[i * 3 + 1] = (gg + s * 0.8) * ao;
@@ -4682,12 +4733,25 @@ function partGeo(g, part, opts = {}) {
       SW[j * 4 + k] = g.sw[i * 4 + k];
     }
   });
+  if (part === "tights" || part === "skirt") {
+    foldCloth(g, part, sel, P2, Nn, opts);
+    reNormal(P2, Nn, index, sel.map((i) => DATA.orig[i]));
+  }
   const geo = new THREE7.BufferGeometry();
   geo.setAttribute("position", new THREE7.BufferAttribute(P2, 3));
   geo.setAttribute("normal", new THREE7.BufferAttribute(Nn, 3));
   geo.setAttribute("uv", new THREE7.BufferAttribute(U, 2));
   geo.setAttribute("skinIndex", new THREE7.Uint16BufferAttribute(SI, 4));
   geo.setAttribute("skinWeight", new THREE7.BufferAttribute(SW, 4));
+  if (part === "body" || part === "lashes") {
+    const LD = new Float32Array(N * 3);
+    sel.forEach((i, j) => {
+      LD[j * 3] = g.lid[i * 3];
+      LD[j * 3 + 1] = g.lid[i * 3 + 1];
+      LD[j * 3 + 2] = g.lid[i * 3 + 2];
+    });
+    geo.setAttribute("lidD", new THREE7.BufferAttribute(LD, 3));
+  }
   if (part !== "body") sel.forEach((i, j) => {
     const a = 0.25 + 0.75 * Math.pow(g.ao[i], 1.2);
     CO[j * 3] = CO[j * 3 + 1] = CO[j * 3 + 2] = a;
@@ -4697,6 +4761,61 @@ function partGeo(g, part, opts = {}) {
   geo.computeBoundingSphere();
   geo.boundingSphere.radius *= 1.6;
   return geoCache[key] = geo;
+}
+var hash3 = (x, y, z) => Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 0.5 + Math.sin(x * 5.3 - z * 7.1 + y * 3.7) * 0.5;
+function foldCloth(g, part, sel, P2, Nn, opts) {
+  const D = DATA, J = g.J, nb = D.H.bones.length;
+  if (!g.axis) {
+    g.axis = [];
+    for (let b = 0; b < nb; b++) {
+      const c = g.par.indexOf(b);
+      g.axis.push(c >= 0 ? J[c].clone().sub(J[b]).normalize() : new THREE7.Vector3(0, 1, 0));
+    }
+  }
+  const hips = J[D.bi.Hips], p = new THREE7.Vector3(), seed = opts.key ? opts.key.length * 1.7 : 1;
+  sel.forEach((i, j) => {
+    p.set(P2[j * 3], P2[j * 3 + 1], P2[j * 3 + 2]);
+    let f;
+    if (part === "skirt") {
+      const depth = Math.min(1, Math.max(0, (hips.y - p.y) / (hips.y * 0.75)));
+      const th = Math.atan2(p.x - hips.x, p.z - hips.z), ph = Math.sin(p.y * 9 + seed) * 0.6;
+      f = 4e-3 + depth * (0.013 * (Math.sin(th * 8 + ph) * 0.65 + Math.sin(th * 15 + seed + ph * 2) * 0.35) + 0.012) + hash3(p.x * 30, p.y * 30, p.z * 30) * 15e-4;
+    } else {
+      const b = g.dom[i], ax = g.axis[b], s0 = p.clone().sub(J[b]).dot(ax), nm = D.H.bones[b];
+      const limb = /Arm|Leg/.test(nm), joint = /ForeArm|Leg$/.test(nm) && s0 < 0.09 ? 1.8 : 1;
+      const waist = /Spine$|Hips/.test(nm) ? 1.5 : 1;
+      const wav = Math.sin(s0 * (limb ? 150 : 110) + hash3(p.x * 9, p.y * 9, p.z * 9) * 2.5 + seed);
+      f = limb ? 12e-4 * joint * wav * (0.6 + 0.4 * hash3(p.x * 7, p.y * 7, p.z * 7)) + 1e-3 : 16e-4 * waist * hash3(p.x * 13 + seed, p.y * 9, p.z * 13) + 6e-4 * hash3(p.x * 35, p.y * 35, p.z * 35) + 22e-4;
+    }
+    for (let k = 0; k < 3; k++) P2[j * 3 + k] += Nn[j * 3 + k] * f;
+  });
+}
+function reNormal(P2, Nn, index, key) {
+  const acc = /* @__PURE__ */ new Map(), a = new THREE7.Vector3(), b = new THREE7.Vector3(), c = new THREE7.Vector3();
+  for (let t = 0; t < index.length; t += 3) {
+    const i0 = index[t], i1 = index[t + 1], i2 = index[t + 2];
+    a.fromArray(P2, i0 * 3);
+    b.fromArray(P2, i1 * 3);
+    c.fromArray(P2, i2 * 3);
+    const n = b.sub(a).cross(c.sub(a));
+    for (const i of [i0, i1, i2]) {
+      const k = key[i];
+      const v = acc.get(k) || acc.set(k, [0, 0, 0]).get(k);
+      v[0] += n.x;
+      v[1] += n.y;
+      v[2] += n.z;
+    }
+  }
+  for (let i = 0; i < key.length; i++) {
+    const v = acc.get(key[i]);
+    if (!v) continue;
+    const l = Math.hypot(v[0], v[1], v[2]);
+    if (l > 1e-12) {
+      Nn[i * 3] = v[0] / l;
+      Nn[i * 3 + 1] = v[1] / l;
+      Nn[i * 3 + 2] = v[2] / l;
+    }
+  }
 }
 var pore = (() => {
   const c = document.createElement("canvas");
@@ -4795,12 +4914,18 @@ function skinMat(kind) {
   return m;
 }
 var KNEE = `{ float L = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)); if (L > 0.55) outgoingLight *= (0.55 + 0.4 * (1.0 - exp(-(L - 0.55) / 0.4))) / L; }`;
+function lidVS(sh, blink) {
+  sh.uniforms.blink = blink;
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 lidD; uniform float blink;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += lidD * blink;");
+}
 function skinShader(m, kind) {
   m.userData.rim = { value: new THREE7.Color(kind === "warm" ? 16756848 : kind === "cold" ? 3162202 : 0) };
   m.userData.rimAmt = { value: kind === "warm" ? 0.55 : kind === "cold" ? 0.35 : 0 };
+  m.userData.blink = { value: 0 };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.rimCol = m.userData.rim;
     sh.uniforms.rimAmt = m.userData.rimAmt;
+    lidVS(sh, m.userData.blink);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rimCol; uniform float rimAmt;").replace("#include <opaque_fragment>", `
         float nv = saturate(dot(normal, normalize(vViewPosition)));
         outgoingLight += totalDiffuse * vec3(0.35, 0.06, 0.02) * (1.0 - nv * 0.6) + diffuseColor.rgb * vec3(0.012, 0.004, 0.002);
@@ -4808,6 +4933,34 @@ function skinShader(m, kind) {
         HRY_KNEE
         #include <opaque_fragment>`.replace("HRY_KNEE", KNEE));
   };
+}
+var ENV = null;
+function eyeEnv() {
+  if (ENV) return ENV;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 128;
+  const x = c.getContext("2d");
+  const gr = x.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, "#2a2622");
+  gr.addColorStop(0.5, "#15120f");
+  gr.addColorStop(1, "#070605");
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 256, 128);
+  x.fillStyle = "#9aa6b8";
+  x.fillRect(118, 34, 22, 30);
+  x.fillStyle = "#20242a";
+  x.fillRect(128, 34, 2, 30);
+  x.fillRect(118, 48, 22, 2);
+  const l = x.createRadialGradient(60, 30, 0, 60, 30, 14);
+  l.addColorStop(0, "#fff4dc");
+  l.addColorStop(1, "rgba(255,220,170,0)");
+  x.fillStyle = l;
+  x.fillRect(40, 10, 40, 40);
+  ENV = new THREE7.CanvasTexture(c);
+  ENV.mapping = THREE7.EquirectangularReflectionMapping;
+  ENV.colorSpace = THREE7.SRGBColorSpace;
+  return ENV;
 }
 function eyeTex(kind, irisRGB) {
   const c = document.createElement("canvas");
@@ -4943,7 +5096,7 @@ function hairMat(rgb, card) {
     map: card ? hairCard : hairCap,
     alphaTest: card ? 0.45 : 0,
     vertexColors: true,
-    roughness: 0.38,
+    roughness: card ? 0.4 : 0.62,
     sheen: 1,
     sheenColor: col.clone().multiplyScalar(1.8),
     sheenRoughness: 0.3,
@@ -4958,67 +5111,90 @@ function hairMat(rgb, card) {
 function hairStrands(g, style, headJ) {
   const ed = g.eyes[0].distanceTo(g.eyes[1]);
   const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
-  const top = Math.max(...[...DATA.parts.hair].map((i) => g.pos[i * 3 + 1]));
   const ctr = new THREE7.Vector3(em.x, em.y + ed * 0.35, em.z - ed * 1.05);
-  const R = top - ctr.y;
-  let backZ = 1e9, shY = -1e9;
-  const nk = g.J[DATA.bi.Neck], sh = g.J[DATA.bi.LeftArm];
-  shY = sh.y + R * 0.25;
+  const GA = 48, GE = 24, grid = new Float32Array(GA * GE), cell = (d) => {
+    const a = Math.atan2(d.x, d.z), e = Math.asin(Math.max(-1, Math.min(1, d.y)));
+    return Math.min(GE - 1, (e / Math.PI + 0.5) * GE | 0) * GA + Math.min(GA - 1, (a / Math.PI * 0.5 + 0.5) * GA | 0);
+  };
+  const scalp = [], v = new THREE7.Vector3(), hb = DATA.bi.Head;
+  for (const i of new Set(DATA.parts.body)) {
+    if (g.dom[i] !== hb && g.dom[i] !== DATA.bi.Neck) continue;
+    v.fromArray(g.pos, i * 3).sub(ctr);
+    const r = v.length();
+    const c = cell(v.normalize());
+    if (r > grid[c]) grid[c] = r;
+    if (hairline(g, style, i) > 0) scalp.push(i);
+  }
+  let R = 0;
+  for (const r of grid) R = Math.max(R, r);
+  R *= 0.85;
+  for (let k = 0; k < 2; k++) for (let e = 0; e < GE; e++) for (let a = 0; a < GA; a++) {
+    const c = e * GA + a;
+    if (!grid[c]) {
+      const n = [grid[e * GA + (a + 1) % GA], grid[e * GA + (a + GA - 1) % GA], e > 0 ? grid[c - GA] : 0, e < GE - 1 ? grid[c + GA] : 0].filter((x) => x);
+      grid[c] = n.length ? Math.max(...n) : 0;
+    }
+  }
+  const surfR = (d) => grid[cell(d)] || R;
+  let backZ = 1e9;
+  const nk = g.J[DATA.bi.Neck], shY = g.J[DATA.bi.LeftArm].y + R * 0.25;
   for (const i of DATA.parts.body) {
     const y = g.pos[i * 3 + 1];
     if (y < shY - R * 0.6 && y > shY - R * 3.5 && Math.abs(g.pos[i * 3] - nk.x) < R * 1.3) backZ = Math.min(backZ, g.pos[i * 3 + 2]);
   }
   const P2 = [], U = [], C = [], I = [];
-  const N = style === "long" ? 480 : style === "wet" ? 300 : style === "bob" ? 360 : style === "short" ? 260 : style === "baby" ? 90 : 0;
-  for (let i = 0; i < N; i++) {
-    const a = Math.random() * Math.PI * 2, ca = Math.cos(a);
-    const front = ca > 0.35;
-    let el = (ca > 0 ? 0.25 : 0) + Math.random() * 0.9;
-    if (style !== "wet" && ca > 0.05) el = 0.75 + ca * 0.35 + Math.random() * 0.45;
-    const root = new THREE7.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el) + 0.05, ca * Math.cos(el)).multiplyScalar(R * 0.98).add(ctr);
-    const L = style === "long" ? R * (2.6 + Math.random() * 1.4) : style === "wet" ? R * (front ? 2.4 + Math.random() : 3 + Math.random() * 1.4) : style === "bob" ? R * (1.25 + Math.random() * 0.35) : style === "short" ? R * (0.5 + Math.random() * 0.3) : R * 0.3;
-    const seg = style === "short" || style === "baby" ? 4 : 10, w = R * (style === "baby" ? 0.12 : style === "short" ? 0.26 : 0.3) * (0.7 + Math.random() * 0.6);
+  const N = style === "long" ? 560 : style === "wet" ? 340 : style === "bob" ? 420 : style === "baby" ? 160 : 0;
+  const shortS = style === "short" || style === "baby";
+  for (let n = 0; n < N && scalp.length; n++) {
+    const ri = scalp[Math.random() * scalp.length | 0];
+    const root = new THREE7.Vector3().fromArray(g.pos, ri * 3);
+    const rd = root.clone().sub(ctr).normalize();
+    const a = Math.atan2(rd.x, rd.z), side0 = Math.sign(root.x - em.x) || (Math.random() < 0.5 ? -1 : 1);
+    const frontR = rd.z > 0.15;
+    const framing = !shortS && style !== "wet" && frontR;
+    const L = style === "long" ? R * (framing ? 2.2 + Math.random() * 1.2 : 2.6 + Math.random() * 1.4) : style === "wet" ? R * (frontR ? 2.4 + Math.random() : 3 + Math.random() * 1.4) : style === "bob" ? R * (1.25 + Math.random() * 0.35) : style === "short" ? R * (0.45 + Math.random() * 0.25) : R * 0.25;
+    const seg = shortS ? 4 : 11, w = R * (style === "baby" ? 0.1 : style === "short" ? 0.2 : 0.28) * (0.7 + Math.random() * 0.6);
+    const fall = shortS ? new THREE7.Vector3(Math.sin(a) * 0.4, -0.45, -0.8).normalize() : style === "wet" && frontR ? new THREE7.Vector3(0, -1, 0.15).normalize() : framing ? new THREE7.Vector3(side0 * 0.22, -1, 0.04).normalize() : new THREE7.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
+    let d = framing ? new THREE7.Vector3(side0, 0.05, 0.12).normalize() : shortS ? fall.clone() : rd.clone();
+    const gap = shortS ? 25e-4 : 4e-3 + Math.random() * 6e-3;
     const pts = [];
-    let p = root.clone(), d = root.clone().sub(ctr).normalize();
-    if (style !== "wet" && ca > 0.05) d.set(Math.sin(a) * 0.2, 0, -1).normalize();
-    const fall = style === "short" || style === "baby" ? new THREE7.Vector3(Math.sin(a) * 0.3, -0.5, -0.85).normalize() : style === "wet" && front ? new THREE7.Vector3(0, -1, 0.15).normalize() : new THREE7.Vector3(Math.sin(a) * 0.15, -1, -0.3).normalize();
+    let p = root.clone();
     for (let k = 0; k <= seg; k++) {
-      pts.push(p.clone());
-      const q = p.clone().sub(ctr);
-      const dist = q.length(), minR = R * (1.03 + k * 4e-3);
-      if (dist < minR) {
-        p.add(q.normalize().multiplyScalar(minR - dist));
-        pts[k].copy(p);
+      const q = p.clone().sub(ctr), dist = q.length();
+      q.multiplyScalar(1 / dist);
+      if (p.y > em.y - ed * 2.2) {
+        const sr = surfR(q), lo = sr + gap * (k ? 1 : 0.4) + k * 4e-4;
+        if (dist < lo) p.copy(ctr).addScaledVector(q, lo);
+        else if (shortS && dist > lo + 4e-3) p.copy(ctr).addScaledVector(q, lo + 4e-3);
       }
-      if (p.y < shY && !(style === "wet" && front)) {
+      if (!(style === "wet" && frontR) && p.y < em.y + ed * 0.75 && p.z > em.z - ed * 1) {
+        const dx = p.x - em.x, lim = ed * 1.2;
+        if (Math.abs(dx) < lim) p.x = em.x + Math.sign(dx || side0) * lim;
+      }
+      if (p.y < shY && !frontR) {
         const lim = backZ - R * 0.06;
-        if (p.z > lim) {
-          p.z += (lim - p.z) * (p.y < shY - R * 0.4 ? 1 : 0.6);
-          pts[k].copy(p);
-        }
+        if (p.z > lim) p.z += (lim - p.z) * (p.y < shY - R * 0.4 ? 1 : 0.6);
       }
-      if (style !== "short" && style !== "baby" && p.y < ctr.y && p.y > shY) {
-        const dx = p.x - ctr.x, lim = R * 1.08;
-        if (Math.abs(dx) > lim) {
-          p.x = ctr.x + Math.sign(dx) * lim;
-          pts[k].copy(p);
-        }
+      if (!shortS && p.y < ctr.y && p.y > shY - R * 0.3) {
+        const dx = p.x - ctr.x, lim = R * 1.12;
+        if (Math.abs(dx) > lim) p.x = ctr.x + Math.sign(dx) * lim;
       }
-      const fk = style !== "wet" && p.z > ctr.z - R * 0.25 && p.y > ctr.y - R * 0.2 ? new THREE7.Vector3(Math.sin(a) * 0.25, 0.05, -1).normalize() : fall;
-      d.lerp(fk, style === "short" ? 0.5 : 0.4).normalize();
-      const q2 = p.clone().sub(ctr);
-      if (q2.length() < R * 1.15) {
-        q2.normalize();
-        d.addScaledVector(q2, -d.dot(q2) * (style === "wet" && front ? 0.7 : 1)).normalize();
-      }
+      pts.push(p.clone());
+      const fk = framing && Math.abs(p.x - em.x) < ed * 1.2 && p.y > em.y ? new THREE7.Vector3(side0, -0.25, -0.05).normalize() : fall;
+      d.lerp(fk, shortS ? 0.45 : framing ? 0.5 : 0.38).normalize();
+      const q2 = p.clone().sub(ctr), l2 = q2.length();
+      q2.multiplyScalar(1 / l2);
+      if (l2 < surfR(q2) + 0.02 && p.y > em.y - ed * 1.5) d.addScaledVector(q2, -d.dot(q2) * (style === "wet" && frontR ? 0.6 : 1)).normalize();
       p = p.clone().addScaledVector(d, L / seg);
-      p.x += (Math.random() - 0.5) * R * 0.03;
+      p.x += (Math.random() - 0.5) * R * 0.02;
     }
-    const side = new THREE7.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(w);
     const base = P2.length / 3, shade = 0.75 + Math.random() * 0.4;
     pts.forEach((q, k) => {
-      const t = 1 - k / seg * 0.45;
-      P2.push(q.x - side.x * t - headJ.x, q.y - headJ.y, q.z - side.z * t - headJ.z, q.x + side.x * t - headJ.x, q.y - headJ.y, q.z + side.z * t - headJ.z);
+      const dir = (k < seg ? pts[k + 1].clone().sub(q) : q.clone().sub(pts[k - 1])).normalize(), out = q.clone().sub(ctr).normalize();
+      const sd = new THREE7.Vector3().crossVectors(dir, out);
+      if (sd.lengthSq() < 1e-6) sd.set(Math.cos(a), 0, -Math.sin(a));
+      sd.normalize().multiplyScalar(w * (1 - k / seg * 0.45));
+      P2.push(q.x - sd.x - headJ.x, q.y - sd.y - headJ.y, q.z - sd.z - headJ.z, q.x + sd.x - headJ.x, q.y + sd.y - headJ.y, q.z + sd.z - headJ.z);
       U.push(0, 1 - k / seg, 1, 1 - k / seg);
       const sh2 = shade * (0.55 + 0.45 * Math.min(1, k / 2));
       C.push(sh2, sh2, sh2, sh2, sh2, sh2);
@@ -5039,20 +5215,24 @@ function hairStrands(g, style, headJ) {
   for (let i = 0; i < Nn.length; i += 3) if (!(Math.abs(Nn[i]) + Math.abs(Nn[i + 1]) + Math.abs(Nn[i + 2]) > 1e-4)) Nn[i + 1] = 1;
   return gg;
 }
+function hairline(g, style, i) {
+  const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
+  const cz = em.z - ed * 1.05;
+  const y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], x = Math.abs(g.pos[i * 3] - em.x) / ed;
+  if (g.dom[i] !== DATA.bi.Head && !(y > em.y - ed * 1.6 && z < cz)) return -1;
+  const front = style === "short" ? 1 : 0.92, back = style === "short" ? -0.9 : -1.4;
+  const t = Math.min(1, Math.max(0, (em.z - ed * 0.25 - z) / (ed * 1.4)));
+  let hl = front + (back - front) * t * t + 0.1 * x * x * (1 - t);
+  if (x > 0.85 && t > 0.15 && t < 0.4) hl += 0.12 * (style === "short" ? 1.6 : 1);
+  if (x > 1 && t > 0.35 && t < 0.85) hl += 0.35;
+  return y - (em.y + ed * hl);
+}
 function scalpGeo(g, style) {
   const key = g.name + "/scalp/" + style;
   if (geoCache[key]) return geoCache[key];
   const ed = g.eyes[0].distanceTo(g.eyes[1]), em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5);
-  const cz = em.z - ed * 1.05, hb = DATA.bi.Head;
-  const front = style === "short" ? 1 : 0.95, back = style === "short" ? -0.9 : -1.4;
-  const onScalp = (i) => {
-    const y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], x = g.pos[i * 3] - em.x;
-    if (g.dom[i] !== hb && !(y > em.y - ed * 1.6 && z < cz)) return false;
-    const t = Math.min(1, Math.max(0, (em.z - ed * 0.25 - z) / (ed * 1.4)));
-    let hl = em.y + ed * (front + (back - front) * t * t);
-    if (Math.abs(x) > ed * 1 && t > 0.35 && t < 0.85) hl += ed * 0.35;
-    return y > hl;
-  };
+  const cz = em.z - ed * 1.05;
+  const onScalp = (i) => hairline(g, style, i) > 0;
   const body = DATA.parts.body, map = /* @__PURE__ */ new Map(), P2 = [], U = [], C = [], N = [], SI = [], SW = [], I = [];
   for (let t = 0; t < body.length; t += 3) {
     const tri = [body[t], body[t + 1], body[t + 2]];
@@ -5063,7 +5243,7 @@ function scalpGeo(g, style) {
       if (j === void 0) {
         j = P2.length / 3;
         map.set(o, j);
-        const px = g.pos[i * 3], py = g.pos[i * 3 + 1], pz = g.pos[i * 3 + 2], nx = g.nrm[i * 3], ny = g.nrm[i * 3 + 1], nz = g.nrm[i * 3 + 2], lift = 35e-4;
+        const px = g.pos[i * 3], py = g.pos[i * 3 + 1], pz = g.pos[i * 3 + 2], nx = g.nrm[i * 3], ny = g.nrm[i * 3 + 1], nz = g.nrm[i * 3 + 2], lift = style === "short" ? 45e-4 : 35e-4;
         P2.push(px + nx * lift, py + ny * lift, pz + nz * lift);
         N.push(nx, ny, nz);
         U.push(Math.atan2(px - em.x, pz - cz) / (Math.PI * 2) + 0.5, (py - em.y) / (ed * 2.5));
@@ -5107,15 +5287,16 @@ function eyebrows(g, headJ, man) {
   };
   for (const e of g.eyes) {
     const out = Math.sign(e.x - em.x) || 1;
-    const nh = man ? 120 : 90;
+    const nh = man ? 340 : 260;
     for (let k = 0; k < nh; k++) {
       const t = Math.random();
       const x = e.x + out * ed * (-0.32 + t * 0.72), y = e.y + ed * (0.27 + Math.sin(Math.min(1, t * 1.3) * 2.6) * 0.07) + (Math.random() - 0.5) * ed * (0.1 - t * 0.05) * (man ? 1.4 : 1);
       const s = surf(x, y, e.z - g.eyeR * 0.5);
-      const root = s.p.addScaledVector(s.n, 4e-4);
+      const nz = Math.max(0.2, s.n.z), z = s.p.z - (s.n.x * (x - s.p.x) + s.n.y * (y - s.p.y)) / nz;
+      const root = new THREE7.Vector3(x, y, z).addScaledVector(s.n, 4e-4);
       const dir = new THREE7.Vector3(out * (0.3 + t * 0.9), t < 0.25 ? 1 : 0.35 - t * 0.4, 0);
       dir.addScaledVector(s.n, -dir.dot(s.n)).normalize();
-      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.018 : 0.014);
+      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.02 : 0.016);
       const side = new THREE7.Vector3().crossVectors(s.n, dir).normalize().multiplyScalar(wid);
       const tip = root.clone().addScaledVector(dir, len).addScaledVector(s.n, len * 0.15);
       const b = P2.length / 3;
@@ -5185,6 +5366,8 @@ function makePerson(charName, kind, { h, outfit } = {}) {
   }
   const lashM = new THREE7.MeshStandardMaterial({ color: 1182728, roughness: 0.8, side: THREE7.DoubleSide });
   mats.push(lashM);
+  lashM.onBeforeCompile = (sh) => lidVS(sh, skin.userData.blink);
+  lashM.customProgramCacheKey = () => "hry-lash";
   add(partGeo(g, "lashes"), lashM, false);
   const hRGB = kind === "other" ? [14, 11, 9] : L.hairRGB;
   const style = kind === "other" ? "wet" : L.hair;
@@ -5209,14 +5392,16 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     head.add(br);
     mats.push(bmc);
   }
-  const eyeM = new THREE7.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.02 });
+  const eyeM = new THREE7.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, envMap: eyeEnv(), envMapIntensity: 0.5 });
   mats.push(eyeM);
+  const eyes = [];
   for (const e of g.eyes) {
     const geo = new THREE7.SphereGeometry(g.eyeR * 0.98, 24, 16);
     geo.rotateY(-Math.PI / 2);
     const s = new THREE7.Mesh(geo, eyeM);
     s.position.copy(e).sub(headJ);
     head.add(s);
+    eyes.push(s);
   }
   if (kind === "other") skin.color.multiplyScalar(0.92);
   const scale = (h || g.height) / g.height;
@@ -5236,7 +5421,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     hpR: bones[D.bi.LeftUpLeg],
     knR: bones[D.bi.LeftLeg]
   };
-  return { root, J, mats, skin, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+  return { root, J, mats, skin, eyes, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
 }
 
 // src/story.js
@@ -5296,6 +5481,13 @@ function makeRealFigure({ h = 1.72, kind = "warm", child = false } = {}) {
     },
     update(dt, t) {
       const a = 1 - Math.exp(-dt * 3);
+      for (const j in off) {
+        const o2 = off[j], r = J[j].rotation;
+        r.x -= o2[0];
+        r.y -= o2[1];
+        r.z -= o2[2];
+        o2[0] = o2[1] = o2[2] = 0;
+      }
       for (const j in fig.target) {
         const v = fig.target[j];
         const r = J[j].rotation;
@@ -5319,9 +5511,47 @@ function makeRealFigure({ h = 1.72, kind = "warm", child = false } = {}) {
       }
       if (kind === "warm" && P2.skin.userData.rimAmt) P2.skin.userData.rimAmt.value = 0.4 + Math.sin(t * 2.1 + root.id) * 0.08;
       root.visible = fig.opacity > 0.01;
-      const b = Math.sin(t * 1.6 + root.id);
-      P2.spine[1].scale.set(1 + b * 8e-3, 1, 1 + b * 0.012);
+      const b = Math.sin(t * (kind === "other" ? 2.4 : 1.5) + root.id);
+      P2.spine[1].scale.set(1 + b * 8e-3, 1 + b * 4e-3, 1 + b * 0.014);
+      life(dt, t);
     }
+  };
+  const seed = Math.random() * 100, off = {}, lv = { blinkT: 1 + Math.random() * 3, blink: 0, sacT: 0.5, eye: [0, 0], eyeTo: [0, 0] };
+  const add = (j, x, y, z) => {
+    const o = off[j] || (off[j] = [0, 0, 0]);
+    const r = J[j].rotation;
+    r.x += x - o[0];
+    r.y += y - o[1];
+    r.z += z - o[2];
+    o[0] = x;
+    o[1] = y;
+    o[2] = z;
+  };
+  const life = (dt, t) => {
+    if (!root.visible) return;
+    lv.blinkT -= dt;
+    if (lv.blinkT <= 0) {
+      lv.blink = 0.16;
+      lv.blinkT = kind === "other" ? 6 + Math.random() * 8 : Math.random() < 0.15 ? 0.25 : 1.8 + Math.random() * 4.5;
+    }
+    const bk = lv.blink > 0 ? Math.sin((1 - (lv.blink -= dt) / 0.16) * Math.PI) : 0;
+    P2.skin.userData.blink.value = Math.max(0, bk);
+    lv.sacT -= dt;
+    if (lv.sacT <= 0) {
+      lv.sacT = 0.4 + Math.random() * 2.2;
+      lv.eyeTo = Math.random() < 0.45 ? [0, 0] : [(Math.random() - 0.5) * 0.18, (Math.random() - 0.5) * 0.5];
+    }
+    const ek = 1 - Math.exp(-dt * 30);
+    lv.eye[0] += (lv.eyeTo[0] - lv.eye[0]) * ek;
+    lv.eye[1] += (lv.eyeTo[1] - lv.eye[1]) * ek;
+    for (const e of P2.eyes) e.rotation.set(lv.eye[0] + bk * 0.15, lv.eye[1], 0);
+    if (kind === "other") return;
+    const sw = Math.sin(t * 0.31 + seed) * 0.5 + Math.sin(t * 0.13 + seed * 2) * 0.5;
+    add("hips", 0, Math.sin(t * 0.17 + seed) * 0.02, sw * 0.025);
+    add("torso", Math.sin(t * 0.23 + seed) * 0.012, 0, -sw * 0.03);
+    add("head", Math.sin(t * 0.19 + seed * 3) * 0.035, Math.sin(t * 0.11 + seed * 5) * 0.07, Math.sin(t * 0.27 + seed) * 0.03 + sw * 0.01);
+    add("shL", Math.sin(t * 0.4 + seed) * 0.015, 0, sw * 0.02);
+    add("shR", Math.sin(t * 0.37 + seed * 2) * 0.015, 0, sw * 0.02);
   };
   fig.pose(POSES.stand, true);
   return fig;
@@ -6269,8 +6499,11 @@ var Story = class {
       const s = Math.sin(tt) * 0.45;
       f.J.hpL.rotation.x = s;
       f.J.hpR.rotation.x = -s;
-      f.J.shL.rotation.x = -s * 0.6;
-      f.J.shR.rotation.x = s * 0.6;
+      f.J.knL.rotation.x = Math.max(0, -s) * 1.1 + 0.08;
+      f.J.knR.rotation.x = Math.max(0, s) * 1.1 + 0.08;
+      f.J.shL.rotation.x = -s * 0.5;
+      f.J.shR.rotation.x = s * 0.5;
+      f.J.torso.rotation.y = s * 0.08;
       r.position.x = sx + (x - sx) * o.k;
       r.position.z = sz + (z - sz) * o.k;
     };
@@ -6279,7 +6512,7 @@ var Story = class {
     await this.g.tween(o, "k", 1, d / speed, (t) => t);
     clearInterval(steps);
     this.g.updaters.splice(this.g.updaters.indexOf(up), 1);
-    f.J.hpL.rotation.x = f.J.hpR.rotation.x = f.J.shL.rotation.x = f.J.shR.rotation.x = 0;
+    f.J.hpL.rotation.x = f.J.hpR.rotation.x = f.J.shL.rotation.x = f.J.shR.rotation.x = f.J.knL.rotation.x = f.J.knR.rotation.x = f.J.torso.rotation.y = 0;
   }
   line(who, text, f0, fig, opts = {}) {
     const p = new THREE10.Vector3();
