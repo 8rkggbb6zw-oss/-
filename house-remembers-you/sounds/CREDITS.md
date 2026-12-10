@@ -40,3 +40,9 @@ Every sound in this folder is a real recording that is free to use. Each one was
 | `breath_0` | Heavy breathing 3.ogg |
 | `giggle_0`–`giggle_2` | Laughter.ogg (pitched down) |
 | `giggle_3`–`giggle_5` | Elf laughter.ogg (pitched down) |
+
+## Voices (sounds/vo/)
+The spoken lines were generated with the Kokoro-82M text-to-speech model (Apache License 2.0,
+https://github.com/hexgrad/kokoro), run through kokoro-onnx (MIT), then pitch-shifted, layered and
+levelled with ffmpeg. Lines and their speakers are listed in sounds/vo/index.json; tools/vo-lines.mjs
+lists the game's lines.
