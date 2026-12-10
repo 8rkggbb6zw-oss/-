@@ -1,0 +1,42 @@
+# Sound credits
+
+Every sound in this folder is a real recording that is free to use. Each one was cut, re-pitched where noted, faded and loudness-normalised into a small mono MP3 for the game.
+
+## CC0 (public domain dedication)
+
+- **Footsteps on wood, carpet, concrete and grass** (`step_*`): from *Impact Sounds* by Kenney (kenney.nl), CC0.
+
+## Public domain: pdsounds.org recordings, via Wikimedia Commons
+
+| Game file | Source recording on Wikimedia Commons |
+|---|---|
+| `rain_in_0` | Rain against the window.ogg |
+| `rain_out_0` | Rain (1).ogg |
+| `thunder_0`, `thunder_2` | Rain and thunder (1).ogg |
+| `thunder_1` | Thunder and rain on a v.ogg |
+| `thunder_3` | Rain on a veranda and t.ogg |
+| `night_0` | Country night noise.ogg |
+| `creak_0` | Creaky wooden casket.ogg (pitched down) |
+| `creak_1`–`creak_3` | Creaky wooden swivel chair.ogg (pitched down) |
+| `creak_4`–`creak_8` | Assorted creaking noises of office chair.ogg (pitched down) |
+| `door_open_0` | Squeaky door.ogg |
+| `door_open_1` | Door handle creaking.ogg (pitched down) |
+| `door_close_0` | Closing an old door.ogg |
+| `door_close_1`, `door_close_2` | Springlocked cellar door.ogg |
+| `thud_0`, `thud_1` | Knocking on wood or door.ogg |
+| `thud_2` | Clonk debris falling off table.ogg |
+| `thud_3`, `thud_4` | Hitting wooden pole.ogg |
+| `click_0` | Clickick switch.ogg |
+| `click_1`, `click_2` | Dipswitch on off.ogg |
+| `clasp_0`, `clasp_1` | Rusty metal door clasp.ogg |
+| `tin_0` | Metal box springs open.ogg |
+| `clink_0` | Metal drop thump.ogg |
+| `glass_0` | Binging glass.ogg |
+| `drawer_0`, `drawer_1` | Wooden desk drawer.ogg |
+| `page_0` | Turning a page.ogg |
+| `bell_0`, `bell_1` | Old school bell 2.ogg (used for the old telephone's bell) |
+| `tine_0`, `tine_1` | Lullaby wound up clock guten abend gute nacht.ogg (single music box notes, re-pitched in game) |
+| `clock_0` | Clock ticking.ogg |
+| `breath_0` | Heavy breathing 3.ogg |
+| `giggle_0`–`giggle_2` | Laughter.ogg (pitched down) |
+| `giggle_3`–`giggle_5` | Elf laughter.ogg (pitched down) |
