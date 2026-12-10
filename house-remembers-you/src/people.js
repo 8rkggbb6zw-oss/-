@@ -115,6 +115,7 @@ function charGeo(name) {
   const pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const o = D.orig[i] * 3; pos[i * 3] = rp.P[o]; pos[i * 3 + 1] = rp.P[o + 1]; pos[i * 3 + 2] = rp.P[o + 2]; }
   const allIdx = new Uint32Array([...D.parts.body, ...D.parts.lashes]);
+  sculptFace(name, pos, D.chars[name].eyes.map(e => new THREE.Vector3(...e)), centroid(pos, D.parts.teeth));
   const nrm = weldNormals(pos, allIdx, D.orig, D.H.nUsed);
   const clothN = weldNormals(pos, new Uint32Array([...D.parts.tights, ...D.parts.skirt, ...D.parts.hair]), D.orig, D.H.nUsed);
   const uv = new Float32Array(n * 2); for (let i = 0; i < n * 2; i++) uv[i] = D.uv[i] / 65535;
@@ -130,6 +131,44 @@ function charGeo(name) {
   g.lid = lidOffsets(g);
   g.jaw = jawOffsets(g);
   return (geoCache[name] = g);
+}
+// Small sculpting on the stock face so it reads as a person rather than a base mesh:
+// fuller, shaped lips, a defined cupid's bow and philtrum, cheekbones, and for the man
+// a heavier brow ridge and squarer jaw.
+function sculptFace(name, pos, eyes, mouth) {
+  const ed = eyes[0].distanceTo(eyes[1]), em = eyes[0].clone().add(eyes[1]).multiplyScalar(0.5);
+  const ctr = new THREE.Vector3(em.x, em.y - ed * 0.3, em.z - ed * 1.3); // middle of the head
+  const n = pos.length / 3, p = new THREE.Vector3(), d = new THREE.Vector3();
+  const lipF = { woman: 0.0018, man: 0.0011, child: 0.0011, boy: 0.0009, baby: 0.0012 }[name] || 0.001;
+  const adult = name === 'woman' || name === 'man', man = name === 'man';
+  const ell = (c, rx, ry, rz) => { const dx = (p.x - c.x) / rx, dy = (p.y - c.y) / ry, dz = (p.z - c.z) / rz; return Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz)); };
+  const m = mouth.clone(); m.z += ed * 0.32; const my = mouth.y - ed * 0.04;
+  for (let i = 0; i < n; i++) {
+    p.fromArray(pos, i * 3);
+    if (p.y < em.y - ed * 2.6 || p.y > em.y + ed * 1.6 || p.z < em.z - ed * 1.4) continue;
+    d.copy(p).sub(ctr).normalize();
+    let push = 0;
+    // lips: rounder and fuller, the upper lip's bow peaks either side of the middle
+    const lip = ell(new THREE.Vector3(m.x, my, m.z), ed * 0.5, ed * 0.2, ed * 0.35);
+    if (lip > 0) {
+      const xo = Math.abs(p.x - m.x) / ed, upper = p.y > my;
+      const bow = upper ? 1 + 0.5 * Math.exp(-(((xo - 0.1) / 0.08) ** 2)) - 0.3 * Math.exp(-((xo / 0.05) ** 2)) : 1.15;
+      push += Math.pow(lip, 0.6) * lipF * bow;
+    }
+    // philtrum: two soft ridges above the upper lip
+    const ph = ell(new THREE.Vector3(m.x, my + ed * 0.22, m.z), ed * 0.16, ed * 0.16, ed * 0.3);
+    if (ph > 0) push += ph * 0.0006 * (Math.abs(p.x - m.x) / ed > 0.05 ? 1 : -0.6);
+    // cheekbones
+    for (const sgn of [-1, 1]) push += ell(new THREE.Vector3(em.x + sgn * ed * 0.85, em.y - ed * 0.45, em.z - ed * 0.15), ed * 0.45, ed * 0.28, ed * 0.5) * (adult ? 0.0018 : 0.0008);
+    if (man) {
+      // brow ridge and a squarer jaw
+      push += ell(new THREE.Vector3(em.x, em.y + ed * 0.42, em.z + ed * 0.1), ed * 1.1, ed * 0.2, ed * 0.5) * 0.0022;
+      for (const sgn of [-1, 1]) { const jw = ell(new THREE.Vector3(em.x + sgn * ed * 1.05, em.y - ed * 1.65, em.z - ed * 0.9), ed * 0.45, ed * 0.45, ed * 0.6); if (jw > 0) { p.x += sgn * jw * 0.003; } }
+      push += ell(new THREE.Vector3(m.x, m.y - ed * 0.85, m.z - ed * 0.05), ed * 0.4, ed * 0.3, ed * 0.4) * 0.0015; // chin
+    }
+    if (push) p.addScaledVector(d, push);
+    pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
+  }
 }
 // Ambient occlusion baked per vertex: the body is voxelised and short rays are
 // marched out of every vertex, so eye sockets, nostrils, the mouth line, armpits,
@@ -238,11 +277,18 @@ function skinColors(g) {
     const under = Math.max(ell(new THREE.Vector3(g.eyes[0].x, g.eyes[0].y - ed * 0.22, g.eyes[0].z), ed * 0.3, ed * 0.12, ed * 0.3), ell(new THREE.Vector3(g.eyes[1].x, g.eyes[1].y - ed * 0.22, g.eyes[1].z), ed * 0.3, ed * 0.12, ed * 0.3));
     const flush = Math.min(1, cheekL + cheekR + nz * 0.8);
     const lipS = Math.min(1, lip * 1.6);
-    r += flush * 0.05 - lipS * 0.12; gg -= lipS * 0.27 + flush * 0.08; b -= lipS * 0.17 + flush * 0.05;
+    r += flush * 0.05 - lipS * 0.1; gg -= lipS * 0.3 + flush * 0.08; b -= lipS * 0.15 + flush * 0.05;
+    // smile lines: from beside the nose down to the corners of the mouth (deeper with age)
+    if (g.name === 'woman' || g.name === 'man') for (const sgn of [-1, 1]) {
+      const ax = nose.x + sgn * ed * 0.38, ay = nose.y - ed * 0.05, bx = m.x + sgn * ed * 0.5, by = m.y - ed * 0.12;
+      const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((p.x - ax) * vx + (p.y - ay) * vy) / (vx * vx + vy * vy)));
+      const dd = Math.hypot(p.x - (ax + vx * t), p.y - (ay + vy * t)) / ed, outside = (p.x - (ax + vx * t)) * sgn > 0;
+      if (p.z > m.z - ed * 0.7 && dd < 0.09 && t > 0.05) { const k = (1 - dd / 0.09) * Math.sin(t * Math.PI) * (g.name === 'man' ? 0.16 : 0.1) * (outside ? 1 : 0.5); r -= k * 0.8; gg -= k * 0.85; b -= k * 0.7; }
+    }
     r -= under * 0.1; gg -= under * 0.08; b -= under * 0.02;
     // the lash line: a darker rim right round each eye
     const lash = Math.max(...g.eyes.map(e => { const d = Math.hypot(p.x - e.x, (p.y - e.y) * 1.25, p.z - e.z) / g.eyeR; return d < 1.55 ? 1 - Math.abs(d - 1.12) / 0.43 : 0; }));
-    if (lash > 0) { r -= lash * 0.3; gg -= lash * 0.24; b -= lash * 0.18; }
+    if (lash > 0) { r -= lash * 0.16; gg -= lash * 0.14; b -= lash * 0.1; }
     // a shadow of stubble on the man's jaw and upper lip
     // where the lips meet: a fine dark line; ears are thin and redder
     const myl = g.mouth.y - ed * 0.04;
@@ -259,7 +305,7 @@ function skinColors(g) {
     if (L) {
       const hd = hairline(g, L.hair, i), band = ed * 0.22;
       let hk = hd > -band ? Math.min(1, 1 + hd / band) * 0.55 : 0;
-      for (const e of g.eyes) { const t = (p.x - e.x) * Math.sign(e.x - em.x) / ed; if (t > -0.36 && t < 0.44 && p.z > e.z - g.eyeR * 0.5) { const by = e.y + ed * (0.27 + Math.sin(Math.min(1, (t + 0.32) / 0.72 * 1.3) * 2.6) * 0.07); hk = Math.max(hk, (1 - Math.min(1, Math.abs(p.y - by) / (ed * (g.name === 'man' ? 0.15 : 0.11)))) * (g.name === 'baby' ? 0.1 : 0.55)); } }
+      for (const e of g.eyes) { const t = (p.x - e.x) * Math.sign(e.x - em.x) / ed; if (t > -0.36 && t < 0.44 && p.z > e.z - g.eyeR * 0.5) { const by = e.y + ed * (0.27 + Math.sin(Math.min(1, (t + 0.32) / 0.72 * 1.3) * 2.6) * 0.07); hk = Math.max(hk, (1 - Math.min(1, Math.abs(p.y - by) / (ed * (g.name === 'man' ? 0.09 : 0.08)))) * (g.name === 'baby' ? 0.1 : 0.2)); } }
       if (hk > 0) { r += (hc[0] - r) * hk; gg += (hc[1] - gg) * hk; b += (hc[2] - b) * hk; }
     }
     const ao = Math.pow(g.ao[i], 1.4), red = (1 - g.ao[i]) * 0.12; // occluded skin is darker and redder (light scatters through it)
@@ -269,7 +315,7 @@ function skinColors(g) {
   g.oil = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     p.fromArray(g.pos, i * 3);
-    g.oil[i] = Math.min(1, ell(new THREE.Vector3(em.x, em.y + ed * 0.7, em.z + ed * 0.1), ed * 0.75, ed * 0.45, ed * 0.6) * 1.5 + ell(nose, ed * 0.3, ed * 0.75, ed * 0.5) * 1.6 + ell(new THREE.Vector3(m.x, m.y - ed * 0.6, m.z), ed * 0.4, ed * 0.3, ed * 0.5) * 1.2);
+    g.oil[i] = Math.min(1, ell(new THREE.Vector3(em.x, em.y + ed * 0.7, em.z + ed * 0.1), ed * 0.75, ed * 0.45, ed * 0.6) * 1.5 + ell(nose, ed * 0.3, ed * 0.75, ed * 0.5) * 1.6 + ell(new THREE.Vector3(m.x, m.y - ed * 0.6, m.z), ed * 0.4, ed * 0.3, ed * 0.5) * 1.2 + ell(new THREE.Vector3(m.x, g.mouth.y - ed * 0.04, m.z), ed * 0.45, ed * 0.18, ed * 0.35) * 2.2);
   }
   return col;
 }
@@ -368,7 +414,7 @@ const pore = (() => { // fine skin relief (pores and creases), tiled in UV space
     const dx = (h[y * 256 + ((xx + 1) & 255)] - h[y * 256 + ((xx - 1) & 255)]) * 6, dy = (h[((y + 1) & 255) * 256 + xx] - h[((y - 1) & 255) * 256 + xx]) * 6, l = Math.hypot(dx, dy, 1), i = (y * 256 + xx) * 4;
     id.data[i] = (dx / l * 0.5 + 0.5) * 255; id.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; id.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; id.data[i + 3] = 255;
   }
-  x.putImageData(id, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 14); return t;
+  x.putImageData(id, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); return t;
 })();
 
 // mottled skin colour: blotches, faint veins and freckles, multiplied over the tone
@@ -394,7 +440,7 @@ const SKIN = {
 function skinMat(kind) {
   const s = SKIN[kind];
   const m = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(...s.tone), map: skinMap, vertexColors: true, roughness: 0.5, normalMap: pore, normalScale: new THREE.Vector2(0.3, 0.3),
+    color: new THREE.Color(...s.tone), map: skinMap, vertexColors: true, roughness: 0.5, normalMap: pore, normalScale: new THREE.Vector2(0.14, 0.14),
     sheen: 0.35, sheenRoughness: 0.55, sheenColor: s.sheen, clearcoat: 0.06, clearcoatRoughness: 0.5,
   });
   skinShader(m, kind);
@@ -440,22 +486,33 @@ function eyeEnv() {
 }
 
 function eyeTex(kind, irisRGB) {
-  // equirectangular: 512x256 so the iris stays round on the sphere; centre faces forward
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
-  x.translate(128, 0);
-  // sclera with faint vessels toward the edge
-  x.fillStyle = kind === 'other' ? '#1a1816' : '#e9e2da'; x.fillRect(-128, 0, 512, 256);
-  if (kind !== 'other') {
-    x.strokeStyle = 'rgba(170,60,50,0.25)'; x.lineWidth = 0.8;
-    for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28; let r = 120; x.beginPath(); x.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); for (let k = 0; k < 4; k++) { r -= 10 + Math.random() * 8; const b = a + (Math.random() - 0.5) * 0.4; x.lineTo(128 + Math.cos(b) * r, 128 + Math.sin(b) * r); } x.stroke(); }
-    // iris: radial fibres, darker limbal ring, pupil
-    const ir = 40; const gr = x.createRadialGradient(128, 128, 6, 128, 128, ir);
-    const [r, g, b] = irisRGB; gr.addColorStop(0, `rgb(${r * 0.5},${g * 0.5},${b * 0.5})`); gr.addColorStop(0.55, `rgb(${r},${g},${b})`); gr.addColorStop(0.92, `rgb(${r * 0.6},${g * 0.6},${b * 0.6})`); gr.addColorStop(1, 'rgba(20,15,12,1)');
-    x.fillStyle = gr; x.beginPath(); x.arc(128, 128, ir, 0, 6.28); x.fill();
-    for (let i = 0; i < 160; i++) { const a = Math.random() * 6.28, r0 = 12 + Math.random() * 6, r1 = 26 + Math.random() * 13; x.strokeStyle = `rgba(${Math.random() < 0.5 ? '255,240,210' : '20,12,6'},${0.08 + Math.random() * 0.12})`; x.lineWidth = 1; x.beginPath(); x.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); x.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1); x.stroke(); }
-    x.fillStyle = '#050403'; x.beginPath(); x.arc(128, 128, kind === 'cold' ? 22 : 13, 0, 6.28); x.fill();
-  } else { x.fillStyle = '#000'; x.beginPath(); x.arc(128, 128, 44, 0, 6.28); x.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  // equirectangular, 512x256, so the iris stays round on the sphere; u = 0.5 faces forward
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const cx = 256, cy = 128;
+  if (kind === 'other') { x.fillStyle = '#141210'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.beginPath(); x.arc(cx, cy, 46, 0, 6.283); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  // sclera: warm white in the middle, pinker and greyer toward the corners and the back
+  const sg = x.createRadialGradient(cx, cy, 30, cx, cy, 200); sg.addColorStop(0, '#f2ece4'); sg.addColorStop(0.45, '#e9dfd6'); sg.addColorStop(0.75, '#dcc4bc'); sg.addColorStop(1, '#a8807a');
+  x.fillStyle = sg; x.fillRect(0, 0, W, H);
+  // pink fleshy corners (where the lids meet at the nose and the temple)
+  for (const sx of [-1, 1]) { const g2 = x.createRadialGradient(cx + sx * 96, cy + 4, 2, cx + sx * 96, cy + 4, 34); g2.addColorStop(0, 'rgba(205,120,115,0.85)'); g2.addColorStop(1, 'rgba(205,120,115,0)'); x.fillStyle = g2; x.fillRect(cx + sx * 96 - 40, cy - 40, 80, 80); }
+  // fine branching vessels creeping in from the corners
+  for (let i = 0; i < 34; i++) {
+    const sx = Math.random() < 0.5 ? -1 : 1; let px = cx + sx * (110 + Math.random() * 30), py = cy + (Math.random() - 0.5) * 70, a = sx < 0 ? 0 : Math.PI;
+    x.strokeStyle = `rgba(${150 + Math.random() * 40},${40 + Math.random() * 20},40,${0.12 + Math.random() * 0.2})`; x.lineWidth = 0.4 + Math.random() * 0.8; x.beginPath(); x.moveTo(px, py);
+    for (let k = 0; k < 6; k++) { a += (Math.random() - 0.5) * 0.9; px += Math.cos(a) * 9; py += Math.sin(a) * 5; x.lineTo(px, py); } x.stroke();
+  }
+  // iris: radial fibres in two tones, crypts, a darker ring at its rim, a lighter ring round the pupil
+  const ir = 41, [r, g, b] = irisRGB;
+  const ig = x.createRadialGradient(cx, cy, 8, cx, cy, ir);
+  ig.addColorStop(0, `rgb(${r * 1.25 + 30},${g * 1.15 + 18},${b * 0.8})`); ig.addColorStop(0.35, `rgb(${r * 1.1},${g * 1.1},${b * 1.05})`); ig.addColorStop(0.8, `rgb(${r * 0.85},${g * 0.85},${b * 0.9})`); ig.addColorStop(0.93, `rgb(${r * 0.45},${g * 0.45},${b * 0.5})`); ig.addColorStop(1, 'rgba(30,24,22,0.9)');
+  x.fillStyle = ig; x.beginPath(); x.arc(cx, cy, ir, 0, 6.283); x.fill();
+  for (let i = 0; i < 420; i++) { const a = Math.random() * 6.283, r0 = 11 + Math.random() * 8, r1 = 20 + Math.random() * 19, lt = Math.random() < 0.5;
+    x.strokeStyle = lt ? `rgba(255,${235 + Math.random() * 20},${190 + Math.random() * 40},${0.06 + Math.random() * 0.12})` : `rgba(10,6,4,${0.06 + Math.random() * 0.14})`; x.lineWidth = 0.5 + Math.random() * 0.9;
+    x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); const am = a + (Math.random() - 0.5) * 0.12; x.quadraticCurveTo(cx + Math.cos(am) * (r0 + r1) / 2, cy + Math.sin(am) * (r0 + r1) / 2, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke(); }
+  for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, rr = 22 + Math.random() * 12; x.fillStyle = 'rgba(15,10,6,0.25)'; x.beginPath(); x.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2.5, 1.2, a, 0, 6.283); x.fill(); }
+  const pr = kind === 'cold' ? 21 : 11.5, pg = x.createRadialGradient(cx, cy, pr - 1.5, cx, cy, pr + 1.5); pg.addColorStop(0, '#040303'); pg.addColorStop(1, 'rgba(4,3,3,0)');
+  x.fillStyle = pg; x.beginPath(); x.arc(cx, cy, pr + 1.5, 0, 6.283); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 // clothing (photo relief borrowed from the cotton/linen scans)
@@ -514,6 +571,21 @@ export function preparePeople() {
   cloth('pjBlue', [140, 162, 186], 405, 'waffle_pique_cotton');
   cloth('pjRed', [176, 120, 112], 406, 'waffle_pique_cotton');
   cloth('babygrow', [226, 220, 206], 407, 'waffle_pique_cotton');
+}
+
+// Eyelashes: separate curved hairs rather than a solid band (the lash mesh is a strip)
+let LASH = null;
+function lashTex() {
+  if (LASH) return LASH;
+  const W = 256, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 110; i++) {
+    const px = Math.random() * W, l = H * (0.55 + Math.random() * 0.45), bend = (Math.random() - 0.5) * 10;
+    const gr = x.createLinearGradient(0, H, 0, H - l); gr.addColorStop(0, '#fff'); gr.addColorStop(0.7, '#ddd'); gr.addColorStop(1, '#000');
+    x.strokeStyle = gr; x.lineWidth = 1 + Math.random() * 1.2; x.beginPath(); x.moveTo(px, H); x.quadraticCurveTo(px + bend, H - l * 0.5, px + bend * 2, H - l); x.stroke();
+  }
+  x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(0, H - 4, W, 4); // the lash line itself
+  LASH = new THREE.CanvasTexture(c); return LASH;
 }
 
 // Hair cards: a strip texture of individual strands, alpha-tested so the ends break up.
@@ -686,7 +758,7 @@ function eyebrows(g, headJ, man) {
   };
   for (const e of g.eyes) {
     const out = Math.sign(e.x - em.x) || 1;
-    const nh = man ? 340 : 260;
+    const nh = man ? 300 : 260;
     for (let k = 0; k < nh; k++) {
       const t = Math.random(); // 0 = by the nose, 1 = the outer end
       const x = e.x + out * ed * (-0.32 + t * 0.72), y = e.y + ed * (0.27 + Math.sin(Math.min(1, t * 1.3) * 2.6) * 0.07) + (Math.random() - 0.5) * ed * (0.1 - t * 0.05) * (man ? 1.4 : 1);
@@ -697,7 +769,7 @@ function eyebrows(g, headJ, man) {
       // hairs point up near the nose, then sweep outward along the brow
       const dir = new THREE.Vector3(out * (0.3 + t * 0.9), t < 0.25 ? 1 : 0.35 - t * 0.4, 0);
       dir.addScaledVector(s.n, -dir.dot(s.n)).normalize();
-      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.02 : 0.016);
+      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.011 : 0.01);
       const side = new THREE.Vector3().crossVectors(s.n, dir).normalize().multiplyScalar(wid);
       const tip = root.clone().addScaledVector(dir, len).addScaledVector(s.n, len * 0.15);
       const b = P.length / 3;
@@ -714,10 +786,10 @@ function eyebrows(g, headJ, man) {
 // ----------------------------------------------------------------------------
 const LOOK = {
   // who wears what
-  woman: { hair: 'long', hairRGB: [62, 40, 28], cloth: ['dress'], iris: [92, 120, 96] },
-  man: { hair: 'short', hairRGB: [48, 36, 28], cloth: ['shirt', 'trousers'], iris: [70, 92, 120] },
-  child: { hair: 'bob', hairRGB: [92, 62, 40], cloth: ['pjBlue'], iris: [92, 120, 96] },
-  boy: { hair: 'short', hairRGB: [40, 30, 24], cloth: ['pjRed'], iris: [70, 92, 120] },
+  woman: { hair: 'long', hairRGB: [62, 40, 28], cloth: ['dress'], iris: [112, 118, 72] },
+  man: { hair: 'short', hairRGB: [48, 36, 28], cloth: ['shirt', 'trousers'], iris: [92, 122, 150] },
+  child: { hair: 'bob', hairRGB: [92, 62, 40], cloth: ['pjBlue'], iris: [118, 100, 64] },
+  boy: { hair: 'short', hairRGB: [40, 30, 24], cloth: ['pjRed'], iris: [104, 74, 48] },
   baby: { hair: 'baby', hairRGB: [120, 90, 60], cloth: ['babygrow'], iris: [70, 92, 120] },
 };
 
@@ -750,7 +822,7 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     else add(partGeo(g, 'tights', { drop: /Hand|Foot|Toe|Neck|Head/, push: 0.006, key: 'pj' }), m);
   }
   // lashes, hair cap, eyes
-  const lashM = new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 0.8, side: THREE.DoubleSide }); mats.push(lashM);
+  const lashM = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.6, side: THREE.DoubleSide, alphaMap: lashTex(), alphaTest: 0.4 }); mats.push(lashM);
   lashM.onBeforeCompile = sh => lidVS(sh, skin.userData); lashM.customProgramCacheKey = () => 'hry-lash';
   add(partGeo(g, 'lashes'), lashM, false);
   // teeth (the lower set moves with the jaw) and a dark mouth behind them
@@ -766,7 +838,7 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
   if (geoCache['strands/' + cardKey]) { const hm = hairMat(hRGB, true); const sm = new THREE.Mesh(geoCache['strands/' + cardKey], hm); sm.castShadow = true; head.add(sm); if (!mats.includes(hm)) mats.push(hm); }
   if (charName !== 'baby') {
     if (!geoCache['brows/' + charName]) geoCache['brows/' + charName] = eyebrows(g, headJ, charName === 'man');
-    const bm = hairMat(hRGB.map(v => v * 0.8), false); const bmc = bm.clone(); bmc.map = null; bmc.sheen = 0.3;
+    const bm = hairMat(hRGB.map(v => v * 1.1), false); const bmc = bm.clone(); bmc.map = null; bmc.sheen = 0.3;
     const br = new THREE.Mesh(geoCache['brows/' + charName], bmc); head.add(br); mats.push(bmc);
   }
   const eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex(kind, L.iris), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, envMap: eyeEnv(), envMapIntensity: 0.5 }); mats.push(eyeM);

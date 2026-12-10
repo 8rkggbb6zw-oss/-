@@ -176,7 +176,7 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   <section aria-labelledby="h-js">
     <header>
       <h2 id="h-js">script.js</h2>
-      <span class="meta">Paste into the file called script.js · 8,654 lines · 355 KB</span>
+      <span class="meta">Paste into the file called script.js · 8,765 lines · 360 KB</span>
       <button class="ghost" data-sel="js">Select all</button>
       <button data-copy="js">Copy script.js</button>
     </header>
@@ -4665,6 +4665,7 @@ function charGeo(name) {
     pos[i * 3 + 2] = rp.P[o + 2];
   }
   const allIdx = new Uint32Array([...D.parts.body, ...D.parts.lashes]);
+  sculptFace(name, pos, D.chars[name].eyes.map((e) =&gt; new THREE7.Vector3(...e)), centroid(pos, D.parts.teeth));
   const nrm = weldNormals(pos, allIdx, D.orig, D.H.nUsed);
   const clothN = weldNormals(pos, new Uint32Array([...D.parts.tights, ...D.parts.skirt, ...D.parts.hair]), D.orig, D.H.nUsed);
   const uv = new Float32Array(n * 2);
@@ -4684,6 +4685,49 @@ function charGeo(name) {
   g.lid = lidOffsets(g);
   g.jaw = jawOffsets(g);
   return geoCache[name] = g;
+}
+function sculptFace(name, pos, eyes, mouth) {
+  const ed = eyes[0].distanceTo(eyes[1]), em = eyes[0].clone().add(eyes[1]).multiplyScalar(0.5);
+  const ctr = new THREE7.Vector3(em.x, em.y - ed * 0.3, em.z - ed * 1.3);
+  const n = pos.length / 3, p = new THREE7.Vector3(), d = new THREE7.Vector3();
+  const lipF = { woman: 18e-4, man: 11e-4, child: 11e-4, boy: 9e-4, baby: 12e-4 }[name] || 1e-3;
+  const adult = name === "woman" || name === "man", man = name === "man";
+  const ell = (c, rx, ry, rz) =&gt; {
+    const dx = (p.x - c.x) / rx, dy = (p.y - c.y) / ry, dz = (p.z - c.z) / rz;
+    return Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz));
+  };
+  const m = mouth.clone();
+  m.z += ed * 0.32;
+  const my = mouth.y - ed * 0.04;
+  for (let i = 0; i &lt; n; i++) {
+    p.fromArray(pos, i * 3);
+    if (p.y &lt; em.y - ed * 2.6 || p.y &gt; em.y + ed * 1.6 || p.z &lt; em.z - ed * 1.4) continue;
+    d.copy(p).sub(ctr).normalize();
+    let push = 0;
+    const lip = ell(new THREE7.Vector3(m.x, my, m.z), ed * 0.5, ed * 0.2, ed * 0.35);
+    if (lip &gt; 0) {
+      const xo = Math.abs(p.x - m.x) / ed, upper = p.y &gt; my;
+      const bow = upper ? 1 + 0.5 * Math.exp(-(((xo - 0.1) / 0.08) ** 2)) - 0.3 * Math.exp(-((xo / 0.05) ** 2)) : 1.15;
+      push += Math.pow(lip, 0.6) * lipF * bow;
+    }
+    const ph = ell(new THREE7.Vector3(m.x, my + ed * 0.22, m.z), ed * 0.16, ed * 0.16, ed * 0.3);
+    if (ph &gt; 0) push += ph * 6e-4 * (Math.abs(p.x - m.x) / ed &gt; 0.05 ? 1 : -0.6);
+    for (const sgn of [-1, 1]) push += ell(new THREE7.Vector3(em.x + sgn * ed * 0.85, em.y - ed * 0.45, em.z - ed * 0.15), ed * 0.45, ed * 0.28, ed * 0.5) * (adult ? 18e-4 : 8e-4);
+    if (man) {
+      push += ell(new THREE7.Vector3(em.x, em.y + ed * 0.42, em.z + ed * 0.1), ed * 1.1, ed * 0.2, ed * 0.5) * 22e-4;
+      for (const sgn of [-1, 1]) {
+        const jw = ell(new THREE7.Vector3(em.x + sgn * ed * 1.05, em.y - ed * 1.65, em.z - ed * 0.9), ed * 0.45, ed * 0.45, ed * 0.6);
+        if (jw &gt; 0) {
+          p.x += sgn * jw * 3e-3;
+        }
+      }
+      push += ell(new THREE7.Vector3(m.x, m.y - ed * 0.85, m.z - ed * 0.05), ed * 0.4, ed * 0.3, ed * 0.4) * 15e-4;
+    }
+    if (push) p.addScaledVector(d, push);
+    pos[i * 3] = p.x;
+    pos[i * 3 + 1] = p.y;
+    pos[i * 3 + 2] = p.z;
+  }
 }
 var DIRS = (() =&gt; {
   const d = [], n = 26;
@@ -4831,9 +4875,20 @@ function skinColors(g) {
     const under = Math.max(ell(new THREE7.Vector3(g.eyes[0].x, g.eyes[0].y - ed * 0.22, g.eyes[0].z), ed * 0.3, ed * 0.12, ed * 0.3), ell(new THREE7.Vector3(g.eyes[1].x, g.eyes[1].y - ed * 0.22, g.eyes[1].z), ed * 0.3, ed * 0.12, ed * 0.3));
     const flush = Math.min(1, cheekL + cheekR + nz * 0.8);
     const lipS = Math.min(1, lip * 1.6);
-    r += flush * 0.05 - lipS * 0.12;
-    gg -= lipS * 0.27 + flush * 0.08;
-    b -= lipS * 0.17 + flush * 0.05;
+    r += flush * 0.05 - lipS * 0.1;
+    gg -= lipS * 0.3 + flush * 0.08;
+    b -= lipS * 0.15 + flush * 0.05;
+    if (g.name === "woman" || g.name === "man") for (const sgn of [-1, 1]) {
+      const ax = nose.x + sgn * ed * 0.38, ay = nose.y - ed * 0.05, bx = m.x + sgn * ed * 0.5, by = m.y - ed * 0.12;
+      const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((p.x - ax) * vx + (p.y - ay) * vy) / (vx * vx + vy * vy)));
+      const dd = Math.hypot(p.x - (ax + vx * t), p.y - (ay + vy * t)) / ed, outside = (p.x - (ax + vx * t)) * sgn &gt; 0;
+      if (p.z &gt; m.z - ed * 0.7 &amp;&amp; dd &lt; 0.09 &amp;&amp; t &gt; 0.05) {
+        const k = (1 - dd / 0.09) * Math.sin(t * Math.PI) * (g.name === "man" ? 0.16 : 0.1) * (outside ? 1 : 0.5);
+        r -= k * 0.8;
+        gg -= k * 0.85;
+        b -= k * 0.7;
+      }
+    }
     r -= under * 0.1;
     gg -= under * 0.08;
     b -= under * 0.02;
@@ -4842,9 +4897,9 @@ function skinColors(g) {
       return d &lt; 1.55 ? 1 - Math.abs(d - 1.12) / 0.43 : 0;
     }));
     if (lash &gt; 0) {
-      r -= lash * 0.3;
-      gg -= lash * 0.24;
-      b -= lash * 0.18;
+      r -= lash * 0.16;
+      gg -= lash * 0.14;
+      b -= lash * 0.1;
     }
     const myl = g.mouth.y - ed * 0.04;
     if (lipS &gt; 0.05 &amp;&amp; Math.abs(p.y - myl) &lt; ed * 0.035 &amp;&amp; p.z &gt; m.z - ed * 0.3) {
@@ -4883,7 +4938,7 @@ function skinColors(g) {
         const t = (p.x - e.x) * Math.sign(e.x - em.x) / ed;
         if (t &gt; -0.36 &amp;&amp; t &lt; 0.44 &amp;&amp; p.z &gt; e.z - g.eyeR * 0.5) {
           const by = e.y + ed * (0.27 + Math.sin(Math.min(1, (t + 0.32) / 0.72 * 1.3) * 2.6) * 0.07);
-          hk = Math.max(hk, (1 - Math.min(1, Math.abs(p.y - by) / (ed * (g.name === "man" ? 0.15 : 0.11)))) * (g.name === "baby" ? 0.1 : 0.55));
+          hk = Math.max(hk, (1 - Math.min(1, Math.abs(p.y - by) / (ed * (g.name === "man" ? 0.09 : 0.08)))) * (g.name === "baby" ? 0.1 : 0.2));
         }
       }
       if (hk &gt; 0) {
@@ -4900,7 +4955,7 @@ function skinColors(g) {
   g.oil = new Float32Array(n);
   for (let i = 0; i &lt; n; i++) {
     p.fromArray(g.pos, i * 3);
-    g.oil[i] = Math.min(1, ell(new THREE7.Vector3(em.x, em.y + ed * 0.7, em.z + ed * 0.1), ed * 0.75, ed * 0.45, ed * 0.6) * 1.5 + ell(nose, ed * 0.3, ed * 0.75, ed * 0.5) * 1.6 + ell(new THREE7.Vector3(m.x, m.y - ed * 0.6, m.z), ed * 0.4, ed * 0.3, ed * 0.5) * 1.2);
+    g.oil[i] = Math.min(1, ell(new THREE7.Vector3(em.x, em.y + ed * 0.7, em.z + ed * 0.1), ed * 0.75, ed * 0.45, ed * 0.6) * 1.5 + ell(nose, ed * 0.3, ed * 0.75, ed * 0.5) * 1.6 + ell(new THREE7.Vector3(m.x, m.y - ed * 0.6, m.z), ed * 0.4, ed * 0.3, ed * 0.5) * 1.2 + ell(new THREE7.Vector3(m.x, g.mouth.y - ed * 0.04, m.z), ed * 0.45, ed * 0.18, ed * 0.35) * 2.2);
   }
   return col;
 }
@@ -5090,7 +5145,7 @@ var pore = (() =&gt; {
   x.putImageData(id, 0, 0);
   const t = new THREE7.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE7.RepeatWrapping;
-  t.repeat.set(14, 14);
+  t.repeat.set(30, 30);
   return t;
 })();
 var skinMap = (() =&gt; {
@@ -5151,7 +5206,7 @@ function skinMat(kind) {
     vertexColors: true,
     roughness: 0.5,
     normalMap: pore,
-    normalScale: new THREE7.Vector2(0.3, 0.3),
+    normalScale: new THREE7.Vector2(0.14, 0.14),
     sheen: 0.35,
     sheenRoughness: 0.55,
     sheenColor: s.sheen,
@@ -5215,60 +5270,89 @@ function eyeEnv() {
   return ENV;
 }
 function eyeTex(kind, irisRGB) {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 256;
+  const W = 512, H = 256, c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
   const x = c.getContext("2d");
-  x.translate(128, 0);
-  x.fillStyle = kind === "other" ? "#1a1816" : "#e9e2da";
-  x.fillRect(-128, 0, 512, 256);
-  if (kind !== "other") {
-    x.strokeStyle = "rgba(170,60,50,0.25)";
-    x.lineWidth = 0.8;
-    for (let i = 0; i &lt; 26; i++) {
-      const a = Math.random() * 6.28;
-      let r2 = 120;
-      x.beginPath();
-      x.moveTo(128 + Math.cos(a) * r2, 128 + Math.sin(a) * r2);
-      for (let k = 0; k &lt; 4; k++) {
-        r2 -= 10 + Math.random() * 8;
-        const b2 = a + (Math.random() - 0.5) * 0.4;
-        x.lineTo(128 + Math.cos(b2) * r2, 128 + Math.sin(b2) * r2);
-      }
-      x.stroke();
-    }
-    const ir = 40;
-    const gr = x.createRadialGradient(128, 128, 6, 128, 128, ir);
-    const [r, g, b] = irisRGB;
-    gr.addColorStop(0, `rgb(${r * 0.5},${g * 0.5},${b * 0.5})`);
-    gr.addColorStop(0.55, `rgb(${r},${g},${b})`);
-    gr.addColorStop(0.92, `rgb(${r * 0.6},${g * 0.6},${b * 0.6})`);
-    gr.addColorStop(1, "rgba(20,15,12,1)");
-    x.fillStyle = gr;
-    x.beginPath();
-    x.arc(128, 128, ir, 0, 6.28);
-    x.fill();
-    for (let i = 0; i &lt; 160; i++) {
-      const a = Math.random() * 6.28, r0 = 12 + Math.random() * 6, r1 = 26 + Math.random() * 13;
-      x.strokeStyle = `rgba(${Math.random() &lt; 0.5 ? "255,240,210" : "20,12,6"},${0.08 + Math.random() * 0.12})`;
-      x.lineWidth = 1;
-      x.beginPath();
-      x.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0);
-      x.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1);
-      x.stroke();
-    }
-    x.fillStyle = "#050403";
-    x.beginPath();
-    x.arc(128, 128, kind === "cold" ? 22 : 13, 0, 6.28);
-    x.fill();
-  } else {
+  const cx = 256, cy = 128;
+  if (kind === "other") {
+    x.fillStyle = "#141210";
+    x.fillRect(0, 0, W, H);
     x.fillStyle = "#000";
     x.beginPath();
-    x.arc(128, 128, 44, 0, 6.28);
+    x.arc(cx, cy, 46, 0, 6.283);
+    x.fill();
+    const t2 = new THREE7.CanvasTexture(c);
+    t2.colorSpace = THREE7.SRGBColorSpace;
+    return t2;
+  }
+  const sg = x.createRadialGradient(cx, cy, 30, cx, cy, 200);
+  sg.addColorStop(0, "#f2ece4");
+  sg.addColorStop(0.45, "#e9dfd6");
+  sg.addColorStop(0.75, "#dcc4bc");
+  sg.addColorStop(1, "#a8807a");
+  x.fillStyle = sg;
+  x.fillRect(0, 0, W, H);
+  for (const sx of [-1, 1]) {
+    const g2 = x.createRadialGradient(cx + sx * 96, cy + 4, 2, cx + sx * 96, cy + 4, 34);
+    g2.addColorStop(0, "rgba(205,120,115,0.85)");
+    g2.addColorStop(1, "rgba(205,120,115,0)");
+    x.fillStyle = g2;
+    x.fillRect(cx + sx * 96 - 40, cy - 40, 80, 80);
+  }
+  for (let i = 0; i &lt; 34; i++) {
+    const sx = Math.random() &lt; 0.5 ? -1 : 1;
+    let px = cx + sx * (110 + Math.random() * 30), py = cy + (Math.random() - 0.5) * 70, a = sx &lt; 0 ? 0 : Math.PI;
+    x.strokeStyle = `rgba(${150 + Math.random() * 40},${40 + Math.random() * 20},40,${0.12 + Math.random() * 0.2})`;
+    x.lineWidth = 0.4 + Math.random() * 0.8;
+    x.beginPath();
+    x.moveTo(px, py);
+    for (let k = 0; k &lt; 6; k++) {
+      a += (Math.random() - 0.5) * 0.9;
+      px += Math.cos(a) * 9;
+      py += Math.sin(a) * 5;
+      x.lineTo(px, py);
+    }
+    x.stroke();
+  }
+  const ir = 41, [r, g, b] = irisRGB;
+  const ig = x.createRadialGradient(cx, cy, 8, cx, cy, ir);
+  ig.addColorStop(0, `rgb(${r * 1.25 + 30},${g * 1.15 + 18},${b * 0.8})`);
+  ig.addColorStop(0.35, `rgb(${r * 1.1},${g * 1.1},${b * 1.05})`);
+  ig.addColorStop(0.8, `rgb(${r * 0.85},${g * 0.85},${b * 0.9})`);
+  ig.addColorStop(0.93, `rgb(${r * 0.45},${g * 0.45},${b * 0.5})`);
+  ig.addColorStop(1, "rgba(30,24,22,0.9)");
+  x.fillStyle = ig;
+  x.beginPath();
+  x.arc(cx, cy, ir, 0, 6.283);
+  x.fill();
+  for (let i = 0; i &lt; 420; i++) {
+    const a = Math.random() * 6.283, r0 = 11 + Math.random() * 8, r1 = 20 + Math.random() * 19, lt = Math.random() &lt; 0.5;
+    x.strokeStyle = lt ? `rgba(255,${235 + Math.random() * 20},${190 + Math.random() * 40},${0.06 + Math.random() * 0.12})` : `rgba(10,6,4,${0.06 + Math.random() * 0.14})`;
+    x.lineWidth = 0.5 + Math.random() * 0.9;
+    x.beginPath();
+    x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    const am = a + (Math.random() - 0.5) * 0.12;
+    x.quadraticCurveTo(cx + Math.cos(am) * (r0 + r1) / 2, cy + Math.sin(am) * (r0 + r1) / 2, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    x.stroke();
+  }
+  for (let i = 0; i &lt; 14; i++) {
+    const a = Math.random() * 6.283, rr2 = 22 + Math.random() * 12;
+    x.fillStyle = "rgba(15,10,6,0.25)";
+    x.beginPath();
+    x.ellipse(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2, 2.5, 1.2, a, 0, 6.283);
     x.fill();
   }
+  const pr = kind === "cold" ? 21 : 11.5, pg = x.createRadialGradient(cx, cy, pr - 1.5, cx, cy, pr + 1.5);
+  pg.addColorStop(0, "#040303");
+  pg.addColorStop(1, "rgba(4,3,3,0)");
+  x.fillStyle = pg;
+  x.beginPath();
+  x.arc(cx, cy, pr + 1.5, 0, 6.283);
+  x.fill();
   const t = new THREE7.CanvasTexture(c);
   t.colorSpace = THREE7.SRGBColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 var CLOTH = {};
@@ -5396,6 +5480,33 @@ function preparePeople() {
   cloth("pjBlue", [140, 162, 186], 405, "waffle_pique_cotton");
   cloth("pjRed", [176, 120, 112], 406, "waffle_pique_cotton");
   cloth("babygrow", [226, 220, 206], 407, "waffle_pique_cotton");
+}
+var LASH = null;
+function lashTex() {
+  if (LASH) return LASH;
+  const W = 256, H = 64, c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d");
+  x.fillStyle = "#000";
+  x.fillRect(0, 0, W, H);
+  for (let i = 0; i &lt; 110; i++) {
+    const px = Math.random() * W, l = H * (0.55 + Math.random() * 0.45), bend = (Math.random() - 0.5) * 10;
+    const gr = x.createLinearGradient(0, H, 0, H - l);
+    gr.addColorStop(0, "#fff");
+    gr.addColorStop(0.7, "#ddd");
+    gr.addColorStop(1, "#000");
+    x.strokeStyle = gr;
+    x.lineWidth = 1 + Math.random() * 1.2;
+    x.beginPath();
+    x.moveTo(px, H);
+    x.quadraticCurveTo(px + bend, H - l * 0.5, px + bend * 2, H - l);
+    x.stroke();
+  }
+  x.fillStyle = "rgba(255,255,255,0.9)";
+  x.fillRect(0, H - 4, W, 4);
+  LASH = new THREE7.CanvasTexture(c);
+  return LASH;
 }
 var hairCard = (() =&gt; {
   const W = 128, H = 512, c = document.createElement("canvas");
@@ -5643,7 +5754,7 @@ function eyebrows(g, headJ, man) {
   };
   for (const e of g.eyes) {
     const out = Math.sign(e.x - em.x) || 1;
-    const nh = man ? 340 : 260;
+    const nh = man ? 300 : 260;
     for (let k = 0; k &lt; nh; k++) {
       const t = Math.random();
       const x = e.x + out * ed * (-0.32 + t * 0.72), y = e.y + ed * (0.27 + Math.sin(Math.min(1, t * 1.3) * 2.6) * 0.07) + (Math.random() - 0.5) * ed * (0.1 - t * 0.05) * (man ? 1.4 : 1);
@@ -5652,7 +5763,7 @@ function eyebrows(g, headJ, man) {
       const root = new THREE7.Vector3(x, y, z).addScaledVector(s.n, 4e-4);
       const dir = new THREE7.Vector3(out * (0.3 + t * 0.9), t &lt; 0.25 ? 1 : 0.35 - t * 0.4, 0);
       dir.addScaledVector(s.n, -dir.dot(s.n)).normalize();
-      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.02 : 0.016);
+      const len = ed * (man ? 0.13 : 0.1) * (0.7 + Math.random() * 0.5), wid = ed * (man ? 0.011 : 0.01);
       const side = new THREE7.Vector3().crossVectors(s.n, dir).normalize().multiplyScalar(wid);
       const tip = root.clone().addScaledVector(dir, len).addScaledVector(s.n, len * 0.15);
       const b = P2.length / 3;
@@ -5671,10 +5782,10 @@ function eyebrows(g, headJ, man) {
 }
 var LOOK = {
   // who wears what
-  woman: { hair: "long", hairRGB: [62, 40, 28], cloth: ["dress"], iris: [92, 120, 96] },
-  man: { hair: "short", hairRGB: [48, 36, 28], cloth: ["shirt", "trousers"], iris: [70, 92, 120] },
-  child: { hair: "bob", hairRGB: [92, 62, 40], cloth: ["pjBlue"], iris: [92, 120, 96] },
-  boy: { hair: "short", hairRGB: [40, 30, 24], cloth: ["pjRed"], iris: [70, 92, 120] },
+  woman: { hair: "long", hairRGB: [62, 40, 28], cloth: ["dress"], iris: [112, 118, 72] },
+  man: { hair: "short", hairRGB: [48, 36, 28], cloth: ["shirt", "trousers"], iris: [92, 122, 150] },
+  child: { hair: "bob", hairRGB: [92, 62, 40], cloth: ["pjBlue"], iris: [118, 100, 64] },
+  boy: { hair: "short", hairRGB: [40, 30, 24], cloth: ["pjRed"], iris: [104, 74, 48] },
   baby: { hair: "baby", hairRGB: [120, 90, 60], cloth: ["babygrow"], iris: [70, 92, 120] }
 };
 function makePerson(charName, kind, { h, outfit } = {}) {
@@ -5725,7 +5836,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     else if (c === "trousers") add(partGeo(g, "tights", { drop: /Spine1|Spine2|Arm|Shoulder|Neck|Head|Hand|Foot|Toe/, push: 9e-3, key: "trousers" }), m);
     else add(partGeo(g, "tights", { drop: /Hand|Foot|Toe|Neck|Head/, push: 6e-3, key: "pj" }), m);
   }
-  const lashM = new THREE7.MeshStandardMaterial({ color: 1182728, roughness: 0.8, side: THREE7.DoubleSide });
+  const lashM = new THREE7.MeshStandardMaterial({ color: 1708556, roughness: 0.6, side: THREE7.DoubleSide, alphaMap: lashTex(), alphaTest: 0.4 });
   mats.push(lashM);
   lashM.onBeforeCompile = (sh) =&gt; lidVS(sh, skin.userData);
   lashM.customProgramCacheKey = () =&gt; "hry-lash";
@@ -5750,7 +5861,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
   }
   if (charName !== "baby") {
     if (!geoCache["brows/" + charName]) geoCache["brows/" + charName] = eyebrows(g, headJ, charName === "man");
-    const bm = hairMat(hRGB.map((v) =&gt; v * 0.8), false);
+    const bm = hairMat(hRGB.map((v) =&gt; v * 1.1), false);
     const bmc = bm.clone();
     bmc.map = null;
     bmc.sheen = 0.3;
