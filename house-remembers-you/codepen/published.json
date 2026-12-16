@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Creature voice now winds down properly: the child voice holds at the start of each line, then sinks deep and slow by the end. Only script.js changed.",
+ "note": "Creature voice: the child's voice is now kept untouched for most of each line; only the end winds down. Only script.js changed.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "aae1a3f303476f7103172f46270d4161c822a458"
+  "script.js": "52166245db890cb17a4d460163abad3936684637"
  },
  "date": "2026-12-16"
 }
