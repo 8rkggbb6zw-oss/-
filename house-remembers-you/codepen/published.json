@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "The title screen now says \"Headphones Recommended\", and the control hints are shorter.",
+ "note": "The rain sounds real now: drops ticking on the windows, patter on the roof, puddles and a gutter outside, in stereo with gusts.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "f94ecaf965a9cf828d131b2e5ddb9164311107da"
+  "script.js": "806da11ead4a6f4d09eab8643e99c512709568ad"
  },
  "date": "2026-12-16"
 }

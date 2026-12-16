@@ -137,12 +137,12 @@ export class Sound {
     if (this.has('rain_in') && this.has('rain_out')) {
       this.rainSynth.gain.setTargetAtTime(0, this.now, 0.5);
       // inside: rain on the windows and roof, muffled by the walls
-      this.rainInG = ctx.createGain(); this.rainInLP = this.filt('lowpass', 2600, 0.5); this.rainInLP.connect(this.rainInG); this.rainInG.connect(this.rainG);
+      this.rainInG = ctx.createGain(); this.rainInLP = this.filt('lowpass', 9000, 0.5); // the recording is already as heard from inside this.rainInLP.connect(this.rainInG); this.rainInG.connect(this.rainG);
       const a = ctx.createBufferSource(); a.buffer = this.bank.rain_in[0]; a.loop = true; a.connect(this.rainInLP); a.start(0, Math.random() * 5);
       // outside: open rain all around you
       this.rainOutG = ctx.createGain(); this.rainOutG.gain.value = 0; this.rainOutG.connect(this.rainG);
       const b = ctx.createBufferSource(); b.buffer = this.bank.rain_out[0]; b.loop = true; b.connect(this.rainOutG); b.start(0, Math.random() * 5);
-      this.rainInG.gain.value = 3.2;
+      this.rainInG.gain.value = 1.5;
       this.setOutdoors(!!this.outdoors);
     }
     if (this.has('night')) {
@@ -164,7 +164,7 @@ export class Sound {
   // indoors/outdoors: rain opens up, crickets appear, reverb dries out
   setOutdoors(out) {
     this.outdoors = out; if (!this.ctx) return; const t = this.now;
-    if (this.rainInG) { this.rainInG.gain.setTargetAtTime(out ? 0 : 3.2, t, 0.6); this.rainOutG.gain.setTargetAtTime(out ? 1.0 : 0, t, 0.6); }
+    if (this.rainInG) { this.rainInG.gain.setTargetAtTime(out ? 0 : 1.5, t, 0.6); this.rainOutG.gain.setTargetAtTime(out ? 0.45 : 0, t, 0.6); }
     if (this.nightG) this.nightG.gain.setTargetAtTime(out ? 0.35 : 0.02, t, 0.8);
   }
   // room acoustics: how much reverb a sound gets, by space
