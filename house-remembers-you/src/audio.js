@@ -321,7 +321,7 @@ export class Sound {
     let head = g;
     const f = (type, fr, q) => { const n = this.filt(type, fr, q); n.connect(head); head = n; return n; };
     if (phone) { f('lowpass', 3400, 0.7); f('highpass', 380, 0.7); f('peaking', 1600, 1).gain.value = 6; }
-    else { f('lowpass', creepy ? 6500 : 4600, 0.6); f('highpass', hunt ? 80 : 110, 0.7); }
+    else { f('lowpass', creepy ? 6500 : 4600, 0.6); f('highpass', hunt ? 45 : 110, 0.7); }
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.45 + Math.random() * 0.3; lg.gain.value = hunt || creepy ? 0 : 9; lfo.connect(lg);
     const bend = hunt ? -Math.random() * 60 : 0; // never quite the same twice
     let t = this.now + 0.05; const t0 = t;
