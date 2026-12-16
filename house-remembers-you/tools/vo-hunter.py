@@ -12,7 +12,7 @@ ONLY = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
 # line: (emotion, pacing, what it says). High emotion and low pacing make it unstable on purpose.
 D = {
  'one': (0.55, 0.35, 'One.'), 'two': (0.5, 0.3, 'Two...'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.5, 0.3, 'Four...'),
- 'five': (0.5, 0.3, 'Five...'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.5, 0.3, 'Seven...'), 'eight': (0.5, 0.3, 'Eight...'),
+ 'five': (0.5, 0.3, 'Five...'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.5, 0.3, 'Eight...'),
  'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.6, 0.3, 'Ten.'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
  'found you': (0.7, 0.3, 'Found you.'),

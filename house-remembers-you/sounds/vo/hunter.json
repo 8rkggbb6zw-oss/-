@@ -69,11 +69,11 @@
   "who": "Hunter",
   "text": "seven",
   "said": "Seven...",
-  "emotion": 0.5,
+  "emotion": 0.4,
   "heard": "Seven",
-  "seed": 31,
-  "seconds": 1.29,
-  "winds_down_to": 0.8,
+  "seed": 42,
+  "seconds": 1.28,
+  "winds_down_to": 0.55,
   "hiss_cut": -27
  },
  "b4319222": {
