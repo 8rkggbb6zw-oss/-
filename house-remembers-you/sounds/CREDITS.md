@@ -10,8 +10,6 @@ Every sound in this folder is a real recording that is free to use. Each one was
 
 | Game file | Source recording on Wikimedia Commons |
 |---|---|
-| `rain_in_0` | Rain against the window.ogg |
-| `rain_out_0` | Rain (1).ogg |
 | `thunder_0`, `thunder_2` | Rain and thunder (1).ogg |
 | `thunder_1` | Thunder and rain on a v.ogg |
 | `thunder_3` | Rain on a veranda and t.ogg |
@@ -51,7 +49,11 @@ https://github.com/resemble-ai/chatterbox), cloning each character from their Ko
 each line (emotion, pacing) is in tools/vo-emote.py and the results in sounds/vo/emotion.json. Every take was
 checked against its script with a speech recogniser (faster-whisper).
 
-## Rain (rain_in_0, rain_out_0)
-Built drop by drop with tools/gen-rain.py: individual impacts on glass, roof, leaves and grass, bubble "plips" in
-puddles and running water, in stereo with gusts, as seamless loops. The original recordings listed above
-(Rain against the window.ogg, Rain (1).ogg) are mixed quietly underneath, with their hum and whine filtered out.
+
+## Rain (rain_in_0, rain_out_0), from Freesound, CC0 (public domain)
+| file | recording |
+|---|---|
+| `rain_in_0` | "Silencyo_CC_Rain on Window_Reverberant room_Medium Perspective" by Silencyo, https://freesound.org/people/Silencyo/sounds/81819/ |
+| `rain_out_0` | "Silencyo_RAIN_NIGHT_Village_Drips_Courtyard" by Silencyo, https://freesound.org/people/Silencyo/sounds/81731/ |
+
+Low hum filtered out, made into seamless loops (equal-power crossfade) and levelled with ffmpeg.
