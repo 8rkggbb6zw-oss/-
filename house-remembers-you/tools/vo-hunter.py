@@ -1,6 +1,7 @@
-# Re-voices the thing that hunts you as a child whose voice winds down like a dying tape: Ellis's cloned child voice
-# (see vo-kids.py), each line said once, softly and sing-song; over the line its speed and pitch sink, so it starts
-# sweet and ends deep and wrong. One voice, dry: no stacked copies, no repeats, no echo. Each finished clip must be
+# Re-voices the thing that hunts you as a small child whose voice winds down like a dying tape: Ellis's cloned child
+# voice (see vo-kids.py), each line said once, softly and sing-song, raised to sound younger; it holds that sweet
+# little voice, then its speed and pitch sink late in the line, so it ends deep and wrong. One voice, dry: no
+# stacked copies, no repeats, no echo. Each finished clip must be
 # understood word for word (checked with Whisper); a line that is not sinks less until it is.
 # Raw takes are cached in <refdir>/raw_hunter so the sound can be reworked without regenerating.
 # usage: python3 tools/vo-hunter.py <refdir with ref_ellis.wav> <outdir> [line,line]
@@ -11,9 +12,9 @@ REF, OUT = sys.argv[1:3]
 ONLY = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
 # line: (emotion, pacing, what it says). High emotion and low pacing make it unstable on purpose.
 D = {
- 'one': (0.55, 0.35, 'One.'), 'two': (0.5, 0.3, 'Two...'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.5, 0.3, 'Four...'),
+ 'one': (0.55, 0.35, 'One.'), 'two': (0.6, 0.35, 'Two!'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.5, 0.3, 'Four...'),
  'five': (0.5, 0.3, 'Five...'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.5, 0.3, 'Eight...'),
- 'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.6, 0.3, 'Ten.'),
+ 'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.5, 0.35, 'Ten...'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
  'found you': (0.7, 0.3, 'Found you.'),
  'where are you': (0.55, 0.3, 'Where are you?'),
@@ -41,16 +42,18 @@ def creepy(raw, out):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},asetrate={SR}*{SLOW},aresample={SR},highpass=f=80,lowpass=f=7500,{trim},loudnorm=I=-17:TP=-1.5',
                     '-ac', '1', '-ar', str(SR), '-b:a', '56k', out], check=True)
 # how far each line winds down, furthest first: the playback speed it ends at (1 = not at all)
-LEVELS = [0.55, 0.62, 0.7, 0.8, 1.0]
-def varispeed(x, r0, r1):
-    """a tape running down: playback speed (and so pitch) glides from r0 to r1 across the clip"""
-    n = int(len(x) / ((r0 + r1) / 2)); r = np.linspace(r0, r1, n); pos = np.cumsum(r); pos = pos[pos < len(x) - 1]
+LEVELS = [0.55, 0.62, 0.7, 0.8, 1.0, 1.22]
+START, SHAPE = 1.22, 2.5  # starts as a small child (raised, quick), holds it, then winds down late and deep
+def varispeed(x, r0, r1, shape=SHAPE):
+    """a tape running down: playback speed (and so pitch) glides from r0 to r1 across the clip, slowly at first"""
+    n = int(len(x) / ((r0 + r1) / 2)) + 10; u = np.linspace(0, 1, n); r = r0 + (r1 - r0) * u ** shape
+    pos = np.cumsum(r); pos = pos[pos < len(x) - 1]
     return np.interp(pos, np.arange(len(x)), x)
 DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
 def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
     return 20 * np.log10(e / e.max())
-def wind_down(raw, out, level, cut=True):
+def wind_down(raw, out, level, cut=True, r0=None):
     clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},{DENOISE},adeclick=w=20:o=75', clean], check=True)  # the model's takes also carry small clicks
     end = speech_end(clean, cut) if cut else None  # cut off any breathy hiss the model left after the words
     x = load(clean); os.remove(clean)
@@ -58,7 +61,7 @@ def wind_down(raw, out, level, cut=True):
         db = envelope_db(x); k = int(end * 100)
         while k < len(db) and db[k] > -20: k += 1  # never cut while the voice is still sounding
         x = x[:int(k / 100 * SR)]
-    y = varispeed(x, 1.0, level)
+    y = varispeed(x, r0 or START, level)
     db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
     start = max(0, int((max(loud[0], onset - 4) / 100) * SR))  # start just before the voice, so a click ahead of it is cut
     y = y[start:int((loud[-1] / 100 + 0.06) * SR)]
@@ -102,8 +105,8 @@ for text, (ex, cfg, say) in D.items():
         for seed in (3, 7, 11, 23, 42, 99, 5, 13, 17, 31, 64, 77):
             torch.manual_seed(seed)
             w = m.generate(say, audio_prompt_path=f'{REF}/ref_ellis.wav', exaggeration=ex, cfg_weight=cfg, temperature=0.8)
-            tmp = f'{RAW}/{h}_{seed}.wav'; ta.save(tmp, w, m.sr); creepy(tmp, dst)
-            heard = heard_in(dst); dur = w.shape[-1] / m.sr / SLOW
+            tmp = f'{RAW}/{h}_{seed}.wav'; ta.save(tmp, w, m.sr); wind_down(tmp, dst, LEVELS[0])  # judge each take as it will finally sound
+            heard = heard_in(dst); dur = w.shape[-1] / m.sr
             ok = has_in_order(need, words(heard), words(say))
             if ok and dur < (2.0 if text in NUM else 5.0): best = (tmp, heard, seed, dur); break  # a number must not run into the next
             if not best and ok: best = (tmp, heard, seed, dur)
@@ -111,11 +114,11 @@ for text, (ex, cfg, say) in D.items():
         os.replace(best[0], raw); best = (raw,) + best[1:]; creepy(raw, dst)
         for f in os.listdir(RAW):
             if f.startswith(h + '_'): os.remove(f'{RAW}/{f}')
-    for cut, level in [(c, l) for c in (-27, -33, None) for l in LEVELS]:  # wound down as far as it can be while every word is
-        wind_down(best[0], dst, level, cut); heard = heard_in(dst)        # understood; uncut only if the hiss cut clips a word
+    for cut, r0, level in [(c, r, l) for c in (-27, -33, None) for r in (START, 1.12, 1.0) for l in LEVELS if l <= r]:  # wound down as far as it can be while every word is
+        wind_down(best[0], dst, level, cut, r0); heard = heard_in(dst)        # understood; uncut only if the hiss cut clips a word
         if ok := has_in_order(need, words(heard), words(say)): break
     if not ok: print('!! not understood even plain:', text, '->', heard)
     best = (best[0], heard) + best[2:]
-    log[h] = {'who': 'Hunter', 'text': text, 'said': say, 'emotion': ex, 'heard': best[1], 'seed': best[2], 'seconds': round(best[3], 2), 'winds_down_to': level, 'hiss_cut': cut}
-    print(h, text, '|', say, '->', best[1], 'winds down to', level, flush=True)
+    log[h] = {'who': 'Hunter', 'text': text, 'said': say, 'emotion': ex, 'heard': best[1], 'seed': best[2], 'seconds': round(best[3], 2), 'starts_at': r0, 'winds_down_to': level, 'hiss_cut': cut}
+    print(h, text, '|', say, '->', best[1], 'starts at', r0, 'winds down to', level, flush=True)
 json.dump(log, open(f'{OUT}/hunter.json', 'w'), indent=1)

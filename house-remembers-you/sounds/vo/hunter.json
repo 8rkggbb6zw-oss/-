@@ -7,17 +7,19 @@
   "heard": "One",
   "seed": 3,
   "seconds": 1.03,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
  "e0fe917f": {
   "who": "Hunter",
   "text": "two",
-  "said": "Two...",
-  "emotion": 0.5,
+  "said": "Two!",
+  "emotion": 0.6,
   "heard": "2",
-  "seed": 31,
-  "seconds": 1.87,
+  "seed": 7,
+  "seconds": 1.16,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -29,7 +31,8 @@
   "heard": "3",
   "seed": 3,
   "seconds": 1.03,
-  "winds_down_to": 0.8,
+  "starts_at": 1.22,
+  "winds_down_to": 0.55,
   "hiss_cut": -27
  },
  "83631243": {
@@ -37,10 +40,11 @@
   "text": "four",
   "said": "Four...",
   "emotion": 0.5,
-  "heard": "Four!",
+  "heard": "Four.",
   "seed": 42,
   "seconds": 1.07,
-  "winds_down_to": 0.62,
+  "starts_at": 1.22,
+  "winds_down_to": 0.8,
   "hiss_cut": -27
  },
  "c901aca7": {
@@ -48,9 +52,10 @@
   "text": "five",
   "said": "Five...",
   "emotion": 0.5,
-  "heard": "Five",
+  "heard": "Five.",
   "seed": 42,
   "seconds": 1.24,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -59,10 +64,11 @@
   "text": "six",
   "said": "Six...",
   "emotion": 0.5,
-  "heard": "six",
+  "heard": "Six!",
   "seed": 3,
   "seconds": 1.87,
-  "winds_down_to": 0.62,
+  "starts_at": 1.22,
+  "winds_down_to": 0.55,
   "hiss_cut": -27
  },
  "18388a78": {
@@ -70,9 +76,10 @@
   "text": "seven",
   "said": "Seven...",
   "emotion": 0.4,
-  "heard": "Seven",
+  "heard": "Seven.",
   "seed": 42,
   "seconds": 1.28,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -81,10 +88,11 @@
   "text": "eight",
   "said": "Eight...",
   "emotion": 0.5,
-  "heard": "EIGHT!",
+  "heard": "8",
   "seed": 7,
   "seconds": 1.91,
-  "winds_down_to": 0.62,
+  "starts_at": 1.22,
+  "winds_down_to": 0.55,
   "hiss_cut": -33
  },
  "ab95b4d7": {
@@ -95,17 +103,19 @@
   "heard": "9",
   "seed": 42,
   "seconds": 1.07,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
  "0021548e": {
   "who": "Hunter",
   "text": "ten",
-  "said": "Ten.",
-  "emotion": 0.6,
+  "said": "Ten...",
+  "emotion": 0.5,
   "heard": "10",
   "seed": 7,
-  "seconds": 0.8,
+  "seconds": 0.92,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -114,9 +124,10 @@
   "text": "ready or not",
   "said": "Ready or not... here I come.",
   "emotion": 0.6,
-  "heard": "Ready or not, here I come.",
+  "heard": "Ready or not, here I come!",
   "seed": 77,
   "seconds": 2.53,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -128,6 +139,7 @@
   "heard": "Found you!",
   "seed": 17,
   "seconds": 2.89,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -139,6 +151,7 @@
   "heard": "Where are you?",
   "seed": 3,
   "seconds": 1.64,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -147,9 +160,10 @@
   "text": "la la la la",
   "said": "La la la la...",
   "emotion": 0.6,
-  "heard": "La la la la",
+  "heard": "La, la, la, la!",
   "seed": 7,
   "seconds": 1.6,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  },
@@ -158,9 +172,10 @@
   "text": "hee hee",
   "said": "Hee hee hee.",
   "emotion": 0.7,
-  "heard": "Hee hee hee.",
+  "heard": "Hee hee hee!",
   "seed": 7,
   "seconds": 1.33,
+  "starts_at": 1.22,
   "winds_down_to": 0.55,
   "hiss_cut": -27
  }
