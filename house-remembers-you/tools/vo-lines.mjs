@@ -10,5 +10,5 @@ while ((m = re.exec(src))) {
   out.push({ who: who || 'Ellis', text });
 }
 // the hunter, out in the dark
-for (const t of ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'ready or not', 'found you', 'where are you', 'la la la la', 'ellis']) out.push({ who: t === 'ellis' ? 'You' : 'Hunter', text: t, key: (t === 'ellis' ? 'You:' : 'H:') + t });
+for (const t of ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'ready or not', 'found you', 'where are you', 'la la la la', 'hee hee', 'ellis']) out.push({ who: t === 'ellis' ? 'You' : 'Hunter', text: t, key: (t === 'ellis' ? 'You:' : 'H:') + t });
 fs.writeFileSync(process.argv[2] || '/dev/stdout', JSON.stringify(out, null, 1));

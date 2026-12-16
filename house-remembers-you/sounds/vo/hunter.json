@@ -1,0 +1,122 @@
+{
+ "ebdd72d5": {
+  "who": "Hunter",
+  "text": "one",
+  "said": "One...",
+  "heard": "1",
+  "seed": 7,
+  "seconds": 0.8
+ },
+ "e0fe917f": {
+  "who": "Hunter",
+  "text": "two",
+  "said": "Two...",
+  "heard": "Two! Two!",
+  "seed": 11,
+  "seconds": 1.96
+ },
+ "165f8ff5": {
+  "who": "Hunter",
+  "text": "three",
+  "said": "Three! Hee hee.",
+  "heard": "Three!  Hee hee!",
+  "seed": 99,
+  "seconds": 1.92
+ },
+ "83631243": {
+  "who": "Hunter",
+  "text": "four",
+  "said": "Four...",
+  "heard": "Four!",
+  "seed": 17,
+  "seconds": 0.88
+ },
+ "c901aca7": {
+  "who": "Hunter",
+  "text": "five",
+  "said": "Five... five... five.",
+  "heard": "FIVE! FIVE! FIVE!",
+  "seed": 23,
+  "seconds": 1.68
+ },
+ "66c9b105": {
+  "who": "Hunter",
+  "text": "six",
+  "said": "Six...",
+  "heard": "Six!",
+  "seed": 13,
+  "seconds": 1.44
+ },
+ "18388a78": {
+  "who": "Hunter",
+  "text": "seven",
+  "said": "Seven! Ha!",
+  "heard": "Seven! Ha!",
+  "seed": 23,
+  "seconds": 1.52
+ },
+ "b4319222": {
+  "who": "Hunter",
+  "text": "eight",
+  "said": "Eight... eight.",
+  "heard": "Eight! Eight!",
+  "seed": 23,
+  "seconds": 1.36
+ },
+ "ab95b4d7": {
+  "who": "Hunter",
+  "text": "nine",
+  "said": "Nine, nine...",
+  "heard": "NINE! NINE!",
+  "seed": 3,
+  "seconds": 1.68
+ },
+ "0021548e": {
+  "who": "Hunter",
+  "text": "ten",
+  "said": "Ten!",
+  "heard": "10!",
+  "seed": 7,
+  "seconds": 0.84
+ },
+ "cfb304d2": {
+  "who": "Hunter",
+  "text": "ready or not",
+  "said": "Ready or not... here I come... here I come!",
+  "heard": "Ready or not, here I come, here I come!",
+  "seed": 3,
+  "seconds": 3.04
+ },
+ "20889eca": {
+  "who": "Hunter",
+  "text": "found you",
+  "said": "Found you! Found you, found you! Ha ha ha ha!",
+  "heard": "Found you! Found you! Found you! Found you!  Ha ha ha ha!",
+  "seed": 7,
+  "seconds": 4.56
+ },
+ "826935af": {
+  "who": "Hunter",
+  "text": "where are you",
+  "said": "Where are youuu? Where are you... where are you?",
+  "heard": "Where are you?",
+  "seed": 3,
+  "seconds": 3.52
+ },
+ "ca3c41d1": {
+  "who": "Hunter",
+  "text": "la la la la",
+  "said": "La la la la laaa... la la la...",
+  "heard": "La la la la la, la la la la la",
+  "seed": 11,
+  "seconds": 2.4
+ },
+ "f89088a9": {
+  "who": "Hunter",
+  "text": "hee hee",
+  "said": "Hee hee hee hee hee!",
+  "heard": "Hee hee, hee hee!",
+  "seed": 3,
+  "seconds": 2.12
+ }
+}
