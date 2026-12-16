@@ -13,7 +13,7 @@ ONLY = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
 # line: (emotion, pacing, what it says). High emotion and low pacing make it unstable on purpose.
 D = {
  'one': (0.55, 0.35, 'One.'), 'two': (0.6, 0.35, 'Two!'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.55, 0.35, 'Four.'),
- 'five': (0.5, 0.3, 'Five...'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.55, 0.35, 'Eight.'),
+ 'five': (0.55, 0.35, 'Five.'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.55, 0.35, 'Eight.'),
  'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.5, 0.35, 'Ten...'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
  'found you': (0.7, 0.3, 'Found you.'),
@@ -43,8 +43,8 @@ def creepy(raw, out):
                     '-ac', '1', '-ar', str(SR), '-b:a', '56k', out], check=True)
 # how far each line winds down, furthest first: the playback speed it ends at (1 = not at all)
 LEVELS = [0.55, 0.62, 0.7, 0.8, 1.0, 1.22]
-START, HOLD, SHAPE = 1.22, 0.3, 1.4  # a small child's voice (raised, quick), held untouched for the first 30%,
-                                      # then it winds down, reaching full depth on the last syllable
+START, HOLD, SHAPE = 1.22, 0.65, 1.0  # a small child's voice (raised, quick), held untouched for the first 65%,
+                                      # then only the end winds down, reaching full depth on the last syllable
 def varispeed(x, r0, r1, hold=HOLD, shape=SHAPE):
     """a tape running down: speed (and so pitch) follows how far through the words we are, so the child's voice at the
     start is kept as it is and the sink always reaches r1 by the end"""
