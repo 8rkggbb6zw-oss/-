@@ -48,6 +48,11 @@ Most lines were then re-voiced with emotion using Chatterbox TTS (Resemble AI, M
 https://github.com/resemble-ai/chatterbox), cloning each character from their Kokoro voice; the direction for
 each line (emotion, pacing) is in tools/vo-emote.py and the results in sounds/vo/emotion.json. Every take was
 checked against its script with a speech recogniser (faster-whisper).
+The children's lines (you as a child, and Ellis in all his forms) were re-voiced as real children with
+tools/vo-kids.py (results in sounds/vo/kids.json): Chatterbox cloned the voices of two CC0 (public domain)
+recordings of young children talking, from Freesound:
+- "Little Toddler talking (24/48)" by neilraouf, https://freesound.org/people/neilraouf/sounds/467856/ (you)
+- "3 years-old boy plays on kitchen" by softwalls, https://freesound.org/people/softwalls/sounds/384661/ (Ellis)
 
 
 ## Rain (rain_in_0, rain_out_0), from Freesound, CC0 (public domain)

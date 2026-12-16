@@ -1,0 +1,274 @@
+{
+ "2f0bee0a": {
+  "who": "???",
+  "text": "That there was only one of us.",
+  "said": "That there was only... one of us.",
+  "heard": "That there was only one of us.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "7bf6df09": {
+  "who": "Below",
+  "text": "are you awake?",
+  "said": "...are you awake?",
+  "heard": "Are you awake?",
+  "score": 1.0,
+  "seed": 11
+ },
+ "3222f897": {
+  "who": "You",
+  "text": "Go to sleep.",
+  "said": "Go to sleep.",
+  "heard": "Go to sleep!",
+  "score": 1.0,
+  "seed": 7
+ },
+ "4a2270a5": {
+  "who": "Below",
+  "text": "Mom says when you're gone, I get your bed.",
+  "said": "Mom says when you're gone, I get your bed.",
+  "heard": "Mom says, When you're gone, I get your bed.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "d052d386": {
+  "who": "You",
+  "text": "I'm not going anywhere.",
+  "said": "I'm not going anywhere!",
+  "heard": "I'm not going anywhere.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "bb223dbb": {
+  "who": "Below",
+  "text": "You will. She said she'd forget you. Like the others.",
+  "said": "You will. She said she'd forget you... Like the others.",
+  "heard": "You will.  She said she'd forget you like the others.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "2193e254": {
+  "who": "You",
+  "text": "What are you making?",
+  "said": "What are you making?",
+  "heard": "What are you making?",
+  "score": 1.0,
+  "seed": 7
+ },
+ "d3fdaf31": {
+  "who": "You",
+  "text": "Is there going to be a baby?",
+  "said": "Is there going to be a baby?!",
+  "heard": "Is there going to be a baby?",
+  "score": 1.0,
+  "seed": 7
+ },
+ "d3435b89": {
+  "who": "You",
+  "text": "But I still wear those.",
+  "said": "But I still wear those!",
+  "heard": "But I still wear those!",
+  "score": 1.0,
+  "seed": 7
+ },
+ "c30f20ee": {
+  "who": "You",
+  "text": "Mom, can I have a turn?",
+  "said": "Mom, can I have a turn?",
+  "heard": "Mom, can I have a turn?",
+  "score": 1.0,
+  "seed": 7
+ },
+ "295f7e35": {
+  "who": "You",
+  "text": "Mom?",
+  "said": "Mom...?",
+  "heard": "Mom!",
+  "score": 1.0,
+  "seed": 7
+ },
+ "bb66a8fd": {
+  "who": "???",
+  "text": "She doesn't hear you anymore.",
+  "said": "She doesn't hear you... anymore.",
+  "heard": "She doesn't hear you anymore.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "58bbeb87": {
+  "who": "Phone",
+  "text": "You're in my house.",
+  "said": "You're in my house.",
+  "heard": "You're in my house!",
+  "score": 1.0,
+  "seed": 7
+ },
+ "7bbf145e": {
+  "who": "Phone",
+  "text": "She doesn't remember you. Why do you remember her?",
+  "said": "She doesn't remember you. Why do you remember her?",
+  "heard": "She doesn't remember you. Why do you remember her?",
+  "score": 1.0,
+  "seed": 7
+ },
+ "f2b10e9f": {
+  "who": "Phone",
+  "text": "Let's play hide and seek. The key is in the music box.",
+  "said": "Let's play hide and seek! The key is in the music box.",
+  "heard": "Let's play hide and seek. The key is in the music box.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "8b1f3913": {
+  "who": "Phone",
+  "text": "If I find you, I get to keep you.",
+  "said": "If I find you... I get to keep you.",
+  "heard": "If I find you, I get to keep you.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "d2d45ff1": {
+  "who": "You",
+  "text": "Goodnight, Mom. Goodnight, Dad.",
+  "said": "Goodnight, Mom... Goodnight, Dad.",
+  "heard": "Good night, Mom. Good night, Dad.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "7df5aa7a": {
+  "who": "Ellis",
+  "text": "It's my turn to remember you.",
+  "said": "It's my turn to remember you.",
+  "heard": "It's my turn to remember you.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "6619f0f1": {
+  "who": "Ellis",
+  "text": "Say it again.",
+  "said": "Say it... again.",
+  "heard": "Say it again.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "ebdd72d5": {
+  "who": "Hunter",
+  "text": "one",
+  "said": "One...",
+  "heard": "One.",
+  "score": 1.0,
+  "seed": 42
+ },
+ "e0fe917f": {
+  "who": "Hunter",
+  "text": "two",
+  "said": "Two...",
+  "heard": "2",
+  "score": 1.0,
+  "seed": 99
+ },
+ "165f8ff5": {
+  "who": "Hunter",
+  "text": "three",
+  "said": "Three...",
+  "heard": "Three.",
+  "score": 1.0,
+  "seed": 5
+ },
+ "83631243": {
+  "who": "Hunter",
+  "text": "four",
+  "said": "Four...",
+  "heard": "Four",
+  "score": 1.0,
+  "seed": 99
+ },
+ "c901aca7": {
+  "who": "Hunter",
+  "text": "five",
+  "said": "Five...",
+  "heard": "FIVE",
+  "score": 1.0,
+  "seed": 123
+ },
+ "66c9b105": {
+  "who": "Hunter",
+  "text": "six",
+  "said": "Six...",
+  "heard": "Six.",
+  "score": 1.0,
+  "seed": 7
+ },
+ "18388a78": {
+  "who": "Hunter",
+  "text": "seven",
+  "said": "Seven...",
+  "heard": "Seven.",
+  "score": 1.0,
+  "seed": 23
+ },
+ "b4319222": {
+  "who": "Hunter",
+  "text": "eight",
+  "said": "Eight...",
+  "heard": "Eight.",
+  "score": 1.0,
+  "seed": 11
+ },
+ "ab95b4d7": {
+  "who": "Hunter",
+  "text": "nine",
+  "said": "Nine...",
+  "heard": "9",
+  "score": 1.0,
+  "seed": 7
+ },
+ "0021548e": {
+  "who": "Hunter",
+  "text": "ten",
+  "said": "Ten...",
+  "heard": "10",
+  "score": 1.0,
+  "seed": 7
+ },
+ "cfb304d2": {
+  "who": "Hunter",
+  "text": "ready or not",
+  "said": "Ready or not!",
+  "heard": "Ready or not!",
+  "score": 1.0,
+  "seed": 7
+ },
+ "20889eca": {
+  "who": "Hunter",
+  "text": "found you",
+  "said": "Found... you.",
+  "heard": "found you",
+  "score": 1.0,
+  "seed": 42
+ },
+ "826935af": {
+  "who": "Hunter",
+  "text": "where are you",
+  "said": "Where are you?",
+  "heard": "Where are you?",
+  "score": 1.0,
+  "seed": 7
+ },
+ "ca3c41d1": {
+  "who": "Hunter",
+  "text": "la la la la",
+  "said": "La la la la...",
+  "heard": "La-la-la-la!",
+  "score": 1.0,
+  "seed": 7
+ },
+ "d9b74405": {
+  "who": "You",
+  "text": "ellis",
+  "said": "Ellis?",
+  "heard": "Alice?",
+  "score": 1.0,
+  "seed": 7
+ }
+}
