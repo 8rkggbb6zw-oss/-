@@ -50,3 +50,8 @@ Most lines were then re-voiced with emotion using Chatterbox TTS (Resemble AI, M
 https://github.com/resemble-ai/chatterbox), cloning each character from their Kokoro voice; the direction for
 each line (emotion, pacing) is in tools/vo-emote.py and the results in sounds/vo/emotion.json. Every take was
 checked against its script with a speech recogniser (faster-whisper).
+
+## Rain (rain_in_0, rain_out_0)
+Built drop by drop with tools/gen-rain.py: individual impacts on glass, roof, leaves and grass, bubble "plips" in
+puddles and running water, in stereo with gusts, as seamless loops. The original recordings listed above
+(Rain against the window.ogg, Rain (1).ogg) are mixed quietly underneath, with their hum and whine filtered out.
