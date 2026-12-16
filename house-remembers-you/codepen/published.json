@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "The thing that chases you now has the \"winding down\" voice: each line starts as a sweet child and sinks deep and slow by the end, like a dying tape.",
+ "note": "Removed the noise between the creature's lines: each line is now clean, with silence before and after it.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "eb85f78321aebecccccea562e382a19e372a0542"
+  "script.js": "d4ca977b8bf7241140f646f7120c515da57c33b5"
  },
  "date": "2026-12-16"
 }
