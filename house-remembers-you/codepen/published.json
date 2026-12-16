@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Removed the noise between the creature's lines: each line is now clean, with silence before and after it.",
+ "note": "Fixed the creature's voice: no more clicks before its lines, every line is equally loud, and it waits for each number to finish before counting the next, so \"eight\" is no longer drowned out.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "d4ca977b8bf7241140f646f7120c515da57c33b5"
+  "script.js": "3037bb57cb3158d1a1cf654f174de4088ac4eae9"
  },
  "date": "2026-12-16"
 }
