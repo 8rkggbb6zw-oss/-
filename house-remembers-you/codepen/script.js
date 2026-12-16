@@ -4378,38 +4378,6 @@ var Sound = class {
     s.start(t);
     s.stop(t + 1);
   }
-  // the hunter's throat: a fast wet clicking that rattles down into a croak
-  croak(pos, vol = 0.4) {
-    if (!this.ctx) return;
-    const t = this.now, n = 10 + (Math.random() * 14 | 0);
-    for (let i = 0; i < n; i++) {
-      const at = t + i * (0.028 + i * 35e-4) + Math.random() * 0.01, s = this.noiseSrc(), f = this.filt("bandpass", 380 + Math.random() * 500 - i * 12, 7), g = this.out(pos, 0.35);
-      this.env(g, at, 2e-3, vol * (0.6 + Math.random() * 0.5) * (1 - i / n * 0.5), 0.035);
-      s.connect(f);
-      f.connect(g);
-      s.start(at, Math.random() * 2);
-      s.stop(at + 0.06);
-    }
-    const end = t + n * 0.05, o = this.ctx.createOscillator(), f2 = this.filt("lowpass", 700, 2), g2 = this.out(pos, 0.35);
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(70, end);
-    o.frequency.linearRampToValueAtTime(46, end + 0.5);
-    const am = this.ctx.createOscillator(), amg = this.ctx.createGain();
-    am.frequency.value = 23;
-    amg.gain.value = 0.5;
-    am.connect(amg);
-    const gg = this.ctx.createGain();
-    gg.gain.value = 0.5;
-    amg.connect(gg.gain);
-    this.env(g2, end, 0.06, vol * 0.5, 0.5);
-    o.connect(gg);
-    gg.connect(f2);
-    f2.connect(g2);
-    o.start(end);
-    am.start(end);
-    o.stop(end + 0.7);
-    am.stop(end + 0.7);
-  }
   // its shriek: a torn, rising scream (several voices beating against each other through a harsh filter)
   shriek(pos, vol = 0.8) {
     if (!this.ctx) return;
@@ -6725,7 +6693,6 @@ var Hunter = class {
       if (this.state !== "chase") {
         this.s.sting(0.25);
         this.s.shriek(this.pos.clone().setY(1.2), 0.35);
-        this.clickT = 1.5;
         g.flicker = 0.3;
         this.s.voice("found you", { key: "H:found you", f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 });
       }
@@ -6917,11 +6884,6 @@ var Hunter = class {
   }
   // a wet clicking in its throat when it is close, and a hiss when it sees you
   sounds(dt) {
-    this.clickT = (this.clickT ?? 3) - dt;
-    if (this.clickT <= 0 && this.dist < 11) {
-      this.clickT = this.state === "chase" ? 1.2 + Math.random() * 1.5 : 3 + Math.random() * 5;
-      this.s.croak(this.pos.clone().setY(this.crawl > 0.5 ? 0.6 : 1.3), this.state === "chase" ? 0.5 : 0.3);
-    }
   }
   steps(dt) {
     if (this.speed <= 0) return;

@@ -356,19 +356,6 @@ export class Sound {
     [55, 58.3, 77.8, 110, 116.5, 155.6].forEach(fr => { const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = (Math.random() - .5) * 30; const f = this.filt('lowpass', 2400); f.frequency.setValueAtTime(3000, t); f.frequency.exponentialRampToValueAtTime(200, t + 3); const g = this.out(null, 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.12, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5); o.connect(f); f.connect(g); o.start(t); o.stop(t + 3.6); });
     const s = this.noiseSrc(); const hf = this.filt('highpass', 3000); const sg = this.out(null, 0.6); this.env(sg, t, 0.005, vol * 0.4, 0.8); s.connect(hf); hf.connect(sg); s.start(t); s.stop(t + 1);
   }
-  // the hunter's throat: a fast wet clicking that rattles down into a croak
-  croak(pos, vol = 0.4) {
-    if (!this.ctx) return; const t = this.now, n = 10 + ((Math.random() * 14) | 0);
-    for (let i = 0; i < n; i++) {
-      const at = t + i * (0.028 + i * 0.0035) + Math.random() * 0.01, s = this.noiseSrc(), f = this.filt('bandpass', 380 + Math.random() * 500 - i * 12, 7), g = this.out(pos, 0.35);
-      this.env(g, at, 0.002, vol * (0.6 + Math.random() * 0.5) * (1 - i / n * 0.5), 0.035); s.connect(f); f.connect(g); s.start(at, Math.random() * 2); s.stop(at + 0.06);
-    }
-    const end = t + n * 0.05, o = this.ctx.createOscillator(), f2 = this.filt('lowpass', 700, 2), g2 = this.out(pos, 0.35); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(70, end); o.frequency.linearRampToValueAtTime(46, end + 0.5);
-    const am = this.ctx.createOscillator(), amg = this.ctx.createGain(); am.frequency.value = 23; amg.gain.value = 0.5; am.connect(amg); // a rattling growl
-    const gg = this.ctx.createGain(); gg.gain.value = 0.5; amg.connect(gg.gain);
-    this.env(g2, end, 0.06, vol * 0.5, 0.5); o.connect(gg); gg.connect(f2); f2.connect(g2); o.start(end); am.start(end); o.stop(end + 0.7); am.stop(end + 0.7);
-  }
   // its shriek: a torn, rising scream (several voices beating against each other through a harsh filter)
   shriek(pos, vol = 0.8) {
     if (!this.ctx) return; const t = this.now, dur = 0.5 + vol * 0.6;

@@ -140,7 +140,7 @@ export class Hunter {
 
     const sees = this.canSee();
     if (sees) {
-      if (this.state !== 'chase') { this.s.sting(0.25); this.s.shriek(this.pos.clone().setY(1.2), 0.35); this.clickT = 1.5; g.flicker = 0.3; this.s.voice('found you', { key: 'H:found you', f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 }); }
+      if (this.state !== 'chase') { this.s.sting(0.25); this.s.shriek(this.pos.clone().setY(1.2), 0.35); g.flicker = 0.3; this.s.voice('found you', { key: 'H:found you', f0: 320, whisper: true, pos: this.pos.clone().setY(1), vol: 0.18 }); }
       this.state = 'chase'; this.lastSeen = this.t; this.lastKnown = g.pos.clone();
     } else if (this.state !== 'chase' && this.canHear()) { this.state = 'investigate'; this.lastKnown = g.pos.clone(); this.goTo(this.nearest(this.lastKnown, true)); }
     // it saw you hide
@@ -251,8 +251,6 @@ export class Hunter {
   }
   // a wet clicking in its throat when it is close, and a hiss when it sees you
   sounds(dt) {
-    this.clickT = (this.clickT ?? 3) - dt;
-    if (this.clickT <= 0 && this.dist < 11) { this.clickT = this.state === 'chase' ? 1.2 + Math.random() * 1.5 : 3 + Math.random() * 5; this.s.croak(this.pos.clone().setY(this.crawl > 0.5 ? 0.6 : 1.3), this.state === 'chase' ? 0.5 : 0.3); }
   }
   steps(dt) {
     if (this.speed <= 0) return;
