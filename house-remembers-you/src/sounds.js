@@ -2,6 +2,6 @@
 export const SND = {"bell":2,"breath":1,"clasp":2,"click":3,"clink":1,"clock":1,"creak":9,"door_close":3,"door_open":2,"drawer":2,"giggle":6,"glass":1,"night":1,"page":1,"rain_in":1,"rain_out":1,"step_carpet":5,"step_concrete":5,"step_grass":5,"step_wood":5,"thud":5,"thunder":4,"tin":1,"tine":2};
 export const SND_BASES = [
   ...(globalThis.HRY_SOUND_BASE ? [globalThis.HRY_SOUND_BASE] : []),
-  'https://raw.githubusercontent.com/8rkggbb6zw-oss/-/80bf5dad6282f462144120401469c68bb3564b12/house-remembers-you/sounds/',
-  'https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@80bf5dad6282f462144120401469c68bb3564b12/house-remembers-you/sounds/',
+  'https://raw.githubusercontent.com/8rkggbb6zw-oss/-/3b8e6c78bd042a2c50d07e55a049fe3846901850/house-remembers-you/sounds/',
+  'https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@3b8e6c78bd042a2c50d07e55a049fe3846901850/house-remembers-you/sounds/',
 ];

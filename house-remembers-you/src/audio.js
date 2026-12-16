@@ -142,7 +142,7 @@ export class Sound {
       // outside: open rain all around you
       this.rainOutG = ctx.createGain(); this.rainOutG.gain.value = 0; this.rainOutG.connect(this.rainG);
       const b = ctx.createBufferSource(); b.buffer = this.bank.rain_out[0]; b.loop = true; b.connect(this.rainOutG); b.start(0, Math.random() * 5);
-      this.rainInG.gain.value = 1.5;
+      this.rainInG.gain.value = 1.0;
       this.setOutdoors(!!this.outdoors);
     }
     if (this.has('night')) {
@@ -164,7 +164,7 @@ export class Sound {
   // indoors/outdoors: rain opens up, crickets appear, reverb dries out
   setOutdoors(out) {
     this.outdoors = out; if (!this.ctx) return; const t = this.now;
-    if (this.rainInG) { this.rainInG.gain.setTargetAtTime(out ? 0 : 1.5, t, 0.6); this.rainOutG.gain.setTargetAtTime(out ? 0.45 : 0, t, 0.6); }
+    if (this.rainInG) { this.rainInG.gain.setTargetAtTime(out ? 0 : 1.0, t, 0.6); this.rainOutG.gain.setTargetAtTime(out ? 0.85 : 0, t, 0.6); }
     if (this.nightG) this.nightG.gain.setTargetAtTime(out ? 0.35 : 0.02, t, 0.8);
   }
   // room acoustics: how much reverb a sound gets, by space

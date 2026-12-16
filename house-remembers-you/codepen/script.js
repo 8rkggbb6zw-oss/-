@@ -3512,8 +3512,8 @@ var House = class {
 var SND = { "bell": 2, "breath": 1, "clasp": 2, "click": 3, "clink": 1, "clock": 1, "creak": 9, "door_close": 3, "door_open": 2, "drawer": 2, "giggle": 6, "glass": 1, "night": 1, "page": 1, "rain_in": 1, "rain_out": 1, "step_carpet": 5, "step_concrete": 5, "step_grass": 5, "step_wood": 5, "thud": 5, "thunder": 4, "tin": 1, "tine": 2 };
 var SND_BASES = [
   ...globalThis.HRY_SOUND_BASE ? [globalThis.HRY_SOUND_BASE] : [],
-  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/80bf5dad6282f462144120401469c68bb3564b12/house-remembers-you/sounds/",
-  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@80bf5dad6282f462144120401469c68bb3564b12/house-remembers-you/sounds/"
+  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/3b8e6c78bd042a2c50d07e55a049fe3846901850/house-remembers-you/sounds/",
+  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@3b8e6c78bd042a2c50d07e55a049fe3846901850/house-remembers-you/sounds/"
 ];
 
 // src/vo.js
@@ -3843,7 +3843,7 @@ var Sound = class {
       b.loop = true;
       b.connect(this.rainOutG);
       b.start(0, Math.random() * 5);
-      this.rainInG.gain.value = 1.5;
+      this.rainInG.gain.value = 1;
       this.setOutdoors(!!this.outdoors);
     }
     if (this.has("night")) {
@@ -3875,8 +3875,8 @@ var Sound = class {
     if (!this.ctx) return;
     const t = this.now;
     if (this.rainInG) {
-      this.rainInG.gain.setTargetAtTime(out ? 0 : 1.5, t, 0.6);
-      this.rainOutG.gain.setTargetAtTime(out ? 0.45 : 0, t, 0.6);
+      this.rainInG.gain.setTargetAtTime(out ? 0 : 1, t, 0.6);
+      this.rainOutG.gain.setTargetAtTime(out ? 0.85 : 0, t, 0.6);
     }
     if (this.nightG) this.nightG.gain.setTargetAtTime(out ? 0.35 : 0.02, t, 0.8);
   }
