@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Fixed the creature's voice: no more clicks before its lines, every line is equally loud, and it waits for each number to finish before counting the next, so \"eight\" is no longer drowned out.",
+ "note": "The creature's \"seven\" is a new, softer take (the one you picked, option B).",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "3037bb57cb3158d1a1cf654f174de4088ac4eae9"
+  "script.js": "7300018652632a58545ca116882095e6c7dff43d"
  },
  "date": "2026-12-16"
 }
