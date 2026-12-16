@@ -11,7 +11,7 @@ REF, OUT = sys.argv[1:3]
 ONLY = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
 # line: (emotion, pacing, what it says). High emotion and low pacing make it unstable on purpose.
 D = {
- 'one': (0.6, 0.35, 'One.'), 'two': (0.5, 0.3, 'Two...'), 'three': (0.5, 0.3, 'Three...'), 'four': (0.5, 0.3, 'Four...'),
+ 'one': (0.55, 0.35, 'One.'), 'two': (0.5, 0.3, 'Two...'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.5, 0.3, 'Four...'),
  'five': (0.5, 0.3, 'Five...'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.5, 0.3, 'Seven...'), 'eight': (0.5, 0.3, 'Eight...'),
  'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.6, 0.3, 'Ten.'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
@@ -46,13 +46,26 @@ def varispeed(x, r0, r1):
     """a tape running down: playback speed (and so pitch) glides from r0 to r1 across the clip"""
     n = int(len(x) / ((r0 + r1) / 2)); r = np.linspace(r0, r1, n); pos = np.cumsum(r); pos = pos[pos < len(x) - 1]
     return np.interp(pos, np.arange(len(x)), x)
+DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
+def envelope_db(y, fr=SR // 100):
+    e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
+    return 20 * np.log10(e / e.max())
 def wind_down(raw, out, level, cut=True):
-    clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR}', clean], check=True)
-    end = speech_end(clean, cut) if cut else None; os.remove(clean)  # cut off any breathy hiss the model left after the words
-    x = load_f(raw, f'aresample={SR}' + (f',atrim=0:{end:.2f},afade=t=out:st={max(0, end - 0.08):.2f}:d=0.08' if end else ''))  # takes start on the word: a soft "th" must not be trimmed
-    y = varispeed(x, 1.0, level); y = y / (np.abs(y).max() + 1e-9) * 0.9
+    clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},{DENOISE}', clean], check=True)
+    end = speech_end(clean, cut) if cut else None  # cut off any breathy hiss the model left after the words
+    x = load(clean); os.remove(clean)
+    if end:
+        db = envelope_db(x); k = int(end * 100)
+        while k < len(db) and db[k] > -20: k += 1  # never cut while the voice is still sounding
+        x = x[:int(k / 100 * SR)]
+    y = varispeed(x, 1.0, level)
+    db = envelope_db(y); loud = np.where(db > -38)[0]  # then trim tight to the voice: no noise before or after it
+    y = y[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.06) * SR)]
+    f_in, f_out = int(0.01 * SR), int(0.05 * SR)
+    y = y.copy(); y[:f_in] *= np.linspace(0, 1, f_in); y[-f_out:] *= np.linspace(1, 0, f_out) ** 2
+    y = y / (np.abs(y).max() + 1e-9) * 0.9
     tmp = out + '.wav'; sf.write(tmp, y.astype(np.float32), SR)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', 'highpass=f=45,lowpass=f=8000,areverse,silenceremove=start_periods=1:start_threshold=-46dB,areverse,loudnorm=I=-16:TP=-1.5',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', 'highpass=f=45,lowpass=f=8000,loudnorm=I=-16:TP=-1.5',
                     '-ac', '1', '-ar', str(SR), '-b:a', '64k', out], check=True)
     os.remove(tmp)
 def heard_in(f): return ' '.join(s.text for s in asr.transcribe(f, language='en')[0]).strip()

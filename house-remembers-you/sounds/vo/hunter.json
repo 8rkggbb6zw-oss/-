@@ -3,12 +3,12 @@
   "who": "Hunter",
   "text": "one",
   "said": "One.",
-  "emotion": 0.6,
+  "emotion": 0.55,
   "heard": "One",
   "seed": 3,
-  "seconds": 0.92,
+  "seconds": 1.03,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "e0fe917f": {
   "who": "Hunter",
@@ -19,29 +19,29 @@
   "seed": 31,
   "seconds": 1.87,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "165f8ff5": {
   "who": "Hunter",
   "text": "three",
-  "said": "Three...",
-  "emotion": 0.5,
-  "heard": "Three.",
-  "seed": 99,
-  "seconds": 0.98,
+  "said": "Three.",
+  "emotion": 0.6,
+  "heard": "3",
+  "seed": 3,
+  "seconds": 1.03,
   "winds_down_to": 0.8,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "83631243": {
   "who": "Hunter",
   "text": "four",
   "said": "Four...",
   "emotion": 0.5,
-  "heard": "Four",
+  "heard": "Four.",
   "seed": 42,
   "seconds": 1.07,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "c901aca7": {
   "who": "Hunter",
@@ -52,7 +52,7 @@
   "seed": 42,
   "seconds": 1.24,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "66c9b105": {
   "who": "Hunter",
@@ -62,8 +62,8 @@
   "heard": "six",
   "seed": 3,
   "seconds": 1.87,
-  "winds_down_to": 0.55,
-  "hiss_cut": true
+  "winds_down_to": 0.62,
+  "hiss_cut": -27
  },
  "18388a78": {
   "who": "Hunter",
@@ -73,8 +73,8 @@
   "heard": "Seven.",
   "seed": 31,
   "seconds": 1.29,
-  "winds_down_to": 0.7,
-  "hiss_cut": true
+  "winds_down_to": 0.55,
+  "hiss_cut": -27
  },
  "b4319222": {
   "who": "Hunter",
@@ -96,7 +96,7 @@
   "seed": 42,
   "seconds": 1.07,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "0021548e": {
   "who": "Hunter",
@@ -107,7 +107,7 @@
   "seed": 7,
   "seconds": 0.8,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "cfb304d2": {
   "who": "Hunter",
@@ -118,18 +118,18 @@
   "seed": 77,
   "seconds": 2.53,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "20889eca": {
   "who": "Hunter",
   "text": "found you",
   "said": "Found you.",
   "emotion": 0.7,
-  "heard": "Found you!",
+  "heard": "FOUND YOU!",
   "seed": 17,
   "seconds": 2.89,
-  "winds_down_to": 0.55,
-  "hiss_cut": true
+  "winds_down_to": 0.62,
+  "hiss_cut": -27
  },
  "826935af": {
   "who": "Hunter",
@@ -140,28 +140,28 @@
   "seed": 3,
   "seconds": 1.64,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "ca3c41d1": {
   "who": "Hunter",
   "text": "la la la la",
   "said": "La la la la...",
   "emotion": 0.6,
-  "heard": "La, la, la, la!",
+  "heard": "La-la-la-la",
   "seed": 7,
   "seconds": 1.6,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  },
  "f89088a9": {
   "who": "Hunter",
   "text": "hee hee",
   "said": "Hee hee hee.",
   "emotion": 0.7,
-  "heard": "Hee hee hee.",
+  "heard": "Hee hee hee",
   "seed": 7,
   "seconds": 1.33,
   "winds_down_to": 0.55,
-  "hiss_cut": true
+  "hiss_cut": -27
  }
 }
