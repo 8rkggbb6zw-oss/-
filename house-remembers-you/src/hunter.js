@@ -91,7 +91,7 @@ export class Hunter {
     for (let i = 0; i < nums.length; i++) { if (!this.active) return; this.s.voice(nums[i], { key: 'H:' + nums[i], f0: 300, whisper: i % 3 === 2, pos: p, vol: 0.14 }); await g.wait(1.0); }
     if (!this.active) return;
     g.say('"...twenty-eight... twenty-nine... thirty."', 3); await g.wait(1.6);
-    this.s.voice('ready or not', { key: 'H:ready or not', f0: 320, pos: p, vol: 0.2 }); g.say('"Ready or not."', 2.5);
+    this.s.voice('ready or not', { key: 'H:ready or not', f0: 320, pos: p, vol: 0.2 }); g.say('"Ready or not... here I come."', 3);
     await g.wait(1.2);
     if (!this.active) return;
     this.fig.root.visible = true; this.state = 'patrol'; this.roundT = 75 + Math.random() * 40; this.pickPatrol();

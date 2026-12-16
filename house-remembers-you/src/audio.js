@@ -321,12 +321,14 @@ export class Sound {
     const f = (type, fr, q) => { const n = this.filt(type, fr, q); n.connect(head); head = n; return n; };
     if (phone) { f('lowpass', 3400, 0.7); f('highpass', 380, 0.7); f('peaking', 1600, 1).gain.value = 6; }
     else { f('lowpass', creepy ? 6500 : 4600, 0.6); f('highpass', 110, 0.7); }
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.45 + Math.random() * 0.3; lg.gain.value = creepy ? 0 : 9; lfo.connect(lg);
+    const hunt = tpl.startsWith('H:'); // the thing hunting you: never quite the same pitch twice, and it wavers
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = hunt ? 1.1 + Math.random() * 2.4 : 0.45 + Math.random() * 0.3; lg.gain.value = hunt ? 25 + Math.random() * 30 : creepy ? 0 : 9; lfo.connect(lg);
+    const bend = hunt ? (Math.random() - 0.6) * 260 : 0;
     let t = this.now + 0.05; const t0 = t;
     parts.forEach((p, i) => {
       if (i > 0 && this.name) { const d = this.voice(this.name, { f0, pos, vol: vol * 0.55, whisper: true, at: t - this.now - 0.05, synth: true, rate: 0.07 }) || 0.4; t += d + 0.06; }
       const b = clips[i]; if (!b) return;
-      const src = ctx.createBufferSource(); src.buffer = b; lg.connect(src.detune); src.connect(head); src.start(t); t += b.duration + 0.04;
+      const src = ctx.createBufferSource(); src.buffer = b; src.detune.value = bend; lg.connect(src.detune); src.connect(head); src.start(t); t += b.duration + 0.04;
     });
     lfo.start(t0); lfo.stop(t + 0.1);
     return t - t0;
