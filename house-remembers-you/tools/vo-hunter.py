@@ -51,7 +51,7 @@ def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
     return 20 * np.log10(e / e.max())
 def wind_down(raw, out, level, cut=True):
-    clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},{DENOISE}', clean], check=True)
+    clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},{DENOISE},adeclick=w=20:o=75', clean], check=True)  # the model's takes also carry small clicks
     end = speech_end(clean, cut) if cut else None  # cut off any breathy hiss the model left after the words
     x = load(clean); os.remove(clean)
     if end:
@@ -59,15 +59,20 @@ def wind_down(raw, out, level, cut=True):
         while k < len(db) and db[k] > -20: k += 1  # never cut while the voice is still sounding
         x = x[:int(k / 100 * SR)]
     y = varispeed(x, 1.0, level)
-    db = envelope_db(y); loud = np.where(db > -38)[0]  # then trim tight to the voice: no noise before or after it
-    y = y[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.06) * SR)]
-    f_in, f_out = int(0.01 * SR), int(0.05 * SR)
+    db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
+    start = max(0, int((max(loud[0], onset - 4) / 100) * SR))  # start just before the voice, so a click ahead of it is cut
+    y = y[start:int((loud[-1] / 100 + 0.06) * SR)]
+    f_in, f_out = int(0.015 * SR), int(0.05 * SR)
     y = y.copy(); y[:f_in] *= np.linspace(0, 1, f_in); y[-f_out:] *= np.linspace(1, 0, f_out) ** 2
     y = y / (np.abs(y).max() + 1e-9) * 0.9
     tmp = out + '.wav'; sf.write(tmp, y.astype(np.float32), SR)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', 'highpass=f=45,lowpass=f=8000,loudnorm=I=-16:TP=-1.5',
+    filt = tmp + '.f.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', 'highpass=f=45,lowpass=f=8000', filt], check=True)
+    meter = subprocess.run(['ffmpeg', '-i', filt, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    lufs = float([l for l in meter.split('\n') if l.strip().startswith('I:')][-1].split()[1])
+    # every clip equally loud (a plain gain, so nothing pumps), with a limiter only for peaks
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', filt, '-af', f'volume={-16 - lufs:.2f}dB,alimiter=limit=0.85:attack=2:release=40',
                     '-ac', '1', '-ar', str(SR), '-b:a', '64k', out], check=True)
-    os.remove(tmp)
+    os.remove(tmp); os.remove(filt)
 def heard_in(f): return ' '.join(s.text for s in asr.transcribe(f, language='en')[0]).strip()
 def speech_end(f, quiet_db=-27):
     """where the speech in f really ends: at the first real silence after its last word begins (the model sometimes

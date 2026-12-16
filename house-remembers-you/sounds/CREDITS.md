@@ -55,8 +55,9 @@ recordings of young children talking, from Freesound:
 - "3 years-old boy plays on kitchen" by softwalls, https://freesound.org/people/softwalls/sounds/384661/ (Ellis)
 The thing that hunts you uses the same cloned child voice (tools/vo-hunter.py, results in sounds/vo/hunter.json):
 each line said once, softly and sing-song, then wound down like a dying tape, its speed and pitch sinking across
-the line so it starts sweet and ends deep. The background hiss of each take is removed (ffmpeg afftdn), any
-breath the model left after the words is cut, and each clip is trimmed tight to the voice. Every finished clip
+the line so it starts sweet and ends deep. The background hiss and small clicks of each take are removed (ffmpeg afftdn, adeclick), any
+breath the model left after the words is cut, each clip is trimmed tight to the voice, and all are levelled
+to the same loudness. Every finished clip
 was checked to be understood word for word.
 
 
