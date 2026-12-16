@@ -53,9 +53,10 @@ tools/vo-kids.py (results in sounds/vo/kids.json): Chatterbox cloned the voices 
 recordings of young children talking, from Freesound:
 - "Little Toddler talking (24/48)" by neilraouf, https://freesound.org/people/neilraouf/sounds/467856/ (you)
 - "3 years-old boy plays on kitchen" by softwalls, https://freesound.org/people/softwalls/sounds/384661/ (Ellis)
-The thing that hunts you uses the same cloned child voice, made demented with tools/vo-hunter.py (results in
-sounds/vo/hunter.json): a sing-song, unstable delivery with repeats and giggles, layered with a deeper copy of
-itself and a warbling one, with broken-record skips. Every take was checked to say its words and nothing else.
+The thing that hunts you uses the same cloned child voice, made demonic with tools/vo-hunter.py (results in
+sounds/vo/hunter.json): a sing-song, unstable delivery with repeats and giggles, lowered about nine semitones,
+with an octave-down voice and a growl under it (pitch-shifted with Rubber Band in ffmpeg). Every take was
+checked to say its words and nothing else before it was lowered.
 
 
 ## Rain (rain_in_0, rain_out_0), from Freesound, CC0 (public domain)
