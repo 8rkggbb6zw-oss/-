@@ -12,8 +12,8 @@ REF, OUT = sys.argv[1:3]
 ONLY = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
 # line: (emotion, pacing, what it says). High emotion and low pacing make it unstable on purpose.
 D = {
- 'one': (0.55, 0.35, 'One.'), 'two': (0.6, 0.35, 'Two!'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.5, 0.3, 'Four...'),
- 'five': (0.5, 0.3, 'Five...'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.5, 0.3, 'Eight...'),
+ 'one': (0.55, 0.35, 'One.'), 'two': (0.6, 0.35, 'Two!'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.55, 0.35, 'Four.'),
+ 'five': (0.5, 0.3, 'Five...'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.55, 0.35, 'Eight.'),
  'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.5, 0.35, 'Ten...'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
  'found you': (0.7, 0.3, 'Found you.'),
@@ -43,12 +43,16 @@ def creepy(raw, out):
                     '-ac', '1', '-ar', str(SR), '-b:a', '56k', out], check=True)
 # how far each line winds down, furthest first: the playback speed it ends at (1 = not at all)
 LEVELS = [0.55, 0.62, 0.7, 0.8, 1.0, 1.22]
-START, SHAPE = 1.22, 2.5  # starts as a small child (raised, quick), holds it, then winds down late and deep
-def varispeed(x, r0, r1, shape=SHAPE):
-    """a tape running down: playback speed (and so pitch) glides from r0 to r1 across the clip, slowly at first"""
-    n = int(len(x) / ((r0 + r1) / 2)) + 10; u = np.linspace(0, 1, n); r = r0 + (r1 - r0) * u ** shape
-    pos = np.cumsum(r); pos = pos[pos < len(x) - 1]
-    return np.interp(pos, np.arange(len(x)), x)
+START, HOLD, SHAPE = 1.22, 0.3, 1.4  # a small child's voice (raised, quick), held untouched for the first 30%,
+                                      # then it winds down, reaching full depth on the last syllable
+def varispeed(x, r0, r1, hold=HOLD, shape=SHAPE):
+    """a tape running down: speed (and so pitch) follows how far through the words we are, so the child's voice at the
+    start is kept as it is and the sink always reaches r1 by the end"""
+    pos, out, L = 0.0, [], len(x) - 1
+    while pos < L:
+        u = max(0.0, (pos / L - hold) / (1 - hold)); r = r0 + (r1 - r0) * u ** shape
+        out.append(pos); pos += max(r, 0.05)
+    return np.interp(np.array(out), np.arange(len(x)), x)
 DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
 def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
@@ -61,11 +65,13 @@ def wind_down(raw, out, level, cut=True, r0=None):
         db = envelope_db(x); k = int(end * 100)
         while k < len(db) and db[k] > -20: k += 1  # never cut while the voice is still sounding
         x = x[:int(k / 100 * SR)]
+    db = envelope_db(x); loud = np.where(db > -28)[0]  # the slow-down is laid over the voice alone, not the silence around it
+    x = x[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.12) * SR)]
     y = varispeed(x, r0 or START, level)
     db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
     start = max(0, int((max(loud[0], onset - 4) / 100) * SR))  # start just before the voice, so a click ahead of it is cut
     y = y[start:int((loud[-1] / 100 + 0.06) * SR)]
-    f_in, f_out = int(0.015 * SR), int(0.05 * SR)
+    f_in, f_out = int(0.015 * SR), min(int(0.05 * SR), len(y) // 2)  # (a broken take can be tiny)
     y = y.copy(); y[:f_in] *= np.linspace(0, 1, f_in); y[-f_out:] *= np.linspace(1, 0, f_out) ** 2
     y = y / (np.abs(y).max() + 1e-9) * 0.9
     tmp = out + '.wav'; sf.write(tmp, y.astype(np.float32), SR)
