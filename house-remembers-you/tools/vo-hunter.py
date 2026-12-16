@@ -40,6 +40,22 @@ def creepy(raw, out):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},asetrate={SR}*{SLOW},aresample={SR},highpass=f=80,lowpass=f=7500,{trim},loudnorm=I=-17:TP=-1.5',
                     '-ac', '1', '-ar', str(SR), '-b:a', '56k', out], check=True)
 def heard_in(f): return ' '.join(s.text for s in asr.transcribe(f, language='en')[0]).strip()
+def tighten(f):
+    """end the clip at the first real silence after its last word begins: the model sometimes leaves a breathy
+    hiss trailing after a gap, which sounds like an echo. A drawn-out word keeps its full length."""
+    ws = [w for seg in asr.transcribe(f, language='en', word_timestamps=True)[0] for w in seg.words]
+    if not ws: return
+    x = load(f); fr = SR // 100; e = np.array([np.sqrt((x[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, len(x) - fr, fr)])
+    db = 20 * np.log10(e / e.max()); quiet = db < -30
+    i = int(ws[-1].start * 100)
+    while i < len(db) - 35 and not quiet[i:i + 35].all(): i += 1  # 0.35 s of silence (a stop like the t in "eight" is shorter)
+    end = i / 100 + 0.08 if i < len(db) - 35 else len(x) / SR
+    j = int((ws[-1].end + 0.35) * 100)  # or: what follows the last word is only quiet breath and hiss
+    if j < len(db) - 30 and db[j:].max() < -16 and j / 100 < end: end = j / 100
+    if end >= len(x) / SR - 0.02: return
+    tmp = f + '.t.mp3'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'atrim=0:{end:.2f},afade=t=out:st={max(0, end - 0.08):.2f}:d=0.08', '-b:a', '56k', tmp], check=True)
+    os.replace(tmp, f)
 def load_f(f, af): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-af', af, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).copy()
 m = ChatterboxTTS.from_pretrained(device='cpu'); asr = WhisperModel('small.en', device='cpu', compute_type='int8')
 log = json.load(open(f'{OUT}/hunter.json')) if os.path.exists(f'{OUT}/hunter.json') else {}
@@ -63,6 +79,7 @@ for text, (ex, cfg, say) in D.items():
         os.replace(best[0], raw); best = (raw,) + best[1:]; creepy(raw, dst)
         for f in os.listdir(RAW):
             if f.startswith(h + '_'): os.remove(f'{RAW}/{f}')
+    tighten(dst)
     log[h] = {'who': 'Hunter', 'text': text, 'said': say, 'emotion': ex, 'heard': best[1], 'seed': best[2], 'seconds': round(best[3], 2)}
     print(h, text, '|', say, '->', best[1], '(%.1fs)' % best[3], flush=True)
 json.dump(log, open(f'{OUT}/hunter.json', 'w'), indent=1)
