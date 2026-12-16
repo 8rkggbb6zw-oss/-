@@ -33,6 +33,12 @@ button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline
 button.done{background:#3d6b45;border-color:#3d6b45;color:#fff}
 textarea{display:block;width:100%;height:280px;margin:0;padding:14px 16px;border:0;resize:vertical;background:#0a0908;color:#d8d0c0;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2}
 .note{color:var(--dim);font-size:14px;max-width:70ch}
+.update{border:1px solid var(--acc);border-left-width:4px;border-radius:10px;background:#1d1910;padding:14px 18px;margin:0 0 26px;max-width:75ch}
+.update p{margin:0}.update .uh{color:var(--acc);font-weight:600;font-size:14px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.update .un{margin-bottom:6px}.update .uc span{color:var(--dim)}
+.badge{font:600 13px system-ui,sans-serif;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.badge.new{background:var(--acc);border-color:var(--acc);color:#1a1408}
+section.same{opacity:.72}
 code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
 @media(max-width:600px){header .meta{flex-basis:100%}textarea{height:220px}}
 </style>
@@ -41,6 +47,11 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
 <div class="band">
   <h1>The House Remembers You: code for CodePen</h1>
   <p class="sub">The whole game in three files, for CodePen's file-based editor (the one with file tabs and a "Preview: /" bar). Each file's code goes into the file with exactly the same name.</p>
+  <div class="update" role="status">
+    <p class="uh">Latest update · 16 December 2026</p>
+    <p class="un">The title screen now says "Headphones Recommended", and the control hints are shorter.</p>
+    <p class="uc">Changed: <b>index.html</b>. Replace this file in your Pen. <span><b>style.css</b> and <b>script.js</b> are the same as before, so you can leave them.</span></p>
+  </div>
   <ol>
     <li>Your Pen needs three files named exactly <b>index.html</b>, <b>style.css</b> and <b>script.js</b>. Rename or add files so the names match.</li>
     <li>Click into <b>index.html</b>, select everything (Ctrl+A, or ⌘A on a Mac) and delete it. Press <b>Copy index.html</b> below and paste.</li>
@@ -51,6 +62,7 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   <section aria-labelledby="h-html">
     <header>
       <h2 id="h-html">index.html</h2>
+      <span class="badge new">Changed in this update</span>
       <span class="meta">Paste into the file called index.html · 35 lines · 2 KB</span>
       <button class="ghost" data-sel="html">Select all</button>
       <button data-copy="html">Copy index.html</button>
@@ -91,9 +103,10 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
 &lt;/html&gt;
 </textarea>
   </section>
-  <section aria-labelledby="h-css">
+  <section aria-labelledby="h-css" class="same">
     <header>
       <h2 id="h-css">style.css</h2>
+      <span class="badge">No change, skip it</span>
       <span class="meta">Paste into the file called style.css · 74 lines · 7 KB</span>
       <button class="ghost" data-sel="css">Select all</button>
       <button data-copy="css">Copy style.css</button>
@@ -173,9 +186,10 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   #tbtns #tUse{grid-column:span 2;width:100%;border-radius:32px}
 </textarea>
   </section>
-  <section aria-labelledby="h-js">
+  <section aria-labelledby="h-js" class="same">
     <header>
       <h2 id="h-js">script.js</h2>
+      <span class="badge">No change, skip it</span>
       <span class="meta">Paste into the file called script.js · 9,340 lines · 386 KB</span>
       <button class="ghost" data-sel="js">Select all</button>
       <button data-copy="js">Copy script.js</button>
