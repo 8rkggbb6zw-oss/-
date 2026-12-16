@@ -316,14 +316,14 @@ export class Sound {
     const parts = tpl.split('{name}'), clips = parts.map((p, i) => this.vo[voKey(tpl + (parts.length > 1 ? '#' + i : ''))] || null);
     if (!clips.some(Boolean) || parts.some((p, i) => /[a-z]/i.test(p) && !clips[i] && !(i > 0 && /^[.,\s]*$/.test(p)))) return 0;
     const ctx = this.ctx, creepy = !/^(Mom|Dad|Below)$/.test(who) && /^(Phone|Ellis|\?\?\?|Hunter|)$/.test(who), phone = who === 'Phone';
-    const hunt = tpl.startsWith('H:'); // the thing hunting you: dry and close, no room echo
-    const g = this.out(pos, hunt ? 0.06 : creepy ? 0.55 : 0.42); g.gain.value = Math.min(1.3, vol * 6);
+    const hunt = tpl.startsWith('H:'); // the thing hunting you: dry and clear, no room echo
+    const g = this.out(pos, hunt ? 0 : creepy ? 0.55 : 0.42); g.gain.value = Math.min(1.3, vol * 6);
     let head = g;
     const f = (type, fr, q) => { const n = this.filt(type, fr, q); n.connect(head); head = n; return n; };
     if (phone) { f('lowpass', 3400, 0.7); f('highpass', 380, 0.7); f('peaking', 1600, 1).gain.value = 6; }
-    else { f('lowpass', creepy ? 6500 : 4600, 0.6); f('highpass', hunt ? 40 : 110, 0.7); }
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.45 + Math.random() * 0.3; lg.gain.value = hunt ? 6 : creepy ? 0 : 9; lfo.connect(lg);
-    const bend = hunt ? -(40 + Math.random() * 200) : 0; // never quite the same twice, and only ever deeper
+    else { f('lowpass', creepy ? 6500 : 4600, 0.6); f('highpass', hunt ? 80 : 110, 0.7); }
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.45 + Math.random() * 0.3; lg.gain.value = hunt || creepy ? 0 : 9; lfo.connect(lg);
+    const bend = hunt ? -Math.random() * 60 : 0; // never quite the same twice
     let t = this.now + 0.05; const t0 = t;
     parts.forEach((p, i) => {
       if (i > 0 && this.name) { const d = this.voice(this.name, { f0, pos, vol: vol * 0.55, whisper: true, at: t - this.now - 0.05, synth: true, rate: 0.07 }) || 0.4; t += d + 0.06; }

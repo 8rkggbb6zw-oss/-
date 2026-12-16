@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "The thing that chases you now sounds demonic: a deep, growling voice with no echo. It still counts, sings and taunts you.",
+ "note": "The thing that chases you now sounds creepy and clear: a soft, slow child's voice saying each line once, with no echo.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "2e938927b41970d62f7de78caea5b1d0c3fe1b8e"
+  "script.js": "cb5ae2ceb6214f95ef8126a2bdd5943f0ce92562"
  },
  "date": "2026-12-16"
 }
