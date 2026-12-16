@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "The creature's voice is more childlike: it starts as a small child's voice, holds it, then winds down late and deep (style F with the wind-down).",
+ "note": "Creature voice now winds down properly: the child voice holds at the start of each line, then sinks deep and slow by the end. Only script.js changed.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "0016b48f6af3d05b4069d408a3b5e81bad5ffccb"
+  "script.js": "aae1a3f303476f7103172f46270d4161c822a458"
  },
  "date": "2026-12-16"
 }
