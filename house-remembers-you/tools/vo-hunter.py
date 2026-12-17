@@ -113,6 +113,31 @@ def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, gr
     a = max(0, cut - xf); out[:a] = c[:a]
     ramp = np.linspace(0, 1, cut - a); out[a:cut] = c[a:cut] * (1 - ramp) + tail[a:cut] * ramp
     return gate(out).astype(np.float32)
+# lines sung to a tune: semitones per syllable from the first (the playground taunt: sol, mi, la, mi)
+MELODY = {'la la la la': [0, -3, 2, -3]}
+MELODY_NOW = None
+def sing(x, notes, fp=5.0):
+    """retune each syllable to its note: steady, with short glides between and a little vibrato, as a child sings"""
+    xd = x.astype(np.float64); f0, t = pw.harvest(xd, SR, frame_period=fp, f0_floor=120, f0_ceil=1000)
+    sp = pw.cheaptrick(xd, f0, t, SR); ap = pw.d4c(xd, f0, t, SR); N = len(f0)
+    fr = int(fp / 1000 * SR); xp = np.pad(x, (0, (N + 1) * fr))  # (the last frame can run past the end)
+    e = np.array([np.sqrt((xp[i * fr:(i + 1) * fr] ** 2).mean()) + 1e-9 for i in range(N)])
+    env = np.convolve(20 * np.log10(e / e.max()), np.hanning(15) / np.hanning(15).sum(), mode='same')
+    loud = np.where(env > -20)[0]; lo, hi = loud[0], loud[-1]  # the syllables are split at the deepest dips between them
+    syl = (hi - lo) / len(notes); pick = []
+    for k in range(1, len(notes)):  # each break is the deepest dip near where an even beat would put it
+        c = lo + k * syl; w = np.arange(max(lo + 1, int(c - 0.4 * syl)), min(hi, int(c + 0.4 * syl)))
+        if len(w) == 0: return x  # could not find every syllable: leave it as spoken
+        pick.append(int(w[np.argmin(env[w])]))
+    cuts = [0] + sorted(pick) + [N]
+    v = f0 > 0; base = np.median(f0[cuts[0]:cuts[1]][v[cuts[0]:cuts[1]]]) if v[cuts[0]:cuts[1]].any() else np.median(f0[v])
+    tgt = np.zeros(N)
+    for k, n in enumerate(notes): tgt[cuts[k]:cuts[k + 1]] = base * 2 ** (n / 12)
+    tgt = np.exp(np.convolve(np.log(tgt), np.ones(7) / 7, mode='same'))  # 35 ms glides
+    tgt[:3], tgt[-3:] = tgt[3], tgt[-4]
+    tgt *= 2 ** (0.25 * np.sin(2 * np.pi * 5.5 * np.arange(N) * fp / 1000) / 12)  # vibrato
+    y = pw.synthesize(np.ascontiguousarray(np.where(v, tgt, 0.0)), sp, ap, SR, fp)[:len(x)]
+    return np.pad(y, (0, len(x) - len(y))).astype(np.float32)
 DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
 def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
@@ -132,6 +157,7 @@ def wind_down(raw, out, level, cut=True, r0=None):
     while len(runs) > 1 and runs[0][-1] - runs[0][0] < 20: runs = runs[1:]  # a short blip (or breath) before a long gap is not a word
     loud = np.concatenate(runs)
     x = x[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.12) * SR)]
+    if MELODY_NOW: x = sing(x, MELODY_NOW)
     y = demon(x, r0 or START, level)
     db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
     s0 = onset
@@ -171,7 +197,7 @@ RAW = os.path.join(REF, 'raw_hunter'); os.makedirs(RAW, exist_ok=True)
 for text, (ex, cfg, say) in D.items():
     GATE_NOW = SOFT.get(text, GATE)
     if ONLY and text not in ONLY: continue
-    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0); TEMPO_NOW, HOLD_NOW = CREEP.get(text, (1.0, None))
+    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0); TEMPO_NOW, HOLD_NOW = CREEP.get(text, (1.0, None)); MELODY_NOW = MELODY.get(text)
     if text in REAL:  # the real child laughing, untouched, then the demon takes the end of it
         h = fnv('H:' + text); dst = f'{OUT}/{h}.mp3'; wind_down(f'{REF}/{REAL[text]}', dst, LEVELS[0], False, 1.0)
         log[h] = {'who': 'Hunter', 'text': text, 'source': REAL[text], 'starts_at': 1.0, 'winds_down_to': LEVELS[0]}
