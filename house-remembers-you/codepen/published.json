@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Fixed: after the creature catches you, it could keep hunting you invisibly and catch you again seconds after you woke up. It now stays gone until it starts counting again. Changed: script.js",
+ "note": "Scarier-looking catch: the creature's face is now lit from below so you actually see it — screaming fanged mouth, glowing eyes, head tipped up at you, clawed hands raised either side of your head and flexing. Less red wash and tearing so the face reads; the dark strobe frames leave just the eyes and mouth. Changed: script.js",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "a2248068617dca158f5ce16ac74964b5f6cac35e"
+  "script.js": "f32bd5fce9c2e9ca96d846467b5aa7f65b2f2912"
  },
  "date": "2026-12-17"
 }

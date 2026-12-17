@@ -330,18 +330,20 @@ export class Hunter {
     g.flashOn = false; f.root.visible = false; this.s.heartbeat(1);
     this.s.voice('hee hee', { key: 'H:hee hee', f0: 330, whisper: true, pos: cp.clone().add(new V(-dir.z * 0.4, 0, dir.x * 0.4)), vol: 0.16 });
     await g.wait(0.55);
-    // it rears up, face level with yours, mouth split wide, eyes lit, hands reaching for either side of your head
+    // it rears up, face level with yours and tipped up into the light, screaming, eyes lit, clawed hands raised either side of your head
     this.crawl = 0; f.body.position.y = 0; f.root.visible = true;
-    J.hips.rotation.set(0, 0, 0); J.head.rotation.set(-0.1, 0, 0.35); J.neck.rotation.set(0.05, 0, 0.1); J.torso.rotation.set(0.32, 0, 0);
-    J.shL.rotation.set(-1.35, 0, 0.75); J.shR.rotation.set(-1.35, 0, -0.75); J.elL.rotation.set(-0.7, 0, 0); J.elR.rotation.set(-0.7, 0, 0);
+    J.hips.rotation.set(0, 0, 0); J.head.rotation.set(-0.4, 0, 0.2); J.neck.rotation.set(0.05, 0, 0.1); J.torso.rotation.set(0.32, 0, 0);
+    J.shL.rotation.set(-1.35, 0, 1.5); J.shR.rotation.set(-1.35, 0, -1.5); J.elL.rotation.set(-0.3, 0, 0); J.elR.rotation.set(-0.3, 0, 0);
     J.hpL.rotation.set(0, 0, 0); J.hpR.rotation.set(0, 0, 0); J.knL.rotation.set(0, 0, 0); J.knR.rotation.set(0, 0, 0);
     f.setJaw(2.1); f.jawOpen = 2.1; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 4;
     f.root.position.copy(start); f.root.rotation.y = Math.atan2(-dir.x, -dir.z); f.root.updateMatrixWorld(true);
     { const v = new V(); J.head.getWorldPosition(v); f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.06 + f.root.position.y; } // eyes level with yours
     const y0 = f.root.position.y;
     // the lunge: from out of the dark to filling your eyes in a fraction of a second
-    g.flashOn = true; g.flashPower = 0.6; g.G.scare.value = 1; g.G.distort.value = 1; g.G.flash.value = 0.45; g.shake = 0.9;
+    g.flashOn = true; g.flashPower = 0.3; g.G.scare.value = 1; g.G.distort.value = 1; g.G.flash.value = 0.45; g.shake = 0.9;
     this.s.impact(); this.s.sting(1.2); this.s.shriek(cp, 1.0); this.s.voice('found you', { key: 'H:found you', f0: 330, pos: cp, vol: 0.22 });
+    // a cold light from below its chin, so you see every bit of its face
+    const fl = { pos: new V(cp.x + dir.x * 0.2, cp.y - 0.2, cp.z + dir.z * 0.2), i: 1.0 }; g.faceLight = fl; g.bounce.color.setHex(0xcfe0ff); g.bounce.distance = 2;
     let t = 0;
     const upd = (dt) => {
       t += dt;
@@ -350,9 +352,11 @@ export class Hunter {
       g.fovKick = 16 * e; // the view snaps in onto its face
       g.G.flash.value = Math.max(0, 0.45 - t * 5);
       // its head jerks and its jaw chatters; the flashlight stutters in your shaking hand
-      if (Math.random() < dt * 22) J.head.rotation.set(-0.1 + (Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.25, 0.35 + (Math.random() - 0.5) * 0.5);
+      if (Math.random() < dt * 22) J.head.rotation.set(-0.4 + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.2 + (Math.random() - 0.5) * 0.45);
       const jw = 1.7 + Math.abs(Math.sin(t * 31)) * 0.6; f.setJaw(jw);
-      g.flashPower = Math.random() < 0.18 ? 0.06 : 0.42 + Math.random() * 0.2;
+      const dark = Math.random() < 0.14; g.flashPower = dark ? 0.04 : 0.2 + Math.random() * 0.1; fl.i = dark ? 0.08 : 0.8 + Math.random() * 0.35;
+      // its claws flex
+      const cl = Math.sin(t * 23) * 0.12; J.elL.rotation.x = -0.3 + cl; J.elR.rotation.x = -0.3 - cl;
       g.shake = Math.max(0.3, 0.9 - t * 1.0);
       if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 3 + Math.random() * 3;
     };
@@ -360,7 +364,7 @@ export class Hunter {
     await g.wait(1.15);
     // smash cut to black
     g.updaters.splice(g.updaters.indexOf(upd), 1);
-    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.flashOn = true;
+    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.faceLight = null; g.bounce.color.setHex(0xffe8cc); g.bounce.distance = 5; g.flashOn = true;
     this.fig.root.visible = false; g.caught++;
     await g.wait(2.2);
     // it lets you go: it stays gone (not still hunting, unseen, where you wake) until it starts counting again

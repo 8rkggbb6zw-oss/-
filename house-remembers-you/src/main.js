@@ -31,7 +31,7 @@ const GradeShader = {
       uv += memory * 0.0012 * vec2(sin(uv.y*12.0 + time*1.3), 0.0);
       // the catch: the picture tears in horizontal bands and jumps
       float tk = floor(time * 24.0), row = floor(vUv.y * 36.0);
-      uv.x += scare * step(0.8, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
+      uv.x += scare * step(0.87, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
       uv.y += scare * step(0.9, hash(vec2(tk, 5.0))) * (hash(vec2(tk, 6.0)) - 0.5) * 0.05;
       vec2 d = uv - 0.5;
       float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.02 * hash(vec2(tk, 2.0));
@@ -49,8 +49,8 @@ const GradeShader = {
       c += n * (grain + memory * 0.04) * (1.2 - l);
       // the catch: blood-red, hard contrast, the dark closing in, the odd frame burnt negative
       vec3 red = vec3(l * 2.1 + 0.03, l * 0.16, l * 0.12);
-      c = mix(c, red, scare * (0.4 + 0.4 * step(0.55, hash(vec2(tk, 3.0)))));
-      c = max((c - 0.18) * (1.0 + scare * 0.9) + 0.18, 0.0);
+      c = mix(c, red, scare * (0.2 + 0.45 * step(0.7, hash(vec2(tk, 3.0)))));
+      c = max((c - 0.18) * (1.0 + scare * 0.6) + 0.18, 0.0);
       c *= mix(1.0, smoothstep(0.85, 0.12, length(d * vec2(1.0, 0.85))), scare * 0.75);
       c = mix(c, vec3(0.9, 0.85, 0.8) - c, scare * step(0.94, hash(vec2(tk, 9.0))));
       c += n * scare * 0.25;
@@ -66,7 +66,7 @@ class Game {
     this.keys = {}; this.yaw = Math.PI / 2; this.pitch = 0;
     this.pos = new THREE.Vector3(13.2, 0, 6.0); this.vel = new THREE.Vector2();
     this.bob = 0; this.bobAmt = 0; this.lastStepSign = 1;
-    this.lockMove = false; this.lockLook = false; this.camOverride = null; this.shake = 0; this.fovKick = 0;
+    this.lockMove = false; this.lockLook = false; this.camOverride = null; this.shake = 0; this.fovKick = 0; this.faceLight = null;
     this.waits = []; this.tweens = []; this.updaters = [];
     this.flashOn = true; this.state = {};
     this.level = 0; this.power = false; this.stamina = 1; this.hidden = null; this.caught = 0;
@@ -372,6 +372,7 @@ class Game {
     this.flash.intensity = 34 * on;
     this.bounce.intensity = 0.55 * on;
     this.bounce.position.copy(cam.position).addScaledVector(fwd, 1.0);
+    if (this.faceLight) { this.bounce.position.copy(this.faceLight.pos); this.bounce.intensity = this.faceLight.i; }
     this.dustU.time.value = this.time; this.dustU.base.value = this.floorY; this.dustU.center.value.copy(cam.position); this.dustU.lpos.value.copy(this.flash.position); this.dustU.ldir.value.copy(this.flashDir); this.dustU.on.value = on;
     this.vol.update(this.time, this.flash.position, this.flashDir, on, this.moon.intensity / this.moonBase, this.G.memory.value);
     this.scene.environmentIntensity = 0.012 + this.G.memory.value * 0.12;

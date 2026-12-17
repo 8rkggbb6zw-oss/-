@@ -7072,13 +7072,13 @@ var Hunter = class {
     f.body.position.y = 0;
     f.root.visible = true;
     J.hips.rotation.set(0, 0, 0);
-    J.head.rotation.set(-0.1, 0, 0.35);
+    J.head.rotation.set(-0.4, 0, 0.2);
     J.neck.rotation.set(0.05, 0, 0.1);
     J.torso.rotation.set(0.32, 0, 0);
-    J.shL.rotation.set(-1.35, 0, 0.75);
-    J.shR.rotation.set(-1.35, 0, -0.75);
-    J.elL.rotation.set(-0.7, 0, 0);
-    J.elR.rotation.set(-0.7, 0, 0);
+    J.shL.rotation.set(-1.35, 0, 1.5);
+    J.shR.rotation.set(-1.35, 0, -1.5);
+    J.elL.rotation.set(-0.3, 0, 0);
+    J.elR.rotation.set(-0.3, 0, 0);
     J.hpL.rotation.set(0, 0, 0);
     J.hpR.rotation.set(0, 0, 0);
     J.knL.rotation.set(0, 0, 0);
@@ -7097,7 +7097,7 @@ var Hunter = class {
     }
     const y0 = f.root.position.y;
     g.flashOn = true;
-    g.flashPower = 0.6;
+    g.flashPower = 0.3;
     g.G.scare.value = 1;
     g.G.distort.value = 1;
     g.G.flash.value = 0.45;
@@ -7106,6 +7106,10 @@ var Hunter = class {
     this.s.sting(1.2);
     this.s.shriek(cp, 1);
     this.s.voice("found you", { key: "H:found you", f0: 330, pos: cp, vol: 0.22 });
+    const fl = { pos: new V3(cp.x + dir.x * 0.2, cp.y - 0.2, cp.z + dir.z * 0.2), i: 1 };
+    g.faceLight = fl;
+    g.bounce.color.setHex(13623551);
+    g.bounce.distance = 2;
     let t = 0;
     const upd = (dt) => {
       t += dt;
@@ -7113,10 +7117,15 @@ var Hunter = class {
       f.root.position.set(start2.x + (end.x - start2.x) * e, y0, start2.z + (end.z - start2.z) * e);
       g.fovKick = 16 * e;
       g.G.flash.value = Math.max(0, 0.45 - t * 5);
-      if (Math.random() < dt * 22) J.head.rotation.set(-0.1 + (Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.25, 0.35 + (Math.random() - 0.5) * 0.5);
+      if (Math.random() < dt * 22) J.head.rotation.set(-0.4 + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.2 + (Math.random() - 0.5) * 0.45);
       const jw = 1.7 + Math.abs(Math.sin(t * 31)) * 0.6;
       f.setJaw(jw);
-      g.flashPower = Math.random() < 0.18 ? 0.06 : 0.42 + Math.random() * 0.2;
+      const dark = Math.random() < 0.14;
+      g.flashPower = dark ? 0.04 : 0.2 + Math.random() * 0.1;
+      fl.i = dark ? 0.08 : 0.8 + Math.random() * 0.35;
+      const cl = Math.sin(t * 23) * 0.12;
+      J.elL.rotation.x = -0.3 + cl;
+      J.elR.rotation.x = -0.3 - cl;
       g.shake = Math.max(0.3, 0.9 - t * 1);
       if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 3 + Math.random() * 3;
     };
@@ -7131,6 +7140,9 @@ var Hunter = class {
     g.shake = 0;
     g.fovKick = 0;
     g.flashPower = 1;
+    g.faceLight = null;
+    g.bounce.color.setHex(16771276);
+    g.bounce.distance = 5;
     g.flashOn = true;
     this.fig.root.visible = false;
     g.caught++;
@@ -8706,7 +8718,7 @@ var GradeShader = {
       uv += memory * 0.0012 * vec2(sin(uv.y*12.0 + time*1.3), 0.0);
       // the catch: the picture tears in horizontal bands and jumps
       float tk = floor(time * 24.0), row = floor(vUv.y * 36.0);
-      uv.x += scare * step(0.8, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
+      uv.x += scare * step(0.87, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
       uv.y += scare * step(0.9, hash(vec2(tk, 5.0))) * (hash(vec2(tk, 6.0)) - 0.5) * 0.05;
       vec2 d = uv - 0.5;
       float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.02 * hash(vec2(tk, 2.0));
@@ -8724,8 +8736,8 @@ var GradeShader = {
       c += n * (grain + memory * 0.04) * (1.2 - l);
       // the catch: blood-red, hard contrast, the dark closing in, the odd frame burnt negative
       vec3 red = vec3(l * 2.1 + 0.03, l * 0.16, l * 0.12);
-      c = mix(c, red, scare * (0.4 + 0.4 * step(0.55, hash(vec2(tk, 3.0)))));
-      c = max((c - 0.18) * (1.0 + scare * 0.9) + 0.18, 0.0);
+      c = mix(c, red, scare * (0.2 + 0.45 * step(0.7, hash(vec2(tk, 3.0)))));
+      c = max((c - 0.18) * (1.0 + scare * 0.6) + 0.18, 0.0);
       c *= mix(1.0, smoothstep(0.85, 0.12, length(d * vec2(1.0, 0.85))), scare * 0.75);
       c = mix(c, vec3(0.9, 0.85, 0.8) - c, scare * step(0.94, hash(vec2(tk, 9.0))));
       c += n * scare * 0.25;
@@ -8752,6 +8764,7 @@ var Game = class {
     this.camOverride = null;
     this.shake = 0;
     this.fovKick = 0;
+    this.faceLight = null;
     this.waits = [];
     this.tweens = [];
     this.updaters = [];
@@ -9249,6 +9262,10 @@ var Game = class {
     this.flash.intensity = 34 * on;
     this.bounce.intensity = 0.55 * on;
     this.bounce.position.copy(cam.position).addScaledVector(fwd, 1);
+    if (this.faceLight) {
+      this.bounce.position.copy(this.faceLight.pos);
+      this.bounce.intensity = this.faceLight.i;
+    }
     this.dustU.time.value = this.time;
     this.dustU.base.value = this.floorY;
     this.dustU.center.value.copy(cam.position);
