@@ -3509,11 +3509,11 @@ var House = class {
 };
 
 // src/sounds.js
-var SND = { "bell": 2, "breath": 1, "clasp": 2, "click": 3, "clink": 1, "clock": 1, "creak": 9, "door_close": 3, "door_open": 2, "drawer": 2, "giggle": 6, "glass": 1, "night": 1, "page": 1, "rain_in": 1, "rain_out": 1, "step_carpet": 5, "step_concrete": 5, "step_grass": 5, "step_wood": 5, "thud": 5, "thunder": 4, "tin": 1, "tine": 2 };
+var SND = { "bell": 2, "breath": 1, "clasp": 2, "click": 3, "clink": 1, "clock": 1, "creak": 9, "door_close": 3, "door_open": 2, "drawer": 2, "giggle": 6, "glass": 1, "night": 1, "page": 1, "rain_in": 1, "rain_out": 1, "ring": 2, "step_carpet": 5, "step_concrete": 5, "step_grass": 5, "step_wood": 5, "thud": 5, "thunder": 4, "tin": 1, "tine": 2 };
 var SND_BASES = [
   ...globalThis.HRY_SOUND_BASE ? [globalThis.HRY_SOUND_BASE] : [],
-  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/3b8e6c78bd042a2c50d07e55a049fe3846901850/house-remembers-you/sounds/",
-  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@3b8e6c78bd042a2c50d07e55a049fe3846901850/house-remembers-you/sounds/"
+  "https://raw.githubusercontent.com/8rkggbb6zw-oss/-/44c4a6b352bb2f699769a36843816490979b3322/house-remembers-you/sounds/",
+  "https://cdn.jsdelivr.net/gh/8rkggbb6zw-oss/-@44c4a6b352bb2f699769a36843816490979b3322/house-remembers-you/sounds/"
 ];
 
 // src/vo.js
@@ -4130,11 +4130,35 @@ var Sound = class {
       o.stop(t + d + 0.3);
     });
   }
-  // Phone ring: two-tone 440+480 Hz modulated, positional. Returns stop()
+  // Phone ring: a real 1950s rotary phone's bells, ringing every 6 s until it is answered. Returns stop(), which
+  // cuts the bell at once, as picking up the receiver does. (Older fallbacks below.)
   phone(pos) {
     if (!this.ctx) return () => {
     };
     let alive = true;
+    if (this.has("ring")) {
+      let n = 0, timer = 0;
+      const live = [];
+      const ringR = () => {
+        if (!alive) return;
+        const i = n++ % this.bank.ring.length;
+        live.push(this.play("ring", pos, { i, vol: 1.6, vary: 4e-3, wet: 0.35 }));
+        live.push(this.play("ring", null, { i, vol: 0.1, vary: 0, lp: 1400, wet: 0.6 }));
+        while (live.length > 4) live.shift();
+        timer = setTimeout(ringR, 6e3);
+      };
+      ringR();
+      return () => {
+        alive = false;
+        clearTimeout(timer);
+        const t = this.now;
+        for (const p of live) if (p) {
+          p.g.gain.cancelScheduledValues(t);
+          p.g.gain.setTargetAtTime(0, t, 0.015);
+          p.src.stop(t + 0.2);
+        }
+      };
+    }
     if (this.has("bell")) {
       const ringB = () => {
         if (!alive) return;
