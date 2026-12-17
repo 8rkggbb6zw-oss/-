@@ -42,17 +42,19 @@ def creepy(raw, out):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},asetrate={SR}*{SLOW},aresample={SR},highpass=f=80,lowpass=f=7500,{trim},loudnorm=I=-17:TP=-1.5',
                     '-ac', '1', '-ar', str(SR), '-b:a', '56k', out], check=True)
 # how far each line winds down, furthest first: the playback speed it ends at (1 = not at all)
-LEVELS = [0.55, 0.62, 0.7, 0.8, 1.0, 1.22]
+LEVELS = [0.4, 0.47, 0.55, 0.62, 0.7, 0.8, 1.0, 1.22]
 START, HOLD, SHAPE = 1.22, 0.65, 1.0  # a small child's voice (raised, quick), held untouched for the first 65%,
-                                      # then only the end winds down, reaching full depth on the last syllable
+                                      # then only the end winds down, deep and wobbling like a dying tape, kept loud so the sink is heard
+WOW_HZ, WOW = 5.5, 0.14  # the warble of a tape motor giving out, growing as it slows
 def varispeed(x, r0, r1, hold=HOLD, shape=SHAPE):
     """a tape running down: speed (and so pitch) follows how far through the words we are, so the child's voice at the
     start is kept as it is and the sink always reaches r1 by the end"""
-    pos, out, L = 0.0, [], len(x) - 1
+    pos, out, us, L = 0.0, [], [], len(x) - 1
     while pos < L:
-        u = max(0.0, (pos / L - hold) / (1 - hold)); r = r0 + (r1 - r0) * u ** shape
-        out.append(pos); pos += max(r, 0.05)
-    return np.interp(np.array(out), np.arange(len(x)), x)
+        u = max(0.0, (pos / L - hold) / (1 - hold)); r = (r0 + (r1 - r0) * u ** shape) * (1 + WOW * u * np.sin(2 * np.pi * WOW_HZ * pos / SR))
+        out.append(pos); us.append(u); pos += max(r, 0.05)
+    return np.interp(np.array(out), np.arange(len(x)), x) * (1 + TAIL * np.array(us))  # lift the fading tail
+TAIL = 1.0  # up to +6 dB on the wound-down end
 DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
 def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
@@ -111,7 +113,7 @@ for text, (ex, cfg, say) in D.items():
         for seed in (3, 7, 11, 23, 42, 99, 5, 13, 17, 31, 64, 77):
             torch.manual_seed(seed)
             w = m.generate(say, audio_prompt_path=f'{REF}/ref_ellis.wav', exaggeration=ex, cfg_weight=cfg, temperature=0.8)
-            tmp = f'{RAW}/{h}_{seed}.wav'; ta.save(tmp, w, m.sr); wind_down(tmp, dst, LEVELS[0])  # judge each take as it will finally sound
+            tmp = f'{RAW}/{h}_{seed}.wav'; ta.save(tmp, w, m.sr); wind_down(tmp, dst, 0.55)  # judge each take as it will finally sound
             heard = heard_in(dst); dur = w.shape[-1] / m.sr
             ok = has_in_order(need, words(heard), words(say))
             if ok and dur < (2.0 if text in NUM else 5.0): best = (tmp, heard, seed, dur); break  # a number must not run into the next
