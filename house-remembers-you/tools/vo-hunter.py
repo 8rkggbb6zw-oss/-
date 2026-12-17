@@ -157,6 +157,28 @@ def song(x, score, beat, fp=5.0):
     lg = np.log(F); F = np.exp(np.convolve(np.pad(lg, 4, mode='edge'), np.ones(9) / 9, mode='valid'))  # 45 ms glides between notes
     y = pw.synthesize(np.ascontiguousarray(F), np.ascontiguousarray(S), np.ascontiguousarray(A), SR, fp)
     return y.astype(np.float32)
+# lines warped slightly all the way through instead of sinking at the end
+WARP = {'la la la la': 1.0}
+WARP_NOW = None
+def warped(x, amt=1.0, fp=5.0):
+    """the whole line slightly wrong: its pitch drifts unevenly off key, the throat wavers, and a faint shadow
+    a little under it drifts out of tune with it. Nothing sinks, nothing echoes."""
+    xd = x.astype(np.float64); f0, t = pw.harvest(xd, SR, frame_period=fp, f0_floor=100, f0_ceil=1000)
+    sp = pw.cheaptrick(xd, f0, t, SR); ap = pw.d4c(xd, f0, t, SR); N = len(f0)
+    rng = np.random.default_rng(len(x))
+    def wander(step):  # an uneven drift, a new turn every step frames, smoothed, in -1..1
+        k = rng.standard_normal(N // step + 3); w = np.interp(np.arange(N) / step, np.arange(len(k)), k)
+        w = np.convolve(w, np.hanning(step + 1) / np.hanning(step + 1).sum(), mode='same'); return w / (np.abs(w).max() + 1e-9)
+    n1, n2, n3 = wander(50), wander(40), wander(60)  # turns about every 200-300 ms
+    F = f0 * 2 ** (0.6 * amt * n1 / 12)  # off key by up to about half a semitone, unevenly
+    bins = np.arange(sp.shape[1]); S = sp.copy()
+    for j in range(N):  # the throat wavers a few percent
+        w = 1 + 0.05 * amt * n2[j]; S[j] = np.interp(bins / w, bins, sp[j], right=sp[j][-1] * 1e-3)
+    S = np.ascontiguousarray(S)
+    main = pw.synthesize(np.ascontiguousarray(F), S, ap, SR, fp)
+    shadow = pw.synthesize(np.ascontiguousarray(F * 2 ** ((-5 + 0.8 * n3) / 12)), S, ap, SR, fp)  # a fourth under, drifting
+    L = min(len(main), len(shadow), len(x)); y = main[:L] + 0.18 * amt * shadow[:L]
+    return gate(y.astype(np.float32))
 DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
 def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
@@ -177,7 +199,7 @@ def wind_down(raw, out, level, cut=True, r0=None):
     loud = np.concatenate(runs)
     x = x[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.12) * SR)]
     if SONG_NOW: x = song(x, *SONG_NOW)
-    y = demon(x, r0 or START, level)
+    y = warped(x, WARP_NOW) if WARP_NOW else demon(x, r0 or START, level)
     db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
     s0 = onset
     while s0 > 0 and db[s0 - 1] > -38: s0 -= 1  # keep a soft consonant running into the voice (the f of five), but not a click apart from it
@@ -216,11 +238,11 @@ RAW = os.path.join(REF, 'raw_hunter'); os.makedirs(RAW, exist_ok=True)
 for text, (ex, cfg, say) in D.items():
     GATE_NOW = SOFT.get(text, GATE)
     if ONLY and text not in ONLY: continue
-    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0); TEMPO_NOW, HOLD_NOW = CREEP.get(text, (1.0, None)); SONG_NOW = SONG.get(text)
+    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0); TEMPO_NOW, HOLD_NOW = CREEP.get(text, (1.0, None)); SONG_NOW = SONG.get(text); WARP_NOW = WARP.get(text)
     if text in REAL:  # the real child laughing, untouched, then the demon takes the end of it
         h = fnv('H:' + text); dst = f'{OUT}/{h}.mp3'; wind_down(f'{REF}/{REAL[text]}', dst, LEVELS[0], False, 1.0)
-        log[h] = {'who': 'Hunter', 'text': text, 'source': REAL[text], 'starts_at': 1.0, 'winds_down_to': LEVELS[0]}
-        print(h, text, '| real recording', REAL[text], 'winds down to', LEVELS[0], flush=True); continue
+        log[h] = {'who': 'Hunter', 'text': text, 'source': REAL[text], 'starts_at': 1.0, **({'warped': WARP_NOW} if WARP_NOW else {'winds_down_to': LEVELS[0]})}
+        print(h, text, '| real recording', REAL[text], 'warped' if WARP_NOW else f'winds down to {LEVELS[0]}', flush=True); continue
     h = fnv('H:' + text); need = words(text); raw = f'{RAW}/{h}.wav'; dst = f'{OUT}/{h}.mp3'
     if os.path.exists(raw) and h in log and log[h].get('said') == say and log[h].get('emotion') == ex:
         creepy(raw, dst); best = (raw, heard_in(dst), log[h]['seed'], log[h]['seconds'])

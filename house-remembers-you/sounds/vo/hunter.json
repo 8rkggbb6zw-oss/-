@@ -160,7 +160,7 @@
   "text": "la la la la",
   "source": "song_179651.wav",
   "starts_at": 1.0,
-  "winds_down_to": 0.4
+  "warped": 1.0
  },
  "f89088a9": {
   "who": "Hunter",
