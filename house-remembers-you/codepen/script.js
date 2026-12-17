@@ -7135,6 +7135,8 @@ var Hunter = class {
     this.fig.root.visible = false;
     g.caught++;
     await g.wait(2.2);
+    this.state = "counting";
+    this.path = [];
     this.catching = false;
     this.seenHide = false;
     g.lockLook = false;

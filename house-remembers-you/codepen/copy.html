@@ -49,7 +49,7 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   <p class="sub">The whole game in three files, for CodePen's file-based editor (the one with file tabs and a "Preview: /" bar). Each file's code goes into the file with exactly the same name.</p>
   <div class="update" role="status">
     <p class="uh">Latest update · 17 December 2026</p>
-    <p class="un">Scarier catch jump scare: the light dies for a beat, then the creature lunges into your face — view snaps in, camera shakes, red strobe, screen tearing, twitching head, chattering jaw, flickering flashlight, body-blow thud. Changed: script.js</p>
+    <p class="un">Fixed: after the creature catches you, it could keep hunting you invisibly and catch you again seconds after you woke up. It now stays gone until it starts counting again. Changed: script.js</p>
     <p class="uc">Changed: <b>script.js</b>. Replace this file in your Pen. <span><b>index.html</b> and <b>style.css</b> are the same as before, so you can leave them.</span></p>
   </div>
   <ol>
@@ -190,7 +190,7 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
     <header>
       <h2 id="h-js">script.js</h2>
       <span class="badge new">Changed in this update</span>
-      <span class="meta">Paste into the file called script.js · 9,411 lines · 389 KB</span>
+      <span class="meta">Paste into the file called script.js · 9,413 lines · 389 KB</span>
       <button class="ghost" data-sel="js">Select all</button>
       <button data-copy="js">Copy script.js</button>
     </header>
@@ -7331,6 +7331,8 @@ var Hunter = class {
     this.fig.root.visible = false;
     g.caught++;
     await g.wait(2.2);
+    this.state = "counting";
+    this.path = [];
     this.catching = false;
     this.seenHide = false;
     g.lockLook = false;

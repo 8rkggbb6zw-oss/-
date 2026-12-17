@@ -363,6 +363,8 @@ export class Hunter {
     g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.flashOn = true;
     this.fig.root.visible = false; g.caught++;
     await g.wait(2.2);
+    // it lets you go: it stays gone (not still hunting, unseen, where you wake) until it starts counting again
+    this.state = 'counting'; this.path = [];
     this.catching = false; this.seenHide = false; g.lockLook = false;
     this.st.caught(g.caught);
   }
