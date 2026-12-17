@@ -20,17 +20,21 @@ const $ = id => document.getElementById(id);
 const EYE = 1.62;
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, scare: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float time, grain, vignette, memory, fade, flash, distort; uniform vec2 res; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, grain, vignette, memory, fade, flash, distort, scare; uniform vec2 res; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv;
       uv += distort * 0.006 * vec2(sin(uv.y*38.0 + time*9.0), cos(uv.x*31.0 + time*7.0));
       uv += memory * 0.0012 * vec2(sin(uv.y*12.0 + time*1.3), 0.0);
+      // the catch: the picture tears in horizontal bands and jumps
+      float tk = floor(time * 24.0), row = floor(vUv.y * 36.0);
+      uv.x += scare * step(0.8, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
+      uv.y += scare * step(0.9, hash(vec2(tk, 5.0))) * (hash(vec2(tk, 6.0)) - 0.5) * 0.05;
       vec2 d = uv - 0.5;
-      float ca = 0.0012 + distort * 0.008 + memory * 0.0025;
+      float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.02 * hash(vec2(tk, 2.0));
       vec3 c = vec3(texture2D(tDiffuse, uv + d*ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d*ca).b);
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       // present day: cold, a touch desaturated, crushed shadows
@@ -43,6 +47,13 @@ const GradeShader = {
       c *= 1.0 - memory * 0.06 * hash(vec2(floor(time*24.0), 1.0));
       float n = hash(uv * res + fract(time * 13.7) * 100.0) - 0.5;
       c += n * (grain + memory * 0.04) * (1.2 - l);
+      // the catch: blood-red, hard contrast, the dark closing in, the odd frame burnt negative
+      vec3 red = vec3(l * 2.1 + 0.03, l * 0.16, l * 0.12);
+      c = mix(c, red, scare * (0.4 + 0.4 * step(0.55, hash(vec2(tk, 3.0)))));
+      c = max((c - 0.18) * (1.0 + scare * 0.9) + 0.18, 0.0);
+      c *= mix(1.0, smoothstep(0.85, 0.12, length(d * vec2(1.0, 0.85))), scare * 0.75);
+      c = mix(c, vec3(0.9, 0.85, 0.8) - c, scare * step(0.94, hash(vec2(tk, 9.0))));
+      c += n * scare * 0.25;
       c = mix(c, vec3(1.0, 0.95, 0.86), flash);
       c *= 1.0 - fade;
       gl_FragColor = vec4(c, 1.0);
@@ -55,7 +66,7 @@ class Game {
     this.keys = {}; this.yaw = Math.PI / 2; this.pitch = 0;
     this.pos = new THREE.Vector3(13.2, 0, 6.0); this.vel = new THREE.Vector2();
     this.bob = 0; this.bobAmt = 0; this.lastStepSign = 1;
-    this.lockMove = false; this.lockLook = false; this.camOverride = null;
+    this.lockMove = false; this.lockLook = false; this.camOverride = null; this.shake = 0; this.fovKick = 0;
     this.waits = []; this.tweens = []; this.updaters = [];
     this.flashOn = true; this.state = {};
     this.level = 0; this.power = false; this.stamina = 1; this.hidden = null; this.caught = 0;
@@ -337,6 +348,8 @@ class Game {
     cam.rotation.y = this.yaw + Math.sin(this.time * 0.6) * 0.003;
     cam.rotation.x = this.pitch + Math.sin(this.time * 0.8) * 0.002;
     cam.rotation.z = Math.sin(this.bob) * 0.007 * this.bobAmt;
+    if (this.shake > 0) { const k = this.shake; cam.rotation.x += (Math.random() - 0.5) * 0.05 * k; cam.rotation.y += (Math.random() - 0.5) * 0.05 * k; cam.rotation.z += (Math.random() - 0.5) * 0.09 * k; cam.position.x += (Math.random() - 0.5) * 0.025 * k; cam.position.y += (Math.random() - 0.5) * 0.025 * k; }
+    { const fov = 68 - this.fovKick; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } }
     cam.updateMatrixWorld();
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.sound.setListener(cam.position, fwd);

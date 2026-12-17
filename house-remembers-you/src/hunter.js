@@ -319,23 +319,48 @@ export class Hunter {
   // ---------------------------------------------------------------- caught
   async catchPlayer(fromHide) {
     const g = this.g; if (this.catching) return; this.catching = true; g.busy = true; g.lockMove = true; g.lockLook = true;
-    const f = this.fig, J = f.J;
-    // it is right in front of you
-    const cp = g.camera.position, fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion); fwd.y = 0; fwd.normalize();
-    if (fromHide && g.hidden) { const h = g.hidden; f.root.position.set(h.reach.x, 0, h.reach.z); }
-    else f.root.position.set(cp.x + fwd.x * 0.55, 0, cp.z + fwd.z * 0.55);
-    f.root.rotation.y = Math.atan2(cp.x - f.root.position.x, cp.z - f.root.position.z);
-    // it rears up in front of you, its face level with yours, mouth split wide, eyes lit, hands out to either side of your head
-    this.crawl = 0; f.body.position.y = 0;
-    J.hips.rotation.set(0, 0, 0); J.head.rotation.set(-0.1, 0, 0.35); J.neck.rotation.set(0.05, 0, 0.1); J.torso.rotation.set(0.12, 0, 0);
-    J.shL.rotation.set(-1.05, 0, 0.6); J.shR.rotation.set(-1.05, 0, -0.6); J.elL.rotation.set(-0.5, 0, 0); J.elR.rotation.set(-0.5, 0, 0);
+    const f = this.fig, J = f.J, V = THREE.Vector3;
+    const cp = g.camera.position.clone(), fwd = new V(0, 0, -1).applyQuaternion(g.camera.quaternion); fwd.y = 0; fwd.normalize();
+    // where it ends up: right in your face (or at the opening of your hiding place)
+    const end = fromHide && g.hidden ? new V(g.hidden.reach.x, 0, g.hidden.reach.z) : new V(cp.x + fwd.x * 0.52, 0, cp.z + fwd.z * 0.52);
+    const dir = new V(end.x - cp.x, 0, end.z - cp.z); const dist = dir.length() || 0.52; dir.divideScalar(dist);
+    const start = new V(cp.x + dir.x * (dist + 1.3), 0, cp.z + dir.z * (dist + 1.3));
+    g.yaw = Math.atan2(-dir.x, -dir.z); g.pitch = -0.06;
+    // a beat of nothing: the light dies, a breath right beside you
+    g.flashOn = false; f.root.visible = false; this.s.heartbeat(1);
+    this.s.voice('hee hee', { key: 'H:hee hee', f0: 330, whisper: true, pos: cp.clone().add(new V(-dir.z * 0.4, 0, dir.x * 0.4)), vol: 0.16 });
+    await g.wait(0.55);
+    // it rears up, face level with yours, mouth split wide, eyes lit, hands reaching for either side of your head
+    this.crawl = 0; f.body.position.y = 0; f.root.visible = true;
+    J.hips.rotation.set(0, 0, 0); J.head.rotation.set(-0.1, 0, 0.35); J.neck.rotation.set(0.05, 0, 0.1); J.torso.rotation.set(0.32, 0, 0);
+    J.shL.rotation.set(-1.35, 0, 0.75); J.shR.rotation.set(-1.35, 0, -0.75); J.elL.rotation.set(-0.7, 0, 0); J.elR.rotation.set(-0.7, 0, 0);
     J.hpL.rotation.set(0, 0, 0); J.hpR.rotation.set(0, 0, 0); J.knL.rotation.set(0, 0, 0); J.knR.rotation.set(0, 0, 0);
-    f.setJaw(1.9); f.jawOpen = 1.9; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 2.5;
-    f.root.updateMatrixWorld(true); { const v = new THREE.Vector3(); f.J.head.getWorldPosition(v); f.root.position.y += (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.08; } // eyes level with yours
-    const toIt = new THREE.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z); g.yaw = Math.atan2(-toIt.x, -toIt.z); g.pitch = -0.1;
-    g.flashOn = true; g.flashPower = 1; g.G.distort.value = 1; this.s.sting(1.0); this.s.shriek(cp, 1.0); this.s.voice('found you', { key: 'H:found you', f0: 330, pos: cp, vol: 0.2 });
-    await g.wait(0.9);
-    g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0;
+    f.setJaw(2.1); f.jawOpen = 2.1; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 4;
+    f.root.position.copy(start); f.root.rotation.y = Math.atan2(-dir.x, -dir.z); f.root.updateMatrixWorld(true);
+    { const v = new V(); J.head.getWorldPosition(v); f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.06 + f.root.position.y; } // eyes level with yours
+    const y0 = f.root.position.y;
+    // the lunge: from out of the dark to filling your eyes in a fraction of a second
+    g.flashOn = true; g.flashPower = 0.6; g.G.scare.value = 1; g.G.distort.value = 1; g.G.flash.value = 0.45; g.shake = 0.9;
+    this.s.impact(); this.s.sting(1.2); this.s.shriek(cp, 1.0); this.s.voice('found you', { key: 'H:found you', f0: 330, pos: cp, vol: 0.22 });
+    let t = 0;
+    const upd = (dt) => {
+      t += dt;
+      const k = Math.min(1, t / 0.16), e = 1 - (1 - k) ** 3;
+      f.root.position.set(start.x + (end.x - start.x) * e, y0, start.z + (end.z - start.z) * e);
+      g.fovKick = 16 * e; // the view snaps in onto its face
+      g.G.flash.value = Math.max(0, 0.45 - t * 5);
+      // its head jerks and its jaw chatters; the flashlight stutters in your shaking hand
+      if (Math.random() < dt * 22) J.head.rotation.set(-0.1 + (Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.25, 0.35 + (Math.random() - 0.5) * 0.5);
+      const jw = 1.7 + Math.abs(Math.sin(t * 31)) * 0.6; f.setJaw(jw);
+      g.flashPower = Math.random() < 0.18 ? 0.06 : 0.42 + Math.random() * 0.2;
+      g.shake = Math.max(0.3, 0.9 - t * 1.0);
+      if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 3 + Math.random() * 3;
+    };
+    g.updaters.push(upd);
+    await g.wait(1.15);
+    // smash cut to black
+    g.updaters.splice(g.updaters.indexOf(upd), 1);
+    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.flashOn = true;
     this.fig.root.visible = false; g.caught++;
     await g.wait(2.2);
     this.catching = false; this.seenHide = false; g.lockLook = false;

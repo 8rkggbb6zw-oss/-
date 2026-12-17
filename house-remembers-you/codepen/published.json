@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "The phone now rings like a real old rotary telephone and keeps ringing until you answer it. Only script.js changed.",
+ "note": "Scarier catch jump scare: the light dies for a beat, then the creature lunges into your face — view snaps in, camera shakes, red strobe, screen tearing, twitching head, chattering jaw, flickering flashlight, body-blow thud. Changed: script.js",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "c06fc068704a93db54eb20c5f7078eb8dc154a6f"
+  "script.js": "466a3c3bd9e474b2374284c8b18b214ac773f361"
  },
  "date": "2026-12-17"
 }

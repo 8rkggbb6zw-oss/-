@@ -4372,6 +4372,28 @@ var Sound = class {
     s.start(t);
     s.stop(t + 1.5);
   }
+  // a body-blow: a deep drop in pitch with a crack on top, for the instant it lunges
+  impact(vol = 1) {
+    if (!this.ctx) return;
+    const t = this.now;
+    const o = this.ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(32, t + 0.5);
+    const g = this.out(null, 0.2);
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.exponentialRampToValueAtTime(vol * 0.9, t + 8e-3);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + 0.9);
+    o.connect(g);
+    o.start(t);
+    o.stop(t + 0.95);
+    const n = this.noiseSrc(), lp = this.filt("lowpass", 900), ng = this.out(null, 0.3);
+    this.env(ng, t, 2e-3, vol * 0.7, 0.25);
+    n.connect(lp);
+    lp.connect(ng);
+    n.start(t);
+    n.stop(t + 0.35);
+  }
   // Dissonant sting for scares
   sting(vol = 0.5) {
     if (!this.ctx) return;
@@ -7030,52 +7052,86 @@ var Hunter = class {
     g.busy = true;
     g.lockMove = true;
     g.lockLook = true;
-    const f = this.fig, J = f.J;
-    const cp = g.camera.position, fwd = new THREE9.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion);
+    const f = this.fig, J = f.J, V3 = THREE9.Vector3;
+    const cp = g.camera.position.clone(), fwd = new V3(0, 0, -1).applyQuaternion(g.camera.quaternion);
     fwd.y = 0;
     fwd.normalize();
-    if (fromHide && g.hidden) {
-      const h = g.hidden;
-      f.root.position.set(h.reach.x, 0, h.reach.z);
-    } else f.root.position.set(cp.x + fwd.x * 0.55, 0, cp.z + fwd.z * 0.55);
-    f.root.rotation.y = Math.atan2(cp.x - f.root.position.x, cp.z - f.root.position.z);
+    const end = fromHide && g.hidden ? new V3(g.hidden.reach.x, 0, g.hidden.reach.z) : new V3(cp.x + fwd.x * 0.52, 0, cp.z + fwd.z * 0.52);
+    const dir = new V3(end.x - cp.x, 0, end.z - cp.z);
+    const dist = dir.length() || 0.52;
+    dir.divideScalar(dist);
+    const start2 = new V3(cp.x + dir.x * (dist + 1.3), 0, cp.z + dir.z * (dist + 1.3));
+    g.yaw = Math.atan2(-dir.x, -dir.z);
+    g.pitch = -0.06;
+    g.flashOn = false;
+    f.root.visible = false;
+    this.s.heartbeat(1);
+    this.s.voice("hee hee", { key: "H:hee hee", f0: 330, whisper: true, pos: cp.clone().add(new V3(-dir.z * 0.4, 0, dir.x * 0.4)), vol: 0.16 });
+    await g.wait(0.55);
     this.crawl = 0;
     f.body.position.y = 0;
+    f.root.visible = true;
     J.hips.rotation.set(0, 0, 0);
     J.head.rotation.set(-0.1, 0, 0.35);
     J.neck.rotation.set(0.05, 0, 0.1);
-    J.torso.rotation.set(0.12, 0, 0);
-    J.shL.rotation.set(-1.05, 0, 0.6);
-    J.shR.rotation.set(-1.05, 0, -0.6);
-    J.elL.rotation.set(-0.5, 0, 0);
-    J.elR.rotation.set(-0.5, 0, 0);
+    J.torso.rotation.set(0.32, 0, 0);
+    J.shL.rotation.set(-1.35, 0, 0.75);
+    J.shR.rotation.set(-1.35, 0, -0.75);
+    J.elL.rotation.set(-0.7, 0, 0);
+    J.elR.rotation.set(-0.7, 0, 0);
     J.hpL.rotation.set(0, 0, 0);
     J.hpR.rotation.set(0, 0, 0);
     J.knL.rotation.set(0, 0, 0);
     J.knR.rotation.set(0, 0, 0);
-    f.setJaw(1.9);
-    f.jawOpen = 1.9;
+    f.setJaw(2.1);
+    f.jawOpen = 2.1;
     this.drips.visible = false;
-    if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 2.5;
+    if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 4;
+    f.root.position.copy(start2);
+    f.root.rotation.y = Math.atan2(-dir.x, -dir.z);
     f.root.updateMatrixWorld(true);
     {
-      const v = new THREE9.Vector3();
-      f.J.head.getWorldPosition(v);
-      f.root.position.y += (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.08;
+      const v = new V3();
+      J.head.getWorldPosition(v);
+      f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.06 + f.root.position.y;
     }
-    const toIt = new THREE9.Vector3(f.root.position.x - cp.x, 0, f.root.position.z - cp.z);
-    g.yaw = Math.atan2(-toIt.x, -toIt.z);
-    g.pitch = -0.1;
+    const y0 = f.root.position.y;
     g.flashOn = true;
-    g.flashPower = 1;
+    g.flashPower = 0.6;
+    g.G.scare.value = 1;
     g.G.distort.value = 1;
-    this.s.sting(1);
+    g.G.flash.value = 0.45;
+    g.shake = 0.9;
+    this.s.impact();
+    this.s.sting(1.2);
     this.s.shriek(cp, 1);
-    this.s.voice("found you", { key: "H:found you", f0: 330, pos: cp, vol: 0.2 });
-    await g.wait(0.9);
+    this.s.voice("found you", { key: "H:found you", f0: 330, pos: cp, vol: 0.22 });
+    let t = 0;
+    const upd = (dt) => {
+      t += dt;
+      const k = Math.min(1, t / 0.16), e = 1 - (1 - k) ** 3;
+      f.root.position.set(start2.x + (end.x - start2.x) * e, y0, start2.z + (end.z - start2.z) * e);
+      g.fovKick = 16 * e;
+      g.G.flash.value = Math.max(0, 0.45 - t * 5);
+      if (Math.random() < dt * 22) J.head.rotation.set(-0.1 + (Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.25, 0.35 + (Math.random() - 0.5) * 0.5);
+      const jw = 1.7 + Math.abs(Math.sin(t * 31)) * 0.6;
+      f.setJaw(jw);
+      g.flashPower = Math.random() < 0.18 ? 0.06 : 0.42 + Math.random() * 0.2;
+      g.shake = Math.max(0.3, 0.9 - t * 1);
+      if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 3 + Math.random() * 3;
+    };
+    g.updaters.push(upd);
+    await g.wait(1.15);
+    g.updaters.splice(g.updaters.indexOf(upd), 1);
+    g.G.flash.value = 0;
     g.G.fade.value = 1;
     this.s.silence(2.5);
     g.G.distort.value = 0;
+    g.G.scare.value = 0;
+    g.shake = 0;
+    g.fovKick = 0;
+    g.flashPower = 1;
+    g.flashOn = true;
     this.fig.root.visible = false;
     g.caught++;
     await g.wait(2.2);
@@ -8637,17 +8693,21 @@ var Touch = class {
 var $3 = (id) => document.getElementById(id);
 var EYE = 1.62;
 var GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, res: { value: new THREE11.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.06 }, vignette: { value: 0.85 }, memory: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, distort: { value: 0 }, scare: { value: 0 }, res: { value: new THREE11.Vector2(1, 1) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float time, grain, vignette, memory, fade, flash, distort; uniform vec2 res; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, grain, vignette, memory, fade, flash, distort, scare; uniform vec2 res; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv;
       uv += distort * 0.006 * vec2(sin(uv.y*38.0 + time*9.0), cos(uv.x*31.0 + time*7.0));
       uv += memory * 0.0012 * vec2(sin(uv.y*12.0 + time*1.3), 0.0);
+      // the catch: the picture tears in horizontal bands and jumps
+      float tk = floor(time * 24.0), row = floor(vUv.y * 36.0);
+      uv.x += scare * step(0.8, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
+      uv.y += scare * step(0.9, hash(vec2(tk, 5.0))) * (hash(vec2(tk, 6.0)) - 0.5) * 0.05;
       vec2 d = uv - 0.5;
-      float ca = 0.0012 + distort * 0.008 + memory * 0.0025;
+      float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.02 * hash(vec2(tk, 2.0));
       vec3 c = vec3(texture2D(tDiffuse, uv + d*ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d*ca).b);
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       // present day: cold, a touch desaturated, crushed shadows
@@ -8660,6 +8720,13 @@ var GradeShader = {
       c *= 1.0 - memory * 0.06 * hash(vec2(floor(time*24.0), 1.0));
       float n = hash(uv * res + fract(time * 13.7) * 100.0) - 0.5;
       c += n * (grain + memory * 0.04) * (1.2 - l);
+      // the catch: blood-red, hard contrast, the dark closing in, the odd frame burnt negative
+      vec3 red = vec3(l * 2.1 + 0.03, l * 0.16, l * 0.12);
+      c = mix(c, red, scare * (0.4 + 0.4 * step(0.55, hash(vec2(tk, 3.0)))));
+      c = max((c - 0.18) * (1.0 + scare * 0.9) + 0.18, 0.0);
+      c *= mix(1.0, smoothstep(0.85, 0.12, length(d * vec2(1.0, 0.85))), scare * 0.75);
+      c = mix(c, vec3(0.9, 0.85, 0.8) - c, scare * step(0.94, hash(vec2(tk, 9.0))));
+      c += n * scare * 0.25;
       c = mix(c, vec3(1.0, 0.95, 0.86), flash);
       c *= 1.0 - fade;
       gl_FragColor = vec4(c, 1.0);
@@ -8681,6 +8748,8 @@ var Game = class {
     this.lockMove = false;
     this.lockLook = false;
     this.camOverride = null;
+    this.shake = 0;
+    this.fovKick = 0;
     this.waits = [];
     this.tweens = [];
     this.updaters = [];
@@ -9143,6 +9212,21 @@ var Game = class {
     cam.rotation.y = this.yaw + Math.sin(this.time * 0.6) * 3e-3;
     cam.rotation.x = this.pitch + Math.sin(this.time * 0.8) * 2e-3;
     cam.rotation.z = Math.sin(this.bob) * 7e-3 * this.bobAmt;
+    if (this.shake > 0) {
+      const k = this.shake;
+      cam.rotation.x += (Math.random() - 0.5) * 0.05 * k;
+      cam.rotation.y += (Math.random() - 0.5) * 0.05 * k;
+      cam.rotation.z += (Math.random() - 0.5) * 0.09 * k;
+      cam.position.x += (Math.random() - 0.5) * 0.025 * k;
+      cam.position.y += (Math.random() - 0.5) * 0.025 * k;
+    }
+    {
+      const fov = 68 - this.fovKick;
+      if (cam.fov !== fov) {
+        cam.fov = fov;
+        cam.updateProjectionMatrix();
+      }
+    }
     cam.updateMatrixWorld();
     const fwd = new THREE11.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     this.sound.setListener(cam.position, fwd);

@@ -363,6 +363,13 @@ export class Sound {
     if (!this.ctx) return; const t = this.now; const s = this.noiseSrc(); const f = this.filt('lowpass', 3000); const g = this.out(null, 0.8);
     f.frequency.setValueAtTime(4000, t); f.frequency.exponentialRampToValueAtTime(120, t + 1.2); this.env(g, t, 0.02, 0.3, 1.2); s.connect(f); f.connect(g); s.start(t); s.stop(t + 1.5);
   }
+  // a body-blow: a deep drop in pitch with a crack on top, for the instant it lunges
+  impact(vol = 1) {
+    if (!this.ctx) return; const t = this.now;
+    const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.5);
+    const g = this.out(null, 0.2); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.9, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g); o.start(t); o.stop(t + 0.95);
+    const n = this.noiseSrc(), lp = this.filt('lowpass', 900), ng = this.out(null, 0.3); this.env(ng, t, 0.002, vol * 0.7, 0.25); n.connect(lp); lp.connect(ng); n.start(t); n.stop(t + 0.35);
+  }
   // Dissonant sting for scares
   sting(vol = 0.5) {
     if (!this.ctx) return; const t = this.now;
