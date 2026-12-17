@@ -55,7 +55,7 @@ recordings of young children talking, from Freesound:
 - "3 years-old boy plays on kitchen" by softwalls, https://freesound.org/people/softwalls/sounds/384661/ (Ellis)
 The thing that hunts you uses the same cloned child voice (tools/vo-hunter.py, results in sounds/vo/hunter.json):
 each line said once, softly and sing-song, raised to sound like a smaller child, then turned into
-something else: the sweet little voice is kept untouched for most of each line, then on the last word or syllable it turns demonic: its pitch and throat sink together (a WORLD vocoder resynthesis, pyworld, MIT licence), a second voice an octave below grows under it, and it rattles and roughens. Everything between the words is gated to silence. The background hiss and small clicks of each take are removed (ffmpeg afftdn, adeclick), any
+something else: the sweet little voice is kept untouched for most of each line, then on the last word or syllable it turns demonic: its pitch and throat sink together (a WORLD vocoder resynthesis, pyworld, MIT licence), a second voice an octave below grows under it, drifting out of tune, and it rattles and roughens; its pitch bends unevenly, its throat keeps changing shape and a metallic ring runs through it. Everything between the words is gated to silence. The background hiss and small clicks of each take are removed (ffmpeg afftdn, adeclick), any
 breath the model left after the words is cut, each clip is trimmed tight to the voice, and all are levelled
 to the same loudness. Every finished clip
 was checked to be understood word for word.

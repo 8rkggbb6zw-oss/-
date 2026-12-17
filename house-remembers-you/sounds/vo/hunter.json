@@ -40,11 +40,11 @@
   "text": "four",
   "said": "Four.",
   "emotion": 0.55,
-  "heard": "Four.",
+  "heard": "Four!",
   "seed": 64,
   "seconds": 1.56,
   "starts_at": 1.12,
-  "winds_down_to": 0.8,
+  "winds_down_to": 0.55,
   "hiss_cut": -27
  },
  "c901aca7": {
@@ -64,10 +64,10 @@
   "text": "six",
   "said": "Six...",
   "emotion": 0.5,
-  "heard": "6",
+  "heard": "Six!",
   "seed": 3,
   "seconds": 1.87,
-  "starts_at": 1.22,
+  "starts_at": 1.0,
   "winds_down_to": 0.4,
   "hiss_cut": -27
  },
@@ -88,7 +88,7 @@
   "text": "eight",
   "said": "Eight.",
   "emotion": 0.55,
-  "heard": "8.",
+  "heard": "8",
   "seed": 77,
   "seconds": 1.92,
   "starts_at": 1.0,
@@ -172,11 +172,11 @@
   "text": "hee hee",
   "said": "Hee hee hee.",
   "emotion": 0.7,
-  "heard": "Hehehe",
+  "heard": "Hee hee hee!",
   "seed": 7,
   "seconds": 1.33,
   "starts_at": 1.22,
-  "winds_down_to": 0.7,
+  "winds_down_to": 0.8,
   "hiss_cut": -27
  }
 }

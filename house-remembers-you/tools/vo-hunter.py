@@ -55,11 +55,14 @@ def gate(y, floor_db=GATE, fr=SR // 200):
     db = 20 * np.log10(e / e.max()); g = np.clip((db - floor_db) / 6, 0, 1)  # soft knee over 6 dB
     g = np.convolve(g, np.ones(4) / 4, mode='same')  # 20 ms smoothing so the gate never clicks
     return y * np.interp(np.arange(len(y)), np.arange(len(g)) * fr + fr / 2, g)
-def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, grit=1.8):
+def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, grit=1.8, bend=3.0, morph=0.1, ring=0.4, drift=0.8):
     """the child's voice, untouched, until the sink: then no slowing tape but a demon. The pitch and the throat (formants)
-    sink together, it drags a little, a second voice an octave under it rises, and it rattles and roughens."""
+    sink together, it drags a little, a second voice an octave under it rises, and it rattles and roughens. It is warped,
+    too: its pitch bends unevenly up and down, its throat keeps changing shape, the low voice drifts out of tune with it,
+    and a metallic ring runs through it."""
     d = min(1.0, max(0.0, (1 - r1 / r0) / (1 - 0.4 / 1.12)))  # a lighter sink is a lighter demon too
     formant, sub, rattle, grit = formant * d, sub * d, rattle * d, 1e-3 + grit * d
+    bend, morph, ring, drift = bend * d, morph * d, ring * d, drift * d
     n = int(len(x) / r0); c = np.interp(np.arange(n) * r0, np.arange(len(x)), x)  # the child's voice, exactly as before
     c = gate(c, GATE_NOW)
     xd = c.astype(np.float64); fp = 5.0
@@ -75,17 +78,24 @@ def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, gr
     F0 = np.where((f0[i0] > 0) & (f0[i1] > 0), f0[i0] * (1 - fr_[:, 0]) + f0[i1] * fr_[:, 0], f0[np.rint(idx).astype(int)])
     SP = np.exp(np.log(sp[i0] + 1e-12) * (1 - fr_) + np.log(sp[i1] + 1e-12) * fr_); AP = ap[i0] * (1 - fr_) + ap[i1] * fr_
     k = r1 / r0; F0 = F0 * (1 + (k - 1) * u)  # pitch sinks to the old wind-down's depth
+    rng = np.random.default_rng(len(x))  # the same warp each time a clip is made
+    def wander():  # an uneven drift, a new turn about every 40 ms, smoothed, in -1..1
+        k_ = rng.standard_normal(M // 8 + 3); w_ = np.interp(np.arange(M) / 8, np.arange(len(k_)), k_)
+        w_ = np.convolve(w_, np.hanning(9) / np.hanning(9).sum(), mode='same'); return w_ / (np.abs(w_).max() + 1e-9)
+    n1, n2, n3 = wander(), wander(), wander()
+    F0 = F0 * 2 ** (bend * u * n1 / 12)  # the pitch bends, unevenly, up to a few semitones
     bins = np.arange(SP.shape[1])
     for j in range(M):  # formants slide down too: a bigger, deeper throat, not just a slower tape
-        w = 1 - formant * u[j]
-        if w < 1: SP[j] = np.interp(bins / w, bins, SP[j], right=SP[j][-1] * 1e-3)
+        w = 1 - formant * u[j] + morph * u[j] * n2[j]  # and the throat keeps changing shape
+        if w != 1: SP[j] = np.interp(bins / w, bins, SP[j], right=SP[j][-1] * 1e-3)
     SP = np.ascontiguousarray(SP); AP = np.ascontiguousarray(AP); F0 = np.ascontiguousarray(F0)
     main = pw.synthesize(F0, SP, AP, SR, fp)
-    low = pw.synthesize(np.ascontiguousarray(F0 * 0.5), SP, AP, SR, fp)  # a second voice an octave under it
+    low = pw.synthesize(np.ascontiguousarray(F0 * 0.5 * 2 ** (drift * u * n3 / 12)), SP, AP, SR, fp)  # a second voice an octave under it, drifting out of tune
     L = min(len(main), len(low)); main, low = main[:L], low[:L]
     us = np.interp(np.arange(L), np.arange(M) * fp / 1000 * SR, u)
     tail = main + sub * us * low
     tt = np.arange(L) / SR; tail *= 1 - rattle * us * (0.5 + 0.5 * np.sin(2 * np.pi * 31 * tt))  # a rattle in the throat
+    tail = tail * (1 - ring * us) + 1.4 * ring * us * tail * np.sin(2 * np.pi * 57 * tt)  # a metallic, inhuman ring
     tail = (1 - us) * tail + us * np.tanh(grit * tail / (np.abs(tail).max() + 1e-9)) * (np.abs(tail).max() / np.tanh(grit))  # roughened
     # the child part is the untouched voice; cross over to the demon just as the sink begins
     cut = int(b * fp / 1000 * SR); xf = int(0.04 * SR); cut = min(cut, len(c) - 1)
