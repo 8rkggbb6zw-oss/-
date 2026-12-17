@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Creature voice: 'la la la la' is now sung to a sing-song tune before it sinks into the demon. Only script.js changed.",
+ "note": "Creature voice: 'la la la la' is now a short sung lullaby (eight la's on a minor tune) whose last note sinks into the demon. Only script.js changed.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "fe40751de9df122347da92cf59a0c7b567a903be"
+  "script.js": "ff2b293e919ed67c6c581de36b18c220a5f7bee3"
  },
  "date": "2026-12-17"
 }
