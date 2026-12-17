@@ -17,7 +17,7 @@ D = {
  'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.5, 0.35, 'Ten...'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
  'found you': (0.7, 0.3, 'Found you.'),
- 'where are you': (0.75, 0.3, 'Where are youuu?'),
+ 'where are you': (0.55, 0.3, 'Where are you?'),
  'la la la la': (0.6, 0.3, 'La la la la...'),
  'hee hee': (0.7, 0.3, 'Hee hee hee.'),
 }
@@ -50,7 +50,9 @@ GATE = -34  # below this (dB under the loudest moment) is breath and hiss betwee
 SOFT = {'four': -40, 'five': -40}  # lines starting on a soft f, which a -34 gate would eat
 GATE_NOW = GATE
 ONE_WORD = False
-STARTS = {'where are you': 1.32}  # lines raised further, to sound younger still
+STARTS = {}  # lines sped up further (higher and quicker)
+YOUNGER = {'where are you': 1.12}  # lines made younger at the same pace: pitch and throat raised, timing untouched
+YOUNG_NOW = 1.0
 # lines that are a real recording rather than a voiced take: a real child's laugh sounds like one, a voiced giggle does not
 REAL = {'hee hee': 'laugh_616088.mp3'}  # "Child's laugh 1" by medyk3D, freesound 616088, CC0
 def gate(y, floor_db=GATE, fr=SR // 200):
@@ -112,7 +114,8 @@ def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
     return 20 * np.log10(e / e.max())
 def wind_down(raw, out, level, cut=True, r0=None):
-    clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},{DENOISE},adeclick=w=20:o=75', clean], check=True)  # the model's takes also carry small clicks
+    young = f',rubberband=pitch={YOUNG_NOW}:formant=shifted:pitchq=quality' if YOUNG_NOW != 1.0 else ''
+    clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},{DENOISE},adeclick=w=20:o=75{young}', clean], check=True)  # the model's takes also carry small clicks
     end = speech_end(clean, cut) if cut else None  # cut off any breathy hiss the model left after the words
     x = load(clean); os.remove(clean)
     if end:
@@ -164,7 +167,7 @@ RAW = os.path.join(REF, 'raw_hunter'); os.makedirs(RAW, exist_ok=True)
 for text, (ex, cfg, say) in D.items():
     GATE_NOW = SOFT.get(text, GATE)
     if ONLY and text not in ONLY: continue
-    ONE_WORD = text in NUM
+    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0)
     if text in REAL:  # the real child laughing, untouched, then the demon takes the end of it
         h = fnv('H:' + text); dst = f'{OUT}/{h}.mp3'; wind_down(f'{REF}/{REAL[text]}', dst, LEVELS[0], False, 1.0)
         log[h] = {'who': 'Hunter', 'text': text, 'source': REAL[text], 'starts_at': 1.0, 'winds_down_to': LEVELS[0]}

@@ -146,12 +146,12 @@
  "826935af": {
   "who": "Hunter",
   "text": "where are you",
-  "said": "Where are youuu?",
-  "emotion": 0.75,
+  "said": "Where are you?",
+  "emotion": 0.55,
   "heard": "Where are you?",
   "seed": 3,
-  "seconds": 4.04,
-  "starts_at": 1.32,
+  "seconds": 1.48,
+  "starts_at": 1.22,
   "winds_down_to": 0.4,
   "hiss_cut": -27
  },
