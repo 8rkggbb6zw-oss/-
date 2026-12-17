@@ -1,11 +1,11 @@
-# Re-voices the thing that hunts you as a small child whose voice winds down like a dying tape: Ellis's cloned child
-# voice (see vo-kids.py), each line said once, softly and sing-song, raised to sound younger; it holds that sweet
-# little voice, then its speed and pitch sink late in the line, so it ends deep and wrong. One voice, dry: no
-# stacked copies, no repeats, no echo. Each finished clip must be
+# Re-voices the thing that hunts you as a small child that turns into a demon at the end of each line: Ellis's cloned
+# child voice (see vo-kids.py), each line said once, softly and sing-song, raised to sound younger; that sweet little
+# voice is kept untouched for most of the line, then its pitch and throat sink and it growls (see demon). Dry: no
+# reverb, no repeats, no echo, and nothing left sounding between the words. Each finished clip must be
 # understood word for word (checked with Whisper); a line that is not sinks less until it is.
 # Raw takes are cached in <refdir>/raw_hunter so the sound can be reworked without regenerating.
 # usage: python3 tools/vo-hunter.py <refdir with ref_ellis.wav> <outdir> [line,line]
-import json, re, subprocess, sys, os, functools, numpy as np, soundfile as sf, torch, torchaudio as ta
+import json, re, subprocess, sys, os, functools, numpy as np, soundfile as sf, torch, torchaudio as ta, pyworld as pw
 from chatterbox.tts import ChatterboxTTS
 from faster_whisper import WhisperModel
 REF, OUT = sys.argv[1:3]
@@ -13,7 +13,7 @@ ONLY = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
 # line: (emotion, pacing, what it says). High emotion and low pacing make it unstable on purpose.
 D = {
  'one': (0.55, 0.35, 'One.'), 'two': (0.6, 0.35, 'Two!'), 'three': (0.6, 0.35, 'Three.'), 'four': (0.55, 0.35, 'Four.'),
- 'five': (0.55, 0.35, 'Five.'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.55, 0.35, 'Eight.'),
+ 'five': (0.4, 0.5, 'Five.'), 'six': (0.5, 0.3, 'Six...'), 'seven': (0.4, 0.3, 'Seven...'), 'eight': (0.55, 0.35, 'Eight.'),
  'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.5, 0.35, 'Ten...'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
  'found you': (0.7, 0.3, 'Found you.'),
@@ -26,6 +26,7 @@ DIG = dict(zip('1 2 3 4 5 6 7 8 9 10'.split(), NUM))
 fnv = lambda s: '%08x' % functools.reduce(lambda h, b: ((h ^ b) * 0x01000193) & 0xffffffff, s.encode(), 0x811c9dc5)
 def words(s):
     s = re.sub(r'([a-z])\1{2,}', r'\1', s.lower())  # "youuu" -> "you"
+    s = re.sub(r'\b(?:he+){2,}\b', lambda m: ' '.join('hee' for _ in re.findall('he+', m.group())), s)  # "hehehe" -> "hee hee hee"
     return [DIG.get(w, w) for w in re.sub(r'[^a-z0-9 ]', ' ', s.replace('-', ' ')).split()]
 GIGGLE = {'hee', 'he', 'hehe', 'heehee', 'ha', 'haha', 'hahaha', 'hah'}
 def has_in_order(need, heard, said):
@@ -43,18 +44,55 @@ def creepy(raw, out):
                     '-ac', '1', '-ar', str(SR), '-b:a', '56k', out], check=True)
 # how far each line winds down, furthest first: the playback speed it ends at (1 = not at all)
 LEVELS = [0.4, 0.47, 0.55, 0.62, 0.7, 0.8, 1.0, 1.22]
-START, HOLD, SHAPE = 1.22, 0.65, 1.0  # a small child's voice (raised, quick), held untouched for the first 65%,
-                                      # then only the end winds down, deep and wobbling like a dying tape, kept loud so the sink is heard
-WOW_HZ, WOW = 5.5, 0.14  # the warble of a tape motor giving out, growing as it slows
-def varispeed(x, r0, r1, hold=HOLD, shape=SHAPE):
-    """a tape running down: speed (and so pitch) follows how far through the words we are, so the child's voice at the
-    start is kept as it is and the sink always reaches r1 by the end"""
-    pos, out, us, L = 0.0, [], [], len(x) - 1
-    while pos < L:
-        u = max(0.0, (pos / L - hold) / (1 - hold)); r = (r0 + (r1 - r0) * u ** shape) * (1 + WOW * u * np.sin(2 * np.pi * WOW_HZ * pos / SR))
-        out.append(pos); us.append(u); pos += max(r, 0.05)
-    return np.interp(np.array(out), np.arange(len(x)), x) * (1 + TAIL * np.array(us))  # lift the fading tail
-TAIL = 1.0  # up to +6 dB on the wound-down end
+START, HOLD = 1.22, 0.65  # a small child's voice (raised, quick), held untouched for the first 65%,
+                                      # then only the end turns: it sinks into a deep, growling demon voice (see demon)
+GATE = -34  # below this (dB under the loudest moment) is breath and hiss between words
+SOFT = {'four': -40, 'five': -40}  # lines starting on a soft f, which a -34 gate would eat
+GATE_NOW = GATE
+def gate(y, floor_db=GATE, fr=SR // 200):
+    """silence what is between the words (breath, hiss) so nothing swirls there"""
+    e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, len(y), fr)])
+    db = 20 * np.log10(e / e.max()); g = np.clip((db - floor_db) / 6, 0, 1)  # soft knee over 6 dB
+    g = np.convolve(g, np.ones(4) / 4, mode='same')  # 20 ms smoothing so the gate never clicks
+    return y * np.interp(np.arange(len(y)), np.arange(len(g)) * fr + fr / 2, g)
+def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, grit=1.8):
+    """the child's voice, untouched, until the sink: then no slowing tape but a demon. The pitch and the throat (formants)
+    sink together, it drags a little, a second voice an octave under it rises, and it rattles and roughens."""
+    d = min(1.0, max(0.0, (1 - r1 / r0) / (1 - 0.4 / 1.12)))  # a lighter sink is a lighter demon too
+    formant, sub, rattle, grit = formant * d, sub * d, rattle * d, 1e-3 + grit * d
+    n = int(len(x) / r0); c = np.interp(np.arange(n) * r0, np.arange(len(x)), x)  # the child's voice, exactly as before
+    c = gate(c, GATE_NOW)
+    xd = c.astype(np.float64); fp = 5.0
+    f0, t = pw.harvest(xd, SR, frame_period=fp, f0_floor=70, f0_ceil=1000)
+    sp = pw.cheaptrick(xd, f0, t, SR); ap = pw.d4c(xd, f0, t, SR)
+    N = len(f0); b = int(hold * N)
+    # frames after the hold are stretched a little (it drags), but the pitch is what sinks
+    idx = list(range(b)); p = float(b)
+    while p < N - 1:
+        u = (p - b) / max(1, N - 1 - b); idx.append(p); p += 1 / (1 + drag * u)
+    idx = np.array(idx); M = len(idx); i0 = np.floor(idx).astype(int); fr_ = (idx - i0)[:, None]; i1 = np.minimum(i0 + 1, N - 1)
+    u = np.clip((np.arange(M) - b) / max(1, M - 1 - b), 0, 1)
+    F0 = np.where((f0[i0] > 0) & (f0[i1] > 0), f0[i0] * (1 - fr_[:, 0]) + f0[i1] * fr_[:, 0], f0[np.rint(idx).astype(int)])
+    SP = np.exp(np.log(sp[i0] + 1e-12) * (1 - fr_) + np.log(sp[i1] + 1e-12) * fr_); AP = ap[i0] * (1 - fr_) + ap[i1] * fr_
+    k = r1 / r0; F0 = F0 * (1 + (k - 1) * u)  # pitch sinks to the old wind-down's depth
+    bins = np.arange(SP.shape[1])
+    for j in range(M):  # formants slide down too: a bigger, deeper throat, not just a slower tape
+        w = 1 - formant * u[j]
+        if w < 1: SP[j] = np.interp(bins / w, bins, SP[j], right=SP[j][-1] * 1e-3)
+    SP = np.ascontiguousarray(SP); AP = np.ascontiguousarray(AP); F0 = np.ascontiguousarray(F0)
+    main = pw.synthesize(F0, SP, AP, SR, fp)
+    low = pw.synthesize(np.ascontiguousarray(F0 * 0.5), SP, AP, SR, fp)  # a second voice an octave under it
+    L = min(len(main), len(low)); main, low = main[:L], low[:L]
+    us = np.interp(np.arange(L), np.arange(M) * fp / 1000 * SR, u)
+    tail = main + sub * us * low
+    tt = np.arange(L) / SR; tail *= 1 - rattle * us * (0.5 + 0.5 * np.sin(2 * np.pi * 31 * tt))  # a rattle in the throat
+    tail = (1 - us) * tail + us * np.tanh(grit * tail / (np.abs(tail).max() + 1e-9)) * (np.abs(tail).max() / np.tanh(grit))  # roughened
+    # the child part is the untouched voice; cross over to the demon just as the sink begins
+    cut = int(b * fp / 1000 * SR); xf = int(0.04 * SR); cut = min(cut, len(c) - 1)
+    out = tail.copy()
+    a = max(0, cut - xf); out[:a] = c[:a]
+    ramp = np.linspace(0, 1, cut - a); out[a:cut] = c[a:cut] * (1 - ramp) + tail[a:cut] * ramp
+    return gate(out).astype(np.float32)
 DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
 def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
@@ -67,11 +105,16 @@ def wind_down(raw, out, level, cut=True, r0=None):
         db = envelope_db(x); k = int(end * 100)
         while k < len(db) and db[k] > -20: k += 1  # never cut while the voice is still sounding
         x = x[:int(k / 100 * SR)]
-    db = envelope_db(x); loud = np.where(db > -28)[0]  # the slow-down is laid over the voice alone, not the silence around it
+    db = envelope_db(x); loud = np.where(db > -28)[0]  # the demon is laid over the voice alone, not the silence around it
+    runs = np.split(loud, np.where(np.diff(loud) > 30)[0] + 1)  # loud stretches split at gaps of 0.3 s or more
+    while len(runs) > 1 and runs[0][-1] - runs[0][0] < 20: runs = runs[1:]  # a short blip (or breath) before a long gap is not a word
+    loud = np.concatenate(runs)
     x = x[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.12) * SR)]
-    y = varispeed(x, r0 or START, level)
+    y = demon(x, r0 or START, level)
     db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
-    start = max(0, int((max(loud[0], onset - 4) / 100) * SR))  # start just before the voice, so a click ahead of it is cut
+    s0 = onset
+    while s0 > 0 and db[s0 - 1] > -38: s0 -= 1  # keep a soft consonant running into the voice (the f of five), but not a click apart from it
+    start = max(0, int((max(0, s0 - 1) / 100) * SR))
     y = y[start:int((loud[-1] / 100 + 0.06) * SR)]
     f_in, f_out = int(0.015 * SR), min(int(0.05 * SR), len(y) // 2)  # (a broken take can be tiny)
     y = y.copy(); y[:f_in] *= np.linspace(0, 1, f_in); y[-f_out:] *= np.linspace(1, 0, f_out) ** 2
@@ -93,7 +136,7 @@ def speech_end(f, quiet_db=-27):
     if not ws: return None
     x = load(f); fr = SR // 100; e = np.array([np.sqrt((x[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, len(x) - fr, fr)])
     db = 20 * np.log10(e / e.max()); quiet = db < quiet_db
-    i = int(ws[-1].start * 100)
+    i = int(ws[-1].start * 100); i += int(np.argmax(db[i:max(i + 1, int(ws[-1].end * 100))]))  # from the word's loudest point (its timing can start on a blip before it)
     while i < len(db) - 35 and not quiet[i:i + 35].all(): i += 1  # 0.35 s of silence (a stop like the t in "eight" is shorter)
     end = i / 100 + 0.08 if i < len(db) - 35 else len(x) / SR
     j = int((ws[-1].end + 0.35) * 100)
@@ -104,6 +147,7 @@ m = ChatterboxTTS.from_pretrained(device='cpu'); asr = WhisperModel('small.en', 
 log = json.load(open(f'{OUT}/hunter.json')) if os.path.exists(f'{OUT}/hunter.json') else {}
 RAW = os.path.join(REF, 'raw_hunter'); os.makedirs(RAW, exist_ok=True)
 for text, (ex, cfg, say) in D.items():
+    GATE_NOW = SOFT.get(text, GATE)
     if ONLY and text not in ONLY: continue
     h = fnv('H:' + text); need = words(text); raw = f'{RAW}/{h}.wav'; dst = f'{OUT}/{h}.mp3'
     if os.path.exists(raw) and h in log and log[h].get('said') == say and log[h].get('emotion') == ex:
