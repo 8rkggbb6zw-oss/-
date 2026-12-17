@@ -128,7 +128,7 @@
   "seed": 77,
   "seconds": 2.53,
   "starts_at": 1.22,
-  "winds_down_to": 0.4,
+  "warped": 1.5,
   "hiss_cut": -27
  },
  "20889eca": {
@@ -160,7 +160,10 @@
   "text": "la la la la",
   "source": "song_179651.wav",
   "starts_at": 1.0,
-  "warped": 1.0
+  "warped": [
+   1.0,
+   false
+  ]
  },
  "f89088a9": {
   "who": "Hunter",

@@ -158,11 +158,12 @@ def song(x, score, beat, fp=5.0):
     y = pw.synthesize(np.ascontiguousarray(F), np.ascontiguousarray(S), np.ascontiguousarray(A), SR, fp)
     return y.astype(np.float32)
 # lines warped slightly all the way through instead of sinking at the end
-WARP = {'la la la la': 1.0}
+WARP = {'la la la la': (1.0, False), 'ready or not': (1.5, True)}  # (how much, only after the line's pause)
 WARP_NOW = None
-def warped(x, amt=1.0, fp=5.0):
+def warped(x, amt=1.0, after_pause=False, fp=5.0):
     """the whole line slightly wrong: its pitch drifts unevenly off key, the throat wavers, and a faint shadow
-    a little under it drifts out of tune with it. Nothing sinks, nothing echoes."""
+    a little under it drifts out of tune with it. Nothing sinks, nothing echoes. With after_pause, the voice before the
+    line's longest pause is left as it is and the warp creeps in after it ("Ready or not... here I come")."""
     xd = x.astype(np.float64); f0, t = pw.harvest(xd, SR, frame_period=fp, f0_floor=100, f0_ceil=1000)
     sp = pw.cheaptrick(xd, f0, t, SR); ap = pw.d4c(xd, f0, t, SR); N = len(f0)
     rng = np.random.default_rng(len(x))
@@ -170,14 +171,28 @@ def warped(x, amt=1.0, fp=5.0):
         k = rng.standard_normal(N // step + 3); w = np.interp(np.arange(N) / step, np.arange(len(k)), k)
         w = np.convolve(w, np.hanning(step + 1) / np.hanning(step + 1).sum(), mode='same'); return w / (np.abs(w).max() + 1e-9)
     n1, n2, n3 = wander(50), wander(40), wander(60)  # turns about every 200-300 ms
-    F = f0 * 2 ** (0.6 * amt * n1 / 12)  # off key by up to about half a semitone, unevenly
+    b = 0
+    if after_pause:
+        fr = int(fp / 1000 * SR); xp = np.pad(x, (0, (N + 1) * fr))
+        e = np.array([np.sqrt((xp[i * fr:(i + 1) * fr] ** 2).mean()) + 1e-9 for i in range(N)]); db = 20 * np.log10(e / e.max())
+        loud = np.where(db > -25)[0]; q = (db < -30)[loud[0]:loud[-1]]; best, run = (0, 0), 0
+        for i, qq in enumerate(q):
+            run = run + 1 if qq else 0
+            if run > best[0]: best = (run, loud[0] + i)
+        b = best[1]  # the end of the longest pause
+    u = np.clip((np.arange(N) - b) / 30, 0, 1)  # creeping in over 150 ms
+    F = f0 * 2 ** (0.6 * amt * u * n1 / 12)  # off key by up to about half a semitone, unevenly
     bins = np.arange(sp.shape[1]); S = sp.copy()
     for j in range(N):  # the throat wavers a few percent
-        w = 1 + 0.05 * amt * n2[j]; S[j] = np.interp(bins / w, bins, sp[j], right=sp[j][-1] * 1e-3)
+        w = 1 + 0.05 * amt * u[j] * n2[j]; S[j] = np.interp(bins / w, bins, sp[j], right=sp[j][-1] * 1e-3)
     S = np.ascontiguousarray(S)
     main = pw.synthesize(np.ascontiguousarray(F), S, ap, SR, fp)
     shadow = pw.synthesize(np.ascontiguousarray(F * 2 ** ((-5 + 0.8 * n3) / 12)), S, ap, SR, fp)  # a fourth under, drifting
-    L = min(len(main), len(shadow), len(x)); y = main[:L] + 0.18 * amt * shadow[:L]
+    L = min(len(main), len(shadow), len(x)); us = np.interp(np.arange(L), np.arange(N) * fp / 1000 * SR, u)
+    y = main[:L] + 0.18 * amt * us * shadow[:L]
+    if b:  # before the pause, the voice exactly as it was
+        cut = int(b * fp / 1000 * SR); xf = int(0.04 * SR); a = max(0, cut - xf); y[:a] = x[:a]
+        ramp = np.linspace(0, 1, cut - a); y[a:cut] = x[a:cut] * (1 - ramp) + y[a:cut] * ramp
     return gate(y.astype(np.float32))
 DENOISE = 'afftdn=nr=12:nf=-42:tn=1'  # the takes carry a steady hiss under the voice; take it out first
 def envelope_db(y, fr=SR // 100):
@@ -199,7 +214,9 @@ def wind_down(raw, out, level, cut=True, r0=None):
     loud = np.concatenate(runs)
     x = x[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.12) * SR)]
     if SONG_NOW: x = song(x, *SONG_NOW)
-    y = warped(x, WARP_NOW) if WARP_NOW else demon(x, r0 or START, level)
+    if WARP_NOW:  # the child's voice raised as usual, then warped instead of sunk
+        r0 = r0 or START; y = warped(np.interp(np.arange(int(len(x) / r0)) * r0, np.arange(len(x)), x).astype(np.float32), *WARP_NOW)
+    else: y = demon(x, r0 or START, level)
     db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
     s0 = onset
     while s0 > 0 and db[s0 - 1] > -38: s0 -= 1  # keep a soft consonant running into the voice (the f of five), but not a click apart from it
@@ -265,6 +282,6 @@ for text, (ex, cfg, say) in D.items():
         if ok := has_in_order(need, words(heard), words(say)): break
     if not ok: print('!! not understood even plain:', text, '->', heard)
     best = (best[0], heard) + best[2:]
-    log[h] = {'who': 'Hunter', 'text': text, 'said': say, 'emotion': ex, 'heard': best[1], 'seed': best[2], 'seconds': round(best[3], 2), 'starts_at': r0, 'winds_down_to': level, 'hiss_cut': cut}
-    print(h, text, '|', say, '->', best[1], 'starts at', r0, 'winds down to', level, flush=True)
+    log[h] = {'who': 'Hunter', 'text': text, 'said': say, 'emotion': ex, 'heard': best[1], 'seed': best[2], 'seconds': round(best[3], 2), 'starts_at': r0, **({'warped': WARP_NOW[0]} if WARP_NOW else {'winds_down_to': level}), 'hiss_cut': cut}
+    print(h, text, '|', say, '->', best[1], 'starts at', r0, 'warped' if WARP_NOW else f'winds down to {level}', flush=True)
 json.dump(log, open(f'{OUT}/hunter.json', 'w'), indent=1)
