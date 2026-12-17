@@ -51,13 +51,14 @@ SOFT = {'four': -40, 'five': -40}  # lines starting on a soft f, which a -34 gat
 GATE_NOW = GATE
 ONE_WORD = False
 STARTS = {}  # lines sped up further (higher and quicker)
-YOUNGER = {'where are you': 1.12}  # lines made younger at the same pace: pitch and throat raised, timing untouched
+YOUNGER = {'where are you': 1.12, 'la la la la': 1.1}  # lines made younger at the same pace: pitch and throat raised, timing untouched
 YOUNG_NOW = 1.0
 # creepier lines: drawn out (same pitch, slower) and the demon takes over earlier
-CREEP = {'la la la la': (1.0, 0.8), 'found you': (0.8, 0.4)}  # (the song's own timing sets its pace)  # (tempo, where the turn starts)
+CREEP = {'la la la la': (1.0, 0.7), 'found you': (0.8, 0.4)}  # (tempo, where the turn starts)
 TEMPO_NOW, HOLD_NOW = 1.0, None
 # lines that are a real recording rather than a voiced take: a real child's laugh sounds like one, a voiced giggle does not
-REAL = {'hee hee': 'laugh_616088.mp3'}  # "Child's laugh 1" by medyk3D, freesound 616088, CC0
+REAL = {'hee hee': 'laugh_616088.mp3',  # "Child's laugh 1" by medyk3D, freesound 616088, CC0
+        'la la la la': 'song_179651.wav'}  # "Sad soft song girl" by AlucardsBride, freesound 179651, CC0: its first 4.9 s
 def gate(y, floor_db=GATE, fr=SR // 200):
     """silence what is between the words (breath, hiss) so nothing swirls there"""
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, len(y), fr)])
@@ -115,7 +116,7 @@ def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, gr
     return gate(out).astype(np.float32)
 # lines sung as a song: built from the take's own syllables, each held and tuned to its note. The tune is an
 # original slow lullaby in a minor key: (semitones above the low note, beats); the last, long note is the one that turns
-SONG = {'la la la la': ([(7, 1), (5, 1), (3, 1), (5, 1), (7, 2), (3, 1), (2, 1), (0, 3)], 0.3)}
+SONG = {}  # e.g. 'la la la la': ([(7, 1), (5, 1), (3, 1), (5, 1), (7, 2), (3, 1), (2, 1), (0, 3)], 0.3), now a real recording
 SONG_NOW = None
 def syllables(x, n, fp):
     """WORLD analysis of x, and where its n syllables split: at the deepest dip near each even beat"""

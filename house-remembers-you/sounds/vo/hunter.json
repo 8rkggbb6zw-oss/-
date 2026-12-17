@@ -158,14 +158,9 @@
  "ca3c41d1": {
   "who": "Hunter",
   "text": "la la la la",
-  "said": "La la la la...",
-  "emotion": 0.6,
-  "heard": "La-la-la-la, la-la-la-la-la.",
-  "seed": 7,
-  "seconds": 1.6,
-  "starts_at": 1.22,
-  "winds_down_to": 0.4,
-  "hiss_cut": -27
+  "source": "song_179651.wav",
+  "starts_at": 1.0,
+  "winds_down_to": 0.4
  },
  "f89088a9": {
   "who": "Hunter",
