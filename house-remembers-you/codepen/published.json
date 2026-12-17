@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Creature voice: 'here I come' is now more warped. Only script.js changed.",
+ "note": "Creature voice: 'found you' is scarier (deeper, heavier growl, harsher). Only script.js changed.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "12fed771fd0979e7ca76076afcb8b1b2131a0224"
+  "script.js": "bb12bd9f482034e5c217ef26f0c04deb2c4c27c7"
  },
  "date": "2026-12-17"
 }
