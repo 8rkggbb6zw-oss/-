@@ -53,6 +53,7 @@ tools/vo-kids.py (results in sounds/vo/kids.json): Chatterbox cloned the voices 
 recordings of young children talking, from Freesound:
 - "Little Toddler talking (24/48)" by neilraouf, https://freesound.org/people/neilraouf/sounds/467856/ (you)
 - "3 years-old boy plays on kitchen" by softwalls, https://freesound.org/people/softwalls/sounds/384661/ (Ellis)
+- "Child's laugh 1" by medyk3D, https://freesound.org/people/medyk3D/sounds/616088/ (CC0): the real child's laugh the thing that hunts you gives (its last part turned demonic like its lines)
 The thing that hunts you uses the same cloned child voice (tools/vo-hunter.py, results in sounds/vo/hunter.json):
 each line said once, softly and sing-song, raised to sound like a smaller child, then turned into
 something else: the sweet little voice is kept untouched for most of each line, then on the last word or syllable it turns demonic: its pitch and throat sink together (a WORLD vocoder resynthesis, pyworld, MIT licence), a second voice an octave below grows under it, drifting out of tune, and it rattles and roughens; its pitch bends unevenly, its throat keeps changing shape and a metallic ring runs through it. Everything between the words is gated to silence. The background hiss and small clicks of each take are removed (ffmpeg afftdn, adeclick), any

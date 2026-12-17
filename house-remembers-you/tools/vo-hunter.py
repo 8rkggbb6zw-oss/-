@@ -49,6 +49,9 @@ START, HOLD = 1.22, 0.65  # a small child's voice (raised, quick), held untouche
 GATE = -34  # below this (dB under the loudest moment) is breath and hiss between words
 SOFT = {'four': -40, 'five': -40}  # lines starting on a soft f, which a -34 gate would eat
 GATE_NOW = GATE
+ONE_WORD = False
+# lines that are a real recording rather than a voiced take: a real child's laugh sounds like one, a voiced giggle does not
+REAL = {'hee hee': 'laugh_616088.mp3'}  # "Child's laugh 1" by medyk3D, freesound 616088, CC0
 def gate(y, floor_db=GATE, fr=SR // 200):
     """silence what is between the words (breath, hiss) so nothing swirls there"""
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, len(y), fr)])
@@ -117,6 +120,7 @@ def wind_down(raw, out, level, cut=True, r0=None):
         x = x[:int(k / 100 * SR)]
     db = envelope_db(x); loud = np.where(db > -28)[0]  # the demon is laid over the voice alone, not the silence around it
     runs = np.split(loud, np.where(np.diff(loud) > 30)[0] + 1)  # loud stretches split at gaps of 0.3 s or more
+    if ONE_WORD: runs = [r for r in runs if db[r].max() == db[loud].max()]  # a lone number is only the word: no breath or blip before it, so it lands on the beat
     while len(runs) > 1 and runs[0][-1] - runs[0][0] < 20: runs = runs[1:]  # a short blip (or breath) before a long gap is not a word
     loud = np.concatenate(runs)
     x = x[max(0, int((loud[0] / 100 - 0.03) * SR)):int((loud[-1] / 100 + 0.12) * SR)]
@@ -159,6 +163,11 @@ RAW = os.path.join(REF, 'raw_hunter'); os.makedirs(RAW, exist_ok=True)
 for text, (ex, cfg, say) in D.items():
     GATE_NOW = SOFT.get(text, GATE)
     if ONLY and text not in ONLY: continue
+    ONE_WORD = text in NUM
+    if text in REAL:  # the real child laughing, untouched, then the demon takes the end of it
+        h = fnv('H:' + text); dst = f'{OUT}/{h}.mp3'; wind_down(f'{REF}/{REAL[text]}', dst, LEVELS[0], False, 1.0)
+        log[h] = {'who': 'Hunter', 'text': text, 'source': REAL[text], 'starts_at': 1.0, 'winds_down_to': LEVELS[0]}
+        print(h, text, '| real recording', REAL[text], 'winds down to', LEVELS[0], flush=True); continue
     h = fnv('H:' + text); need = words(text); raw = f'{RAW}/{h}.wav'; dst = f'{OUT}/{h}.mp3'
     if os.path.exists(raw) and h in log and log[h].get('said') == say and log[h].get('emotion') == ex:
         creepy(raw, dst); best = (raw, heard_in(dst), log[h]['seed'], log[h]['seconds'])
