@@ -53,6 +53,9 @@ ONE_WORD = False
 STARTS = {}  # lines sped up further (higher and quicker)
 YOUNGER = {'where are you': 1.12}  # lines made younger at the same pace: pitch and throat raised, timing untouched
 YOUNG_NOW = 1.0
+# creepier lines: drawn out (same pitch, slower) and the demon takes over earlier
+CREEP = {'la la la la': (0.8, 0.45), 'found you': (0.8, 0.4)}  # (tempo, where the turn starts)
+TEMPO_NOW, HOLD_NOW = 1.0, None
 # lines that are a real recording rather than a voiced take: a real child's laugh sounds like one, a voiced giggle does not
 REAL = {'hee hee': 'laugh_616088.mp3'}  # "Child's laugh 1" by medyk3D, freesound 616088, CC0
 def gate(y, floor_db=GATE, fr=SR // 200):
@@ -71,6 +74,7 @@ def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, gr
     bend, morph, ring, drift = bend * d, morph * d, ring * d, drift * d
     n = int(len(x) / r0); c = np.interp(np.arange(n) * r0, np.arange(len(x)), x)  # the child's voice, exactly as before
     c = gate(c, GATE_NOW)
+    if HOLD_NOW: hold = HOLD_NOW
     xd = c.astype(np.float64); fp = 5.0
     f0, t = pw.harvest(xd, SR, frame_period=fp, f0_floor=70, f0_ceil=1000)
     sp = pw.cheaptrick(xd, f0, t, SR); ap = pw.d4c(xd, f0, t, SR)
@@ -114,7 +118,7 @@ def envelope_db(y, fr=SR // 100):
     e = np.array([np.sqrt((y[i:i + fr] ** 2).mean()) + 1e-9 for i in range(0, max(1, len(y) - fr), fr)])
     return 20 * np.log10(e / e.max())
 def wind_down(raw, out, level, cut=True, r0=None):
-    young = f',rubberband=pitch={YOUNG_NOW}:formant=shifted:pitchq=quality' if YOUNG_NOW != 1.0 else ''
+    young = f',rubberband=pitch={YOUNG_NOW}:tempo={TEMPO_NOW}:formant=shifted:pitchq=quality' if (YOUNG_NOW, TEMPO_NOW) != (1.0, 1.0) else ''
     clean = out + '.c.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', f'aresample={SR},{DENOISE},adeclick=w=20:o=75{young}', clean], check=True)  # the model's takes also carry small clicks
     end = speech_end(clean, cut) if cut else None  # cut off any breathy hiss the model left after the words
     x = load(clean); os.remove(clean)
@@ -167,7 +171,7 @@ RAW = os.path.join(REF, 'raw_hunter'); os.makedirs(RAW, exist_ok=True)
 for text, (ex, cfg, say) in D.items():
     GATE_NOW = SOFT.get(text, GATE)
     if ONLY and text not in ONLY: continue
-    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0)
+    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0); TEMPO_NOW, HOLD_NOW = CREEP.get(text, (1.0, None))
     if text in REAL:  # the real child laughing, untouched, then the demon takes the end of it
         h = fnv('H:' + text); dst = f'{OUT}/{h}.mp3'; wind_down(f'{REF}/{REAL[text]}', dst, LEVELS[0], False, 1.0)
         log[h] = {'who': 'Hunter', 'text': text, 'source': REAL[text], 'starts_at': 1.0, 'winds_down_to': LEVELS[0]}
