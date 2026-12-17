@@ -240,9 +240,22 @@ export class Sound {
   }
   heartbeat(vol = 0.6) { if (!this.ctx) return; if (this.has('heart')) { this.play('heart', null, { vol: vol * 1.8, wet: 0, lp: 400, vary: 0.04 }); return; } const t = this.now; [0, 0.22].forEach((d, i) => { const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(62, t + d); o.frequency.exponentialRampToValueAtTime(38, t + d + 0.15); const g = this.out(null, 0); this.env(g, t + d, 0.01, vol * (i ? 0.7 : 1), 0.2); o.connect(g); o.start(t + d); o.stop(t + d + 0.3); }); }
 
-  // Phone ring: two-tone 440+480 Hz modulated, positional. Returns stop()
+  // Phone ring: a real 1950s rotary phone's bells, ringing every 6 s until it is answered. Returns stop(), which
+  // cuts the bell at once, as picking up the receiver does. (Older fallbacks below.)
   phone(pos) {
     if (!this.ctx) return () => {}; let alive = true;
+    if (this.has('ring')) {
+      let n = 0, timer = 0; const live = [];
+      const ringR = () => {
+        if (!alive) return; const i = n++ % this.bank.ring.length;
+        live.push(this.play('ring', pos, { i, vol: 1.6, vary: 0.004, wet: 0.35 }));  // loud at the phone
+        live.push(this.play('ring', null, { i, vol: 0.1, vary: 0, lp: 1400, wet: 0.6 }));  // and faintly anywhere in the house
+        while (live.length > 4) live.shift();
+        timer = setTimeout(ringR, 6000);
+      };
+      ringR();
+      return () => { alive = false; clearTimeout(timer); const t = this.now; for (const p of live) if (p) { p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(0, t, 0.015); p.src.stop(t + 0.2); } };
+    }
     if (this.has('bell')) {
       const ringB = () => { if (!alive) return; for (const d of [0, 0.6]) this.play('bell', pos, { vol: 0.5, delay: d, dur: 0.42, rate: 1.0, vary: 0.01, offset: 0.05, fadeOut: 0.06, wet: 0.35 }); setTimeout(ringB, 3000); };
       ringB(); return () => { alive = false; };

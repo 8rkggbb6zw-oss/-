@@ -5,6 +5,7 @@ Every sound in this folder is a real recording that is free to use. Each one was
 ## CC0 (public domain dedication)
 
 - **Footsteps on wood, carpet, concrete and grass** (`step_*`): from *Impact Sounds* by Kenney (kenney.nl), CC0.
+- **The telephone ringing** (`ring_0`, `ring_1`): "Old Rotary Phone Ringing - Western Electric Bell" by mycompasstv, https://freesound.org/people/mycompasstv/sounds/456433/, CC0. A 1950s Western Electric 500 telephone; two of its rings, with the hiss reduced.
 
 ## Public domain: pdsounds.org recordings, via Wikimedia Commons
 
@@ -32,7 +33,7 @@ Every sound in this folder is a real recording that is free to use. Each one was
 | `glass_0` | Binging glass.ogg |
 | `drawer_0`, `drawer_1` | Wooden desk drawer.ogg |
 | `page_0` | Turning a page.ogg |
-| `bell_0`, `bell_1` | Old school bell 2.ogg (used for the old telephone's bell) |
+| `bell_0`, `bell_1` | Old school bell 2.ogg (the telephone's bell if its own recording cannot load) |
 | `tine_0`, `tine_1` | Lullaby wound up clock guten abend gute nacht.ogg (single music box notes, re-pitched in game) |
 | `clock_0` | Clock ticking.ogg |
 | `breath_0` | Heavy breathing 3.ogg |
