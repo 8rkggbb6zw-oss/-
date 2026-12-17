@@ -54,7 +54,11 @@ STARTS = {}  # lines sped up further (higher and quicker)
 YOUNGER = {'where are you': 1.12, 'la la la la': 1.1}  # lines made younger at the same pace: pitch and throat raised, timing untouched
 YOUNG_NOW = 1.0
 # creepier lines: drawn out (same pitch, slower) and the demon takes over earlier
-CREEP = {'la la la la': (1.0, 0.7), 'found you': (0.8, 0.4)}  # (tempo, where the turn starts)
+CREEP = {'la la la la': (1.0, 0.7), 'found you': (0.8, 0.32)}  # (tempo, where the turn starts)
+# lines whose demon is heavier than the rest: deeper, a bigger growl under it, harsher rattle, grit and ring
+FIERCE = {'found you': dict(formant=0.3, sub=1.3, big=0.4, rattle=0.6, grit=3.2, bend=4.0, ring=0.55, drift=1.2)}
+DEEPER = {'found you': [0.3, 0.35]}  # and it may sink further than the usual levels
+FIERCE_NOW = {}
 TEMPO_NOW, HOLD_NOW = 1.0, None
 # lines that are a real recording rather than a voiced take: a real child's laugh sounds like one, a voiced giggle does not
 REAL = {'hee hee': 'laugh_616088.mp3',  # "Child's laugh 1" by medyk3D, freesound 616088, CC0
@@ -65,12 +69,12 @@ def gate(y, floor_db=GATE, fr=SR // 200):
     db = 20 * np.log10(e / e.max()); g = np.clip((db - floor_db) / 6, 0, 1)  # soft knee over 6 dB
     g = np.convolve(g, np.ones(4) / 4, mode='same')  # 20 ms smoothing so the gate never clicks
     return y * np.interp(np.arange(len(y)), np.arange(len(g)) * fr + fr / 2, g)
-def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, grit=1.8, bend=3.0, morph=0.1, ring=0.4, drift=0.8):
+def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, grit=1.8, bend=3.0, morph=0.1, ring=0.4, drift=0.8, big=0.0):
     """the child's voice, untouched, until the sink: then no slowing tape but a demon. The pitch and the throat (formants)
     sink together, it drags a little, a second voice an octave under it rises, and it rattles and roughens. It is warped,
     too: its pitch bends unevenly up and down, its throat keeps changing shape, the low voice drifts out of tune with it,
     and a metallic ring runs through it."""
-    d = min(1.0, max(0.0, (1 - r1 / r0) / (1 - 0.4 / 1.12)))  # a lighter sink is a lighter demon too
+    d = min(1.0, max(0.0, (1 - max(r1, 0.4) / r0) / (1 - 0.4 / 1.12)))  # (deeper than 0.4 deepens the pitch, the rest stays full)  # a lighter sink is a lighter demon too
     formant, sub, rattle, grit = formant * d, sub * d, rattle * d, 1e-3 + grit * d
     bend, morph, ring, drift = bend * d, morph * d, ring * d, drift * d
     n = int(len(x) / r0); c = np.interp(np.arange(n) * r0, np.arange(len(x)), x)  # the child's voice, exactly as before
@@ -101,7 +105,13 @@ def demon(x, r0, r1, hold=HOLD, drag=0.3, formant=0.22, sub=0.7, rattle=0.45, gr
         if w != 1: SP[j] = np.interp(bins / w, bins, SP[j], right=SP[j][-1] * 1e-3)
     SP = np.ascontiguousarray(SP); AP = np.ascontiguousarray(AP); F0 = np.ascontiguousarray(F0)
     main = pw.synthesize(F0, SP, AP, SR, fp)
-    low = pw.synthesize(np.ascontiguousarray(F0 * 0.5 * 2 ** (drift * u * n3 / 12)), SP, AP, SR, fp)  # a second voice an octave under it, drifting out of tune
+    SPl = SP
+    if big:  # the voice under it has a far bigger throat: something large saying the words with her
+        SPl = SP.copy()
+        for j in range(M):
+            if u[j] > 0: SPl[j] = np.interp(bins / (1 - big * u[j]), bins, SP[j], right=SP[j][-1] * 1e-3)
+        SPl = np.ascontiguousarray(SPl)
+    low = pw.synthesize(np.ascontiguousarray(F0 * 0.5 * 2 ** (drift * u * n3 / 12)), SPl, AP, SR, fp)  # a second voice an octave under it, drifting out of tune
     L = min(len(main), len(low)); main, low = main[:L], low[:L]
     us = np.interp(np.arange(L), np.arange(M) * fp / 1000 * SR, u)
     tail = main + sub * us * low
@@ -217,7 +227,7 @@ def wind_down(raw, out, level, cut=True, r0=None):
     if SONG_NOW: x = song(x, *SONG_NOW)
     if WARP_NOW:  # the child's voice raised as usual, then warped instead of sunk
         r0 = r0 or START; y = warped(np.interp(np.arange(int(len(x) / r0)) * r0, np.arange(len(x)), x).astype(np.float32), *WARP_NOW)
-    else: y = demon(x, r0 or START, level)
+    else: y = demon(x, r0 or START, level, **FIERCE_NOW)
     db = envelope_db(y); loud = np.where(db > -38)[0]; onset = np.argmax(db > -24)  # then trim tight to the voice:
     s0 = onset
     while s0 > 0 and db[s0 - 1] > -38: s0 -= 1  # keep a soft consonant running into the voice (the f of five), but not a click apart from it
@@ -256,7 +266,7 @@ RAW = os.path.join(REF, 'raw_hunter'); os.makedirs(RAW, exist_ok=True)
 for text, (ex, cfg, say) in D.items():
     GATE_NOW = SOFT.get(text, GATE)
     if ONLY and text not in ONLY: continue
-    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0); TEMPO_NOW, HOLD_NOW = CREEP.get(text, (1.0, None)); SONG_NOW = SONG.get(text); WARP_NOW = WARP.get(text)
+    ONE_WORD = text in NUM; YOUNG_NOW = YOUNGER.get(text, 1.0); TEMPO_NOW, HOLD_NOW = CREEP.get(text, (1.0, None)); SONG_NOW = SONG.get(text); WARP_NOW = WARP.get(text); FIERCE_NOW = FIERCE.get(text, {})
     if text in REAL:  # the real child laughing, untouched, then the demon takes the end of it
         h = fnv('H:' + text); dst = f'{OUT}/{h}.mp3'; wind_down(f'{REF}/{REAL[text]}', dst, LEVELS[0], False, 1.0)
         log[h] = {'who': 'Hunter', 'text': text, 'source': REAL[text], 'starts_at': 1.0, **({'warped': WARP_NOW} if WARP_NOW else {'winds_down_to': LEVELS[0]})}
@@ -278,7 +288,7 @@ for text, (ex, cfg, say) in D.items():
         os.replace(best[0], raw); best = (raw,) + best[1:]; creepy(raw, dst)
         for f in os.listdir(RAW):
             if f.startswith(h + '_'): os.remove(f'{RAW}/{f}')
-    for cut, r0, level in [(c, r, l) for c in (-27, -33, None) for r in dict.fromkeys((STARTS.get(text, START), START, 1.12, 1.0)) for l in LEVELS if l <= r]:  # wound down as far as it can be while every word is
+    for cut, r0, level in [(c, r, l) for c in (-27, -33, None) for r in dict.fromkeys((STARTS.get(text, START), START, 1.12, 1.0)) for l in DEEPER.get(text, []) + LEVELS if l <= r]:  # wound down as far as it can be while every word is
         wind_down(best[0], dst, level, cut, r0); heard = heard_in(dst)        # understood; uncut only if the hiss cut clips a word
         if ok := has_in_order(need, words(heard), words(say)): break
     if not ok: print('!! not understood even plain:', text, '->', heard)
