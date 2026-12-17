@@ -17,7 +17,7 @@ D = {
  'nine': (0.5, 0.3, 'Nine...'), 'ten': (0.5, 0.35, 'Ten...'),
  'ready or not': (0.6, 0.3, 'Ready or not... here I come.'),
  'found you': (0.7, 0.3, 'Found you.'),
- 'where are you': (0.55, 0.3, 'Where are you?'),
+ 'where are you': (0.75, 0.3, 'Where are youuu?'),
  'la la la la': (0.6, 0.3, 'La la la la...'),
  'hee hee': (0.7, 0.3, 'Hee hee hee.'),
 }
@@ -50,6 +50,7 @@ GATE = -34  # below this (dB under the loudest moment) is breath and hiss betwee
 SOFT = {'four': -40, 'five': -40}  # lines starting on a soft f, which a -34 gate would eat
 GATE_NOW = GATE
 ONE_WORD = False
+STARTS = {'where are you': 1.32}  # lines raised further, to sound younger still
 # lines that are a real recording rather than a voiced take: a real child's laugh sounds like one, a voiced giggle does not
 REAL = {'hee hee': 'laugh_616088.mp3'}  # "Child's laugh 1" by medyk3D, freesound 616088, CC0
 def gate(y, floor_db=GATE, fr=SR // 200):
@@ -185,7 +186,7 @@ for text, (ex, cfg, say) in D.items():
         os.replace(best[0], raw); best = (raw,) + best[1:]; creepy(raw, dst)
         for f in os.listdir(RAW):
             if f.startswith(h + '_'): os.remove(f'{RAW}/{f}')
-    for cut, r0, level in [(c, r, l) for c in (-27, -33, None) for r in (START, 1.12, 1.0) for l in LEVELS if l <= r]:  # wound down as far as it can be while every word is
+    for cut, r0, level in [(c, r, l) for c in (-27, -33, None) for r in dict.fromkeys((STARTS.get(text, START), START, 1.12, 1.0)) for l in LEVELS if l <= r]:  # wound down as far as it can be while every word is
         wind_down(best[0], dst, level, cut, r0); heard = heard_in(dst)        # understood; uncut only if the hiss cut clips a word
         if ok := has_in_order(need, words(heard), words(say)): break
     if not ok: print('!! not understood even plain:', text, '->', heard)
