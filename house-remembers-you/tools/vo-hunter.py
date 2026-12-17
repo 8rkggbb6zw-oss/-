@@ -158,7 +158,7 @@ def song(x, score, beat, fp=5.0):
     y = pw.synthesize(np.ascontiguousarray(F), np.ascontiguousarray(S), np.ascontiguousarray(A), SR, fp)
     return y.astype(np.float32)
 # lines warped slightly all the way through instead of sinking at the end
-WARP = {'la la la la': (1.0, False), 'ready or not': (1.5, True)}  # (how much, only after the line's pause)
+WARP = {'la la la la': (1.0, False), 'ready or not': (3.0, True)}  # (how much, only after the line's pause)
 WARP_NOW = None
 def warped(x, amt=1.0, after_pause=False, fp=5.0):
     """the whole line slightly wrong: its pitch drifts unevenly off key, the throat wavers, and a faint shadow
@@ -167,10 +167,9 @@ def warped(x, amt=1.0, after_pause=False, fp=5.0):
     xd = x.astype(np.float64); f0, t = pw.harvest(xd, SR, frame_period=fp, f0_floor=100, f0_ceil=1000)
     sp = pw.cheaptrick(xd, f0, t, SR); ap = pw.d4c(xd, f0, t, SR); N = len(f0)
     rng = np.random.default_rng(len(x))
-    def wander(step):  # an uneven drift, a new turn every step frames, smoothed, in -1..1
+    def wander(step, frm=0):  # an uneven drift, a new turn every step frames, smoothed, -1..1 over the warped part
         k = rng.standard_normal(N // step + 3); w = np.interp(np.arange(N) / step, np.arange(len(k)), k)
-        w = np.convolve(w, np.hanning(step + 1) / np.hanning(step + 1).sum(), mode='same'); return w / (np.abs(w).max() + 1e-9)
-    n1, n2, n3 = wander(50), wander(40), wander(60)  # turns about every 200-300 ms
+        w = np.convolve(w, np.hanning(step + 1) / np.hanning(step + 1).sum(), mode='same'); return w / (np.abs(w[frm:]).max() + 1e-9)
     b = 0
     if after_pause:
         fr = int(fp / 1000 * SR); xp = np.pad(x, (0, (N + 1) * fr))
@@ -181,6 +180,8 @@ def warped(x, amt=1.0, after_pause=False, fp=5.0):
             if run > best[0]: best = (run, loud[0] + i)
         b = best[1]  # the end of the longest pause
     u = np.clip((np.arange(N) - b) / 30, 0, 1)  # creeping in over 150 ms
+    q = 1 if amt <= 1.5 else 0.6  # a stronger warp also turns faster
+    n1, n2, n3 = wander(int(50 * q), b), wander(int(40 * q), b), wander(int(60 * q), b)  # turns about every 200-300 ms (or faster)
     F = f0 * 2 ** (0.6 * amt * u * n1 / 12)  # off key by up to about half a semitone, unevenly
     bins = np.arange(sp.shape[1]); S = sp.copy()
     for j in range(N):  # the throat wavers a few percent
@@ -189,7 +190,7 @@ def warped(x, amt=1.0, after_pause=False, fp=5.0):
     main = pw.synthesize(np.ascontiguousarray(F), S, ap, SR, fp)
     shadow = pw.synthesize(np.ascontiguousarray(F * 2 ** ((-5 + 0.8 * n3) / 12)), S, ap, SR, fp)  # a fourth under, drifting
     L = min(len(main), len(shadow), len(x)); us = np.interp(np.arange(L), np.arange(N) * fp / 1000 * SR, u)
-    y = main[:L] + 0.18 * amt * us * shadow[:L]
+    y = main[:L] + min(0.4, 0.18 * amt) * us * shadow[:L]  # (the shadow never louder than this, or it would read as an echo)
     if b:  # before the pause, the voice exactly as it was
         cut = int(b * fp / 1000 * SR); xf = int(0.04 * SR); a = max(0, cut - xf); y[:a] = x[:a]
         ramp = np.linspace(0, 1, cut - a); y[a:cut] = x[a:cut] * (1 - ramp) + y[a:cut] * ramp
