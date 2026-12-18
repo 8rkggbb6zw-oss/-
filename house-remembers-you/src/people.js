@@ -480,7 +480,7 @@ function lidVS(sh, ud) {
 // subsurface look: light wraps past the terminator and bleeds red; memories glow at the rim
 function skinShader(m, kind, g) {
   const dead = kind === 'other' && g;
-  if (dead) { const ed = g.eyes[0].distanceTo(g.eyes[1]); m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed } }; }
+  if (dead) { const ed = g.eyes[0].distanceTo(g.eyes[1]); m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 } }; }
   m.userData.rim = { value: new THREE.Color(kind === 'warm' ? 0xffb070 : kind === 'cold' ? 0x30405a : 0x000000) };
   m.userData.rimAmt = { value: kind === 'warm' ? 0.55 : kind === 'cold' ? 0.35 : 0 };
   m.userData.blink = { value: 0 }; m.userData.jaw = { value: 0 };
@@ -490,7 +490,7 @@ function skinShader(m, kind, g) {
       Object.assign(sh.uniforms, m.userData.face);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
       // sunken, bruised sockets; blue-grey lips; the colour drained out of everything
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
         .replace('#include <color_fragment>', `#include <color_fragment>
           { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(0.92, 0.98, 1.02), 0.65);
             vec3 q = vRest; float s = 0.0;
@@ -501,7 +501,30 @@ function skinShader(m, kind, g) {
             // the mouth is split back toward the ears: a raw dark seam from each corner
             for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = vec2(mo.x + sg * ed * 0.3, mo.y - ed * 0.02), b = vec2(mo.x + sg * ed * 1.05, mo.y + ed * 0.3); vec2 ab = b - a; float t = clamp(dot(q.xy - a, ab) / dot(ab, ab), 0.0, 1.0);
               float dd = length(q.xy - (a + ab * t)) / ed, w = 0.05 * (1.0 - t * 0.7); if (q.z > mo.z - ed * 0.9) { float k = 1.0 - smoothstep(w * 0.4, w, dd); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.02, 0.025), k);
-                diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(w, w * 3.0, dd)) * 0.35; } } }`);
+                diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(w, w * 3.0, dd)) * 0.35; } }
+            // when it has you: black veins crawl out from its eyes and mouth, the sockets go hollow, black tears run, blood spills from its mouth
+            if (rage > 0.0 && q.z > mo.z - ed * 1.1) {
+              float vein = 0.0;
+              for (int i = 0; i < 3; i++) { vec3 c = i == 0 ? eL : i == 1 ? eR : mo; float r = length((q.xy - c.xy) / ed);
+                float fall = 1.0 - smoothstep(0.25, i == 2 ? 1.6 : 1.9, r);
+                vec2 p = q.xy / ed * 3.2 + float(i) * 5.3; float n = hvn(p) * 0.6 + hvn(p * 2.7) * 0.4;
+                vein = max(vein, (1.0 - smoothstep(0.0, 0.045, abs(n - 0.5))) * fall); }
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.015, 0.04), vein * 0.9 * rage);
+              diffuseColor.rgb *= mix(1.0, 0.3, s * rage);
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.86, 0.95) - 0.04, 0.5 * rage);
+              for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float sg = i == 0 ? 1.0 : -1.0;
+                for (int k = 0; k < 2; k++) { float ox = (k == 0 ? 0.0 : 0.13 * sg), len = k == 0 ? 1.5 : 0.95;
+                  float dy = (e.y - q.y) / ed, dx = (q.x - e.x) / ed - ox + 0.035 * sin(dy * 9.0 + float(k) * 2.0);
+                  float w = 0.095 * (1.0 - dy / len * 0.5) + 0.025 * smoothstep(len - 0.15, len, dy);
+                  float tr = (1.0 - smoothstep(w * 0.5, w, abs(dx))) * smoothstep(0.05, 0.2, dy) * (1.0 - smoothstep(len - 0.05, len + 0.05, dy));
+                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.015, 0.004, 0.006), tr * rage); } }
+              for (int k = 0; k < 5; k++) { float fk = float(k); float x0 = mo.x + (fk - 2.0) * ed * 0.17 + sin(fk * 3.1) * ed * 0.04, len = ed * (0.35 + 0.5 * fract(sin(fk * 7.7) * 91.3));
+                float dy = (mo.y - ed * 0.1) - q.y, dx = (q.x - x0) / ed + 0.03 * sin(dy / ed * 11.0 + fk);
+                float w = 0.032 + 0.018 * smoothstep(len - ed * 0.1, len, dy);
+                float bl = (1.0 - smoothstep(w * 0.5, w, abs(dx))) * smoothstep(0.0, ed * 0.05, dy) * (1.0 - smoothstep(len - ed * 0.03, len + ed * 0.03, dy));
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.0, 0.004), bl * rage); }
+              vec3 dm2 = (q - mo) / (ed * vec3(0.75, 0.35, 0.6)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.0, 0.004), (1.0 - smoothstep(0.6, 1.2, length(dm2))) * 0.75 * rage);
+            } }`);
     }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float oil; varying float vOil;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOil = oil;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOil;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - vOil * 0.42;');

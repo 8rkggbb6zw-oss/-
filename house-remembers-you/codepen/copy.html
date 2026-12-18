@@ -48,8 +48,8 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
   <h1>The House Remembers You: code for CodePen</h1>
   <p class="sub">The whole game in three files, for CodePen's file-based editor (the one with file tabs and a "Preview: /" bar). Each file's code goes into the file with exactly the same name.</p>
   <div class="update" role="status">
-    <p class="uh">Latest update · 17 December 2026</p>
-    <p class="un">Scarier-looking catch: the creature's face is now lit from below so you actually see it — screaming fanged mouth, glowing eyes, head tipped up at you, clawed hands raised either side of your head and flexing. Less red wash and tearing so the face reads; the dark strobe frames leave just the eyes and mouth. Changed: script.js</p>
+    <p class="uh">Latest update · 18 December 2026</p>
+    <p class="un">Scarier face in the catch: when it grabs you, black veins crawl out from its eyes and mouth, its sockets go hollow, its eyes bulge and glow, black tears run down its cheeks and blood spills from its screaming mouth. The screen smear clears after the first hit so you get a good look. Changed: script.js</p>
     <p class="uc">Changed: <b>script.js</b>. Replace this file in your Pen. <span><b>index.html</b> and <b>style.css</b> are the same as before, so you can leave them.</span></p>
   </div>
   <ol>
@@ -190,7 +190,7 @@ code{background:#221f1b;padding:1px 6px;border-radius:4px;font-size:14px}
     <header>
       <h2 id="h-js">script.js</h2>
       <span class="badge new">Changed in this update</span>
-      <span class="meta">Paste into the file called script.js · 9,430 lines · 390 KB</span>
+      <span class="meta">Paste into the file called script.js · 9,459 lines · 393 KB</span>
       <button class="ghost" data-sel="js">Select all</button>
       <button data-copy="js">Copy script.js</button>
     </header>
@@ -5461,7 +5461,7 @@ function skinShader(m, kind, g) {
   const dead = kind === "other" &amp;&amp; g;
   if (dead) {
     const ed = g.eyes[0].distanceTo(g.eyes[1]);
-    m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed } };
+    m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 } };
   }
   m.userData.rim = { value: new THREE7.Color(kind === "warm" ? 16756848 : kind === "cold" ? 3162202 : 0) };
   m.userData.rimAmt = { value: kind === "warm" ? 0.55 : kind === "cold" ? 0.35 : 0 };
@@ -5474,7 +5474,7 @@ function skinShader(m, kind, g) {
     if (dead) {
       Object.assign(sh.uniforms, m.userData.face);
       sh.vertexShader = sh.vertexShader.replace("#include &lt;common&gt;", "#include &lt;common&gt;\nvarying vec3 vRest;").replace("#include &lt;begin_vertex&gt;", "#include &lt;begin_vertex&gt;\nvRest = position;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include &lt;common&gt;", "#include &lt;common&gt;\nvarying vec3 vRest; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed;").replace("#include &lt;color_fragment&gt;", `#include &lt;color_fragment&gt;
+      sh.fragmentShader = sh.fragmentShader.replace("#include &lt;common&gt;", "#include &lt;common&gt;\nvarying vec3 vRest; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }").replace("#include &lt;color_fragment&gt;", `#include &lt;color_fragment&gt;
           { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(0.92, 0.98, 1.02), 0.65);
             vec3 q = vRest; float s = 0.0;
             for (int i = 0; i &lt; 2; i++) { vec3 e = i == 0 ? eL : eR; vec3 d = (q - e) / (ed * vec3(0.5, 0.38, 0.5)); d.y += 0.12; s = max(s, 1.0 - smoothstep(0.35, 1.0, length(d))); }
@@ -5484,7 +5484,30 @@ function skinShader(m, kind, g) {
             // the mouth is split back toward the ears: a raw dark seam from each corner
             for (int i = 0; i &lt; 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = vec2(mo.x + sg * ed * 0.3, mo.y - ed * 0.02), b = vec2(mo.x + sg * ed * 1.05, mo.y + ed * 0.3); vec2 ab = b - a; float t = clamp(dot(q.xy - a, ab) / dot(ab, ab), 0.0, 1.0);
               float dd = length(q.xy - (a + ab * t)) / ed, w = 0.05 * (1.0 - t * 0.7); if (q.z &gt; mo.z - ed * 0.9) { float k = 1.0 - smoothstep(w * 0.4, w, dd); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.02, 0.025), k);
-                diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(w, w * 3.0, dd)) * 0.35; } } }`);
+                diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(w, w * 3.0, dd)) * 0.35; } }
+            // when it has you: black veins crawl out from its eyes and mouth, the sockets go hollow, black tears run, blood spills from its mouth
+            if (rage &gt; 0.0 &amp;&amp; q.z &gt; mo.z - ed * 1.1) {
+              float vein = 0.0;
+              for (int i = 0; i &lt; 3; i++) { vec3 c = i == 0 ? eL : i == 1 ? eR : mo; float r = length((q.xy - c.xy) / ed);
+                float fall = 1.0 - smoothstep(0.25, i == 2 ? 1.6 : 1.9, r);
+                vec2 p = q.xy / ed * 3.2 + float(i) * 5.3; float n = hvn(p) * 0.6 + hvn(p * 2.7) * 0.4;
+                vein = max(vein, (1.0 - smoothstep(0.0, 0.045, abs(n - 0.5))) * fall); }
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.015, 0.04), vein * 0.9 * rage);
+              diffuseColor.rgb *= mix(1.0, 0.3, s * rage);
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.86, 0.95) - 0.04, 0.5 * rage);
+              for (int i = 0; i &lt; 2; i++) { vec3 e = i == 0 ? eL : eR; float sg = i == 0 ? 1.0 : -1.0;
+                for (int k = 0; k &lt; 2; k++) { float ox = (k == 0 ? 0.0 : 0.13 * sg), len = k == 0 ? 1.5 : 0.95;
+                  float dy = (e.y - q.y) / ed, dx = (q.x - e.x) / ed - ox + 0.035 * sin(dy * 9.0 + float(k) * 2.0);
+                  float w = 0.095 * (1.0 - dy / len * 0.5) + 0.025 * smoothstep(len - 0.15, len, dy);
+                  float tr = (1.0 - smoothstep(w * 0.5, w, abs(dx))) * smoothstep(0.05, 0.2, dy) * (1.0 - smoothstep(len - 0.05, len + 0.05, dy));
+                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.015, 0.004, 0.006), tr * rage); } }
+              for (int k = 0; k &lt; 5; k++) { float fk = float(k); float x0 = mo.x + (fk - 2.0) * ed * 0.17 + sin(fk * 3.1) * ed * 0.04, len = ed * (0.35 + 0.5 * fract(sin(fk * 7.7) * 91.3));
+                float dy = (mo.y - ed * 0.1) - q.y, dx = (q.x - x0) / ed + 0.03 * sin(dy / ed * 11.0 + fk);
+                float w = 0.032 + 0.018 * smoothstep(len - ed * 0.1, len, dy);
+                float bl = (1.0 - smoothstep(w * 0.5, w, abs(dx))) * smoothstep(0.0, ed * 0.05, dy) * (1.0 - smoothstep(len - ed * 0.03, len + ed * 0.03, dy));
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.0, 0.004), bl * rage); }
+              vec3 dm2 = (q - mo) / (ed * vec3(0.75, 0.35, 0.6)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.0, 0.004), (1.0 - smoothstep(0.6, 1.2, length(dm2))) * 0.75 * rage);
+            } }`);
     }
     sh.vertexShader = sh.vertexShader.replace("#include &lt;common&gt;", "#include &lt;common&gt;\nattribute float oil; varying float vOil;").replace("#include &lt;begin_vertex&gt;", "#include &lt;begin_vertex&gt;\nvOil = oil;");
     sh.fragmentShader = sh.fragmentShader.replace("#include &lt;common&gt;", "#include &lt;common&gt;\nvarying float vOil;").replace("#include &lt;roughnessmap_fragment&gt;", "#include &lt;roughnessmap_fragment&gt;\nroughnessFactor *= 1.0 - vOil * 0.42;");
@@ -7283,6 +7306,9 @@ var Hunter = class {
     f.jawOpen = 2.1;
     this.drips.visible = false;
     if (f.P &amp;&amp; f.P.eyeM) f.P.eyeM.emissiveIntensity = 4;
+    const face = f.P &amp;&amp; f.P.skin.userData.face;
+    if (face) face.rage.value = 1;
+    if (f.P &amp;&amp; f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1.22);
     f.root.position.copy(start2);
     f.root.rotation.y = Math.atan2(-dir.x, -dir.z);
     f.root.updateMatrixWorld(true);
@@ -7302,7 +7328,7 @@ var Hunter = class {
     this.s.sting(1.2);
     this.s.shriek(cp, 1);
     this.s.voice("found you", { key: "H:found you", f0: 330, pos: cp, vol: 0.22 });
-    const fl = { pos: new V3(cp.x + dir.x * 0.2, cp.y - 0.2, cp.z + dir.z * 0.2), i: 1 };
+    const fl = { pos: new V3(cp.x + dir.x * 0.18, cp.y - 0.1, cp.z + dir.z * 0.18), i: 1 };
     g.faceLight = fl;
     g.bounce.color.setHex(13623551);
     g.bounce.distance = 2;
@@ -7313,12 +7339,13 @@ var Hunter = class {
       f.root.position.set(start2.x + (end.x - start2.x) * e, y0, start2.z + (end.z - start2.z) * e);
       g.fovKick = 16 * e;
       g.G.flash.value = Math.max(0, 0.45 - t * 5);
+      g.G.distort.value = Math.max(0.25, 1 - t * 4);
       if (Math.random() &lt; dt * 22) J.head.rotation.set(-0.4 + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.2 + (Math.random() - 0.5) * 0.45);
       const jw = 1.7 + Math.abs(Math.sin(t * 31)) * 0.6;
       f.setJaw(jw);
       const dark = Math.random() &lt; 0.14;
       g.flashPower = dark ? 0.04 : 0.2 + Math.random() * 0.1;
-      fl.i = dark ? 0.08 : 0.8 + Math.random() * 0.35;
+      fl.i = dark ? 0.06 : 0.6 + Math.random() * 0.25;
       const cl = Math.sin(t * 23) * 0.12;
       J.elL.rotation.x = -0.3 + cl;
       J.elR.rotation.x = -0.3 - cl;
@@ -7339,6 +7366,8 @@ var Hunter = class {
     g.faceLight = null;
     g.bounce.color.setHex(16771276);
     g.bounce.distance = 5;
+    if (face) face.rage.value = 0;
+    if (f.P &amp;&amp; f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1);
     g.flashOn = true;
     this.fig.root.visible = false;
     g.caught++;
@@ -8917,7 +8946,7 @@ var GradeShader = {
       uv.x += scare * step(0.87, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
       uv.y += scare * step(0.9, hash(vec2(tk, 5.0))) * (hash(vec2(tk, 6.0)) - 0.5) * 0.05;
       vec2 d = uv - 0.5;
-      float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.02 * hash(vec2(tk, 2.0));
+      float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.009 * hash(vec2(tk, 2.0));
       vec3 c = vec3(texture2D(tDiffuse, uv + d*ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d*ca).b);
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       // present day: cold, a touch desaturated, crushed shadows
@@ -8933,10 +8962,10 @@ var GradeShader = {
       // the catch: blood-red, hard contrast, the dark closing in, the odd frame burnt negative
       vec3 red = vec3(l * 2.1 + 0.03, l * 0.16, l * 0.12);
       c = mix(c, red, scare * (0.2 + 0.45 * step(0.7, hash(vec2(tk, 3.0)))));
-      c = max((c - 0.18) * (1.0 + scare * 0.6) + 0.18, 0.0);
+      c = max((c - 0.1) * (1.0 + scare * 0.25) + 0.1, 0.0);
       c *= mix(1.0, smoothstep(0.85, 0.12, length(d * vec2(1.0, 0.85))), scare * 0.75);
       c = mix(c, vec3(0.9, 0.85, 0.8) - c, scare * step(0.94, hash(vec2(tk, 9.0))));
-      c += n * scare * 0.25;
+      c += n * scare * 0.12;
       c = mix(c, vec3(1.0, 0.95, 0.86), flash);
       c *= 1.0 - fade;
       gl_FragColor = vec4(c, 1.0);

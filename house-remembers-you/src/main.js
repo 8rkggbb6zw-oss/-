@@ -34,7 +34,7 @@ const GradeShader = {
       uv.x += scare * step(0.87, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
       uv.y += scare * step(0.9, hash(vec2(tk, 5.0))) * (hash(vec2(tk, 6.0)) - 0.5) * 0.05;
       vec2 d = uv - 0.5;
-      float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.02 * hash(vec2(tk, 2.0));
+      float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.009 * hash(vec2(tk, 2.0));
       vec3 c = vec3(texture2D(tDiffuse, uv + d*ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d*ca).b);
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       // present day: cold, a touch desaturated, crushed shadows
@@ -50,10 +50,10 @@ const GradeShader = {
       // the catch: blood-red, hard contrast, the dark closing in, the odd frame burnt negative
       vec3 red = vec3(l * 2.1 + 0.03, l * 0.16, l * 0.12);
       c = mix(c, red, scare * (0.2 + 0.45 * step(0.7, hash(vec2(tk, 3.0)))));
-      c = max((c - 0.18) * (1.0 + scare * 0.6) + 0.18, 0.0);
+      c = max((c - 0.1) * (1.0 + scare * 0.25) + 0.1, 0.0);
       c *= mix(1.0, smoothstep(0.85, 0.12, length(d * vec2(1.0, 0.85))), scare * 0.75);
       c = mix(c, vec3(0.9, 0.85, 0.8) - c, scare * step(0.94, hash(vec2(tk, 9.0))));
-      c += n * scare * 0.25;
+      c += n * scare * 0.12;
       c = mix(c, vec3(1.0, 0.95, 0.86), flash);
       c *= 1.0 - fade;
       gl_FragColor = vec4(c, 1.0);
