@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Hair and blood in the catch: every wet strand over her face now grows from her scalp under her hair and lies on the actual shape of her face down past her chin, tapering to fine ends, in clumps (no more strands starting in mid-air). The blood is realistic now: smooth raised runs that catch the light, a bead gathering at the end of each, nearly black where thick and thin translucent red at the edges, her mouth and chin coated, and the split at the corners of her mouth turned to dark wounds. Changed: script.js",
+ "note": "Blood made realistic (no more painted-on look): it now runs downhill the way her head is actually tilted, meandering, swelling and narrowing, splitting into thinner rivulets and beading at the ends; thin blood is a translucent red film you can see her skin through, it dries brown at the edges and only goes dark where it pools; drops are spattered round her mouth and there's a wiped smear on her chin. Her hands are now smeared and soaked in irregular patches instead of stripes. Changed: script.js",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "6aa928e56d0713c4cb5cb3e98e8f54e30e8dab51"
+  "script.js": "83f88df9c3dab54a5bb2857d9460b5f3497b75d7"
  },
  "date": "2026-12-18"
 }

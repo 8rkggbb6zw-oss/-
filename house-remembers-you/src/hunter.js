@@ -346,6 +346,11 @@ export class Hunter {
     f.root.position.copy(start); f.root.rotation.y = Math.atan2(-dir.x, -dir.z); f.root.updateMatrixWorld(true);
     { const v = new V(); J.head.getWorldPosition(v); f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.06 + f.root.position.y; } // eyes level with yours
     const y0 = f.root.position.y;
+    // which way is down across its face right now, so the blood runs with gravity
+    if (face && f.P.fangs) { f.root.updateMatrixWorld(true); const eW = f.P.eyes.map(e => e.getWorldPosition(new V())), mW = f.P.fangs.up.getWorldPosition(new V());
+      const aw = eW[1].clone().sub(eW[0]).normalize(), bw = eW[0].clone().add(eW[1]).multiplyScalar(0.5).sub(mW); bw.addScaledVector(aw, -bw.dot(aw)).normalize();
+      const al = -aw.y, be = -bw.y, ar = face.eR.value.clone().sub(face.eL.value).normalize(), br = face.eL.value.clone().add(face.eR.value).multiplyScalar(0.5).sub(face.mo.value); br.addScaledVector(ar, -br.dot(ar)).normalize();
+      const gr = ar.multiplyScalar(al).add(br.multiplyScalar(be)); face.gdir.value.set(gr.x, gr.y).normalize(); }
     // the lunge: from out of the dark to filling your eyes in a fraction of a second
     g.flashOn = true; g.flashPower = 0.3; g.G.scare.value = 1; g.G.distort.value = 1; g.G.flash.value = 0.45; g.shake = 0.9;
     this.s.impact(); this.s.sting(1.2); this.s.shriek(cp, 1.0); this.s.voice('found you', { key: 'H:found you', f0: 330, pos: cp, vol: 0.22 });
