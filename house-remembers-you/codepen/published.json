@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "script.js changed: the jump scare face is more realistic. Matte skin instead of a plastic shine, dull dead eyes that only catch a pinpoint of light, wet hair hanging in heavy ropes of fine strands, and a filthy, blood-soaked gown that no longer glows white. Her throat gets the same dead skin and blood. index.html and style.css are unchanged.",
+ "note": "script.js changed: the creature's mouth is a real opening now, not a dark patch painted on her face. Her lips part with wet inner lips, and you can see inside to her needle teeth on dark swollen gums, a tongue, and the back of her throat. index.html and style.css are unchanged.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "aed2ad566f3628154a3cba5bf9ff34d8a30d1503"
+  "script.js": "971c6f98ef302d317b9381c707a8136a9cbdd57a"
  },
  "date": "2026-12-18"
 }

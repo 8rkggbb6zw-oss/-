@@ -336,7 +336,7 @@ export class Hunter {
     J.shL.rotation.set(-1.35, 0, 1.5); J.shR.rotation.set(-1.35, 0, -1.5); J.elL.rotation.set(-0.3, 0, 0); J.elR.rotation.set(-0.3, 0, 0);
     J.hpL.rotation.set(0, 0, 0); J.hpR.rotation.set(0, 0, 0); J.knL.rotation.set(0, 0, 0); J.knR.rotation.set(0, 0, 0);
     f.setJaw(2.1); f.jawOpen = 2.1; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.5;
-    const face = f.P && f.P.skin.userData.face; if (face) face.rage.value = 1; // veins, hollow sockets, black tears, blood
+    const face = f.P && f.P.skin.userData.face; if (face) { face.rage.value = 1; face.rs.value = f.P.root.getWorldScale(new V()).x; } // veins, hollow sockets, black tears, blood
     if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1.12); // eyes bulging
     const eyeMap = f.P && f.P.eyeM.map; if (f.P && f.P.deadEye) { f.P.eyeM.map = f.P.deadEye; f.P.eyeM.emissiveIntensity = 0; } if (f.P && f.P.strands) f.P.strands.visible = true; // clouded dead eyes; wet hair across its face
     // real skin is matte with an oily sheen, not lacquered; dead eyes are dull and clouded, catching the light only as a pinpoint
