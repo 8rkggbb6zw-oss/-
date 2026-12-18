@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "More realistic, scarier catch: her face now has real-looking injuries — dark, glossy, wet blood running from her eyes and screaming mouth (thick runs ending in drops), blood on her teeth, bruised mottled skin, purple veins under the skin, raw sunken sockets, and wet animal-like eyeshine instead of glowing eyes. A natural flashlight with real shadow on her face. The fake digital effects (red wash, tearing bands, negative frames) are gone; the screen now drains of colour and closes in like a camera in the dark. Changed: script.js",
+ "note": "Even more realistic catch: soaked strands of hair now hang across her face; her eyes turn clouded, bloodshot and dead; her skin gets real surface texture (pores and fine cracks that catch the light); the inside of her mouth is wet, dark flesh; and the light comes from your flashlight hand instead of from below. Changed: script.js",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "fa76a1c96813e8c80cd9d2cd520f08d6018e0b2a"
+  "script.js": "0164f0358a0b7451fe2cc321023cb62759eb461c"
  },
  "date": "2026-12-18"
 }

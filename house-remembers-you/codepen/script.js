@@ -5305,6 +5305,7 @@ function skinShader(m, kind, g) {
                 float n1 = 1.0 - smoothstep(0.0, 0.05, abs(hvn(p) - 0.5)), n2 = 1.0 - smoothstep(0.0, 0.035, abs(hvn(p * 2.6 + 1.7) - 0.5));
                 vein = max(vein, max(n1, n2 * 0.7) * fall); }
               diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.38, 0.22, 0.42), vein * 0.75 * rage);
+              { vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0)); diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.035, abs(hvn(cp2) - 0.5))) * 0.3 * rage; }
               // sockets: sunken, raw and red at the rims
               float rim = 0.0;
               for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float r = length((q.xy - e.xy) / (ed * vec2(0.36, 0.26))); rim = max(rim, smoothstep(0.85, 1.0, r) * (1.0 - smoothstep(1.0, 1.3, r))); }
@@ -5330,6 +5331,18 @@ function skinShader(m, kind, g) {
               hryWet = max(hryWet, bl * rage);
             } }`);
     }
+    if (dead) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      if (rage > 0.0) { vec3 q = vRest; vec2 fq = (q.xy - mo.xy) / ed;
+        float fm = q.z > mo.z - ed * 1.1 ? 1.0 - smoothstep(1.5, 2.3, length(fq - vec2(0.0, 0.8))) : 0.0;
+        if (fm > 0.0) {
+          float hh = hvn(q.xy / ed * 15.0) * 0.35 + hvn(q.xy / ed * 38.0) * 0.25;
+          vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0));
+          hh -= (1.0 - smoothstep(0.0, 0.035, abs(hvn(cp2) - 0.5))) * 0.5;
+          hh *= fm * rage * ed * 0.02;
+          vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
+          vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));
+        } }`);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float oil; varying float vOil;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOil = oil;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vOil;").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - vOil * 0.42;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rimCol; uniform float rimAmt;").replace("#include <opaque_fragment>", `
@@ -5369,6 +5382,56 @@ function eyeEnv() {
   ENV.mapping = THREE7.EquirectangularReflectionMapping;
   ENV.colorSpace = THREE7.SRGBColorSpace;
   return ENV;
+}
+function deadEyeTex() {
+  const W = 512, H = 256, c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d"), cx = 256, cy = 128;
+  const sg = x.createRadialGradient(cx, cy, 20, cx, cy, 220);
+  sg.addColorStop(0, "#8f8676");
+  sg.addColorStop(0.4, "#7f7262");
+  sg.addColorStop(0.75, "#6a4a42");
+  sg.addColorStop(1, "#3a1c1a");
+  x.fillStyle = sg;
+  x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 140; i++) {
+    const a0 = Math.random() * 6.283;
+    let px = cx + Math.cos(a0) * (150 + Math.random() * 90), py = cy + Math.sin(a0) * (70 + Math.random() * 50), a = a0 + Math.PI;
+    x.strokeStyle = `rgba(${120 + Math.random() * 60},${10 + Math.random() * 20},${15 + Math.random() * 15},${0.25 + Math.random() * 0.45})`;
+    x.lineWidth = 0.5 + Math.random() * 1.6;
+    x.beginPath();
+    x.moveTo(px, py);
+    for (let k = 0; k < 9; k++) {
+      a += (Math.random() - 0.5) * 1.1;
+      px += Math.cos(a) * 9;
+      py += Math.sin(a) * 5;
+      x.lineTo(px, py);
+    }
+    x.stroke();
+  }
+  const ig = x.createRadialGradient(cx, cy, 3, cx, cy, 44);
+  ig.addColorStop(0, "#000");
+  ig.addColorStop(0.09, "#000");
+  ig.addColorStop(0.14, "#6d7478");
+  ig.addColorStop(0.6, "#858b8a");
+  ig.addColorStop(0.9, "#555b5a");
+  ig.addColorStop(1, "rgba(150,140,130,0)");
+  x.fillStyle = ig;
+  x.beginPath();
+  x.arc(cx, cy, 44, 0, 6.283);
+  x.fill();
+  const haze = x.createRadialGradient(cx - 6, cy - 4, 0, cx, cy, 46);
+  haze.addColorStop(0, "rgba(200,205,200,0.4)");
+  haze.addColorStop(1, "rgba(235,238,232,0)");
+  x.fillStyle = haze;
+  x.beginPath();
+  x.arc(cx, cy, 46, 0, 6.283);
+  x.fill();
+  const t = new THREE7.CanvasTexture(c);
+  t.colorSpace = THREE7.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
 function eyeTex(kind, irisRGB) {
   const W = 512, H = 256, c = document.createElement("canvas");
@@ -6064,9 +6127,10 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     eyeM.emissiveIntensity = 0;
   }
   const eyes = [];
+  let mouthM;
   {
     const ed = g.eyes[0].distanceTo(g.eyes[1]);
-    const mouthM = new THREE7.MeshBasicMaterial({ color: 1377797 });
+    mouthM = kind === "other" ? new THREE7.MeshPhysicalMaterial({ color: 1836292, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE7.MeshBasicMaterial({ color: 1377797 });
     mats.push(mouthM);
     const mb = new THREE7.Mesh(new THREE7.SphereGeometry(ed * 0.5, 12, 8), mouthM);
     mb.scale.set(1.1, 0.75, 1);
@@ -6084,7 +6148,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     eyes.push(s);
   }
   if (kind === "other") skin.color.multiplyScalar(0.92);
-  let fangs = null;
+  let fangs = null, deadEye = null, strands = null;
   if (kind === "other") {
     const ed = g.eyes[0].distanceTo(g.eyes[1]), mo = g.mouth.clone().sub(headJ), jd = new THREE7.Vector3();
     let jn = 0;
@@ -6120,6 +6184,27 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       return grp;
     };
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
+    deadEye = deadEyeTex();
+    strands = new THREE7.Group();
+    strands.visible = false;
+    head.add(strands);
+    const sm = new THREE7.MeshPhysicalMaterial({ color: 262915, roughness: 0.5, clearcoat: 0.05, clearcoatRoughness: 0.4 });
+    mats.push(sm);
+    const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5).sub(headJ), er = g.eyeR;
+    for (const [xs, n] of [[-0.9, 4], [-0.52, 3], [0.46, 2], [0.85, 4]]) for (let j = 0; j < n; j++) {
+      const x = (xs + (Math.random() - 0.5) * 0.1) * ed, zf = () => em.z + er * 1.55 - (x / ed) ** 2 * ed * 0.32;
+      const w = () => (Math.random() - 0.5) * ed * 0.05;
+      const pts = [
+        new THREE7.Vector3(x * 0.5, em.y + ed * 1.15, em.z - ed * 0.25),
+        new THREE7.Vector3(x * 0.9 + w(), em.y + ed * 0.55, zf() - ed * 0.05),
+        new THREE7.Vector3(x + w(), em.y, zf()),
+        new THREE7.Vector3(x * 1.05 + w(), em.y - ed * 0.55, zf() - ed * 0.04),
+        new THREE7.Vector3(x * 1.1 + w(), mo.y - ed * 0.2, mo.z + er * 0.8 - (x / ed) ** 2 * ed * 0.35),
+        new THREE7.Vector3(x * 1.15 + w(), mo.y - ed * (0.9 + Math.random() * 0.6), mo.z - ed * 0.1 - (x / ed) ** 2 * ed * 0.3)
+      ];
+      const tg = new THREE7.TubeGeometry(new THREE7.CatmullRomCurve3(pts), 28, ed * (0.016 + Math.random() * 0.014), 5);
+      strands.add(new THREE7.Mesh(tg, sm));
+    }
   }
   const scale = (h || g.height) / g.height;
   root.scale.setScalar(scale);
@@ -6138,7 +6223,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     hpR: bones[D.bi.LeftUpLeg],
     knR: bones[D.bi.LeftLeg]
   };
-  return { root, J, mats, skin, eyes, eyeM, fangs, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+  return { root, J, mats, skin, eyes, eyeM, fangs, deadEye, strands, mouthM, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
 }
 
 // src/story.js
@@ -7130,6 +7215,12 @@ var Hunter = class {
     const face = f.P && f.P.skin.userData.face;
     if (face) face.rage.value = 1;
     if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1.12);
+    const eyeMap = f.P && f.P.eyeM.map;
+    if (f.P && f.P.deadEye) {
+      f.P.eyeM.map = f.P.deadEye;
+      f.P.eyeM.emissiveIntensity = 0.05;
+    }
+    if (f.P && f.P.strands) f.P.strands.visible = true;
     const fangC = f.P && f.P.fangs && f.P.fangs.mat.color.getHex();
     if (fangC) f.P.fangs.mat.color.setHex(9062970);
     f.root.position.copy(start2);
@@ -7151,7 +7242,7 @@ var Hunter = class {
     this.s.sting(1.2);
     this.s.shriek(cp, 1);
     this.s.voice("found you", { key: "H:found you", f0: 330, pos: cp, vol: 0.22 });
-    const fl = { pos: new V3(cp.x + dir.x * 0.18, cp.y - 0.1, cp.z + dir.z * 0.18), i: 0.5 };
+    const fl = { pos: new V3(cp.x + dir.x * 0.12 - dir.z * 0.13, cp.y - 0.06, cp.z + dir.z * 0.12 + dir.x * 0.13), i: 0.5 };
     g.faceLight = fl;
     g.bounce.color.setHex(15920870);
     g.bounce.distance = 2;
@@ -7173,7 +7264,7 @@ var Hunter = class {
       J.elL.rotation.x = -0.3 + cl;
       J.elR.rotation.x = -0.3 - cl;
       g.shake = Math.max(0.3, 0.9 - t * 1);
-      if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.4 + Math.random() * 0.3;
+      if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.04 + Math.random() * 0.05;
     };
     g.updaters.push(upd);
     await g.wait(1.15);
@@ -7192,6 +7283,8 @@ var Hunter = class {
     if (face) face.rage.value = 0;
     if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1);
     if (fangC) f.P.fangs.mat.color.setHex(fangC);
+    if (f.P && f.P.deadEye) f.P.eyeM.map = eyeMap;
+    if (f.P && f.P.strands) f.P.strands.visible = false;
     g.flashOn = true;
     this.fig.root.visible = false;
     g.caught++;

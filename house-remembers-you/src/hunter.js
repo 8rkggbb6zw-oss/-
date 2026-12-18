@@ -338,6 +338,7 @@ export class Hunter {
     f.setJaw(2.1); f.jawOpen = 2.1; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.5;
     const face = f.P && f.P.skin.userData.face; if (face) face.rage.value = 1; // veins, hollow sockets, black tears, blood
     if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1.12); // eyes bulging
+    const eyeMap = f.P && f.P.eyeM.map; if (f.P && f.P.deadEye) { f.P.eyeM.map = f.P.deadEye; f.P.eyeM.emissiveIntensity = 0.05; } if (f.P && f.P.strands) f.P.strands.visible = true; // clouded dead eyes; wet hair across its face
     const fangC = f.P && f.P.fangs && f.P.fangs.mat.color.getHex(); if (fangC) f.P.fangs.mat.color.setHex(0x8a4a3a); // blood on its teeth
     f.root.position.copy(start); f.root.rotation.y = Math.atan2(-dir.x, -dir.z); f.root.updateMatrixWorld(true);
     { const v = new V(); J.head.getWorldPosition(v); f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.06 + f.root.position.y; } // eyes level with yours
@@ -346,7 +347,7 @@ export class Hunter {
     g.flashOn = true; g.flashPower = 0.3; g.G.scare.value = 1; g.G.distort.value = 1; g.G.flash.value = 0.45; g.shake = 0.9;
     this.s.impact(); this.s.sting(1.2); this.s.shriek(cp, 1.0); this.s.voice('found you', { key: 'H:found you', f0: 330, pos: cp, vol: 0.22 });
     // a cold light from below its chin, so you see every bit of its face
-    const fl = { pos: new V(cp.x + dir.x * 0.18, cp.y - 0.1, cp.z + dir.z * 0.18), i: 0.5 }; g.faceLight = fl; g.bounce.color.setHex(0xf2eee6); g.bounce.distance = 2;
+    const fl = { pos: new V(cp.x + dir.x * 0.12 - dir.z * 0.13, cp.y - 0.06, cp.z + dir.z * 0.12 + dir.x * 0.13), i: 0.5 }; g.faceLight = fl; g.bounce.color.setHex(0xf2eee6); g.bounce.distance = 2; // your flashlight, in your right hand
     let t = 0;
     const upd = (dt) => {
       t += dt;
@@ -362,13 +363,13 @@ export class Hunter {
       // its claws flex
       const cl = Math.sin(t * 23) * 0.12; J.elL.rotation.x = -0.3 + cl; J.elR.rotation.x = -0.3 - cl;
       g.shake = Math.max(0.3, 0.9 - t * 1.0);
-      if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.4 + Math.random() * 0.3; // wet eyeshine, not a glow
+      if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.04 + Math.random() * 0.05; // a wet glint, not a glow
     };
     g.updaters.push(upd);
     await g.wait(1.15);
     // smash cut to black
     g.updaters.splice(g.updaters.indexOf(upd), 1);
-    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.faceLight = null; g.bounce.color.setHex(0xffe8cc); g.bounce.distance = 5; if (face) face.rage.value = 0; if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1); if (fangC) f.P.fangs.mat.color.setHex(fangC); g.flashOn = true;
+    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.faceLight = null; g.bounce.color.setHex(0xffe8cc); g.bounce.distance = 5; if (face) face.rage.value = 0; if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1); if (fangC) f.P.fangs.mat.color.setHex(fangC); if (f.P && f.P.deadEye) f.P.eyeM.map = eyeMap; if (f.P && f.P.strands) f.P.strands.visible = false; g.flashOn = true;
     this.fig.root.visible = false; g.caught++;
     await g.wait(2.2);
     // it lets you go: it stays gone (not still hunting, unseen, where you wake) until it starts counting again
