@@ -359,6 +359,7 @@ function partGeo(g, part, opts = {}) {
   geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
   if (part === 'body' || part === 'lashes' || part === 'teeth') for (const [nm, src] of [['lidD', g.lid], ['jawD', g.jaw]]) { const LD = new Float32Array(N * 3); sel.forEach((i, j) => { LD[j * 3] = src[i * 3]; LD[j * 3 + 1] = src[i * 3 + 1]; LD[j * 3 + 2] = src[i * 3 + 2]; }); geo.setAttribute(nm, new THREE.BufferAttribute(LD, 3)); }
   if (part === 'body') { const OI = new Float32Array(N); sel.forEach((i, j) => { OI[j] = g.oil[i]; }); geo.setAttribute('oil', new THREE.BufferAttribute(OI, 1)); }
+  if (part === 'body') { const HA = new Float32Array(N); sel.forEach((i, j) => { const b = DATA.H.bones[g.dom[i]] || ''; HA[j] = /Hand(Index|Middle|Ring|Pinky|Thumb)3/.test(b) ? 2 : /Hand/.test(b) ? 1 : 0; }); geo.setAttribute('hand', new THREE.BufferAttribute(HA, 1)); } // hands, and the last joint of each finger
   if (part !== 'body') sel.forEach((i, j) => { const a = (0.25 + 0.75 * Math.pow(g.ao[i], 1.2)) * (opts.hem && opts.hem[j] ? 0.72 : 1); CO[j * 3] = CO[j * 3 + 1] = CO[j * 3 + 2] = a; });
   geo.setAttribute('color', new THREE.BufferAttribute(CO, 3));
   geo.setIndex(index); geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.6;
@@ -488,9 +489,9 @@ function skinShader(m, kind, g) {
     sh.uniforms.rimCol = m.userData.rim; sh.uniforms.rimAmt = m.userData.rimAmt; lidVS(sh, m.userData);
     if (dead) {
       Object.assign(sh.uniforms, m.userData.face);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vHand = hand;');
       // sunken, bruised sockets; blue-grey lips; the colour drained out of everything
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vHand; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.06, hryWet);')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float hryWet = 0.0;
@@ -543,6 +544,18 @@ function skinShader(m, kind, g) {
               vec3 blood = mix(vec3(0.07, 0.002, 0.002), vec3(0.012, 0.0, 0.0), clamp(thick * 1.6, 0.0, 1.0));
               diffuseColor.rgb = mix(diffuseColor.rgb, blood, bl * rage);
               hryWet = max(hryWet, bl * rage);
+            }
+            // its hands: grimed with dirt and old dried blood, fresher blood smeared on the fingers, the fingertips gone dark and rotten
+            if (rage > 0.0 && vHand > 0.5) {
+              vec2 hp = vRest.xy * 55.0 + vRest.zy * 40.0;
+              float dirt = smoothstep(0.35, 0.8, hvn(hp) * 0.6 + hvn(hp * 2.7) * 0.4);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.09, 0.065), dirt * 0.55 * rage);
+              float tip = clamp(vHand - 1.0, 0.0, 1.0);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.035, 0.06), tip * 0.6 * rage);
+              float hb = smoothstep(0.5, 0.72, hvn(hp * 0.55 + 4.0) * 0.6 + hvn(hp * 1.9) * 0.4);
+              hb = max(hb, tip * smoothstep(0.35, 0.6, hvn(hp * 1.3 + 2.0)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.045, 0.002, 0.002), vec3(0.012, 0.0, 0.0), hvn(hp * 3.0)), hb * 0.9 * rage);
+              hryWet = max(hryWet, hb * rage * 0.85);
             } }`);
     }
     if (dead) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -556,7 +569,13 @@ function skinShader(m, kind, g) {
           vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));
-        } }`);
+        } }
+      if (rage > 0.0 && vHand > 0.5) { vec2 hp = vRest.xy * 55.0 + vRest.zy * 40.0;
+        float hh = hvn(hp * 2.2) * 0.4 + hvn(hp * 6.0) * 0.25 - (1.0 - smoothstep(0.0, 0.06, abs(hvn(hp * 0.9 + 3.0) - 0.5))) * 0.6;
+        hh *= rage * ed * 0.018;
+        vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
+        vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }`);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float oil; varying float vOil;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOil = oil;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOil;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - vOil * 0.42;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimCol; uniform float rimAmt;')
@@ -660,12 +679,12 @@ function shroud() {
   const m = fabric(433, [150, 144, 124]); m.side = THREE.DoubleSide; m.vertexColors = true;
   photo(m, 'rough_linen', { uv: 0.6, color: false, normal: 1.6 });
   m.roughness = 0.55;
-  m.userData.hem = { value: 0 }; m.userData.top = { value: 1.2 };
+  m.userData.hem = { value: 0 }; m.userData.top = { value: 1.2 }; m.userData.gore = { value: 0 };
   m.onBeforeCompile = sh => {
-    sh.uniforms.hem = m.userData.hem; sh.uniforms.top = m.userData.top;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    sh.uniforms.hem = m.userData.hem; sh.uniforms.top = m.userData.top; sh.uniforms.gore = m.userData.gore;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vHand = hand;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vRest; uniform float hem; uniform float top;
+      varying vec3 vRest; uniform float hem; uniform float top; uniform float gore;
       float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { return vn(p) * 0.55 + vn(p * 2.3) * 0.3 + vn(p * 5.1) * 0.15; }`)
@@ -681,7 +700,16 @@ function shroud() {
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.4, 0.34), wetUp);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.08), clamp(mud * 0.7, 0.0, 0.8));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.06, 0.05), blot * 0.55);
-        float wetK = clamp(wetUp + mud * 0.3, 0.0, 1.0);`)
+        float wetK = clamp(wetUp + mud * 0.3, 0.0, 1.0);
+        if (gore > 0.0 && vRest.z > -0.02) {
+          float ny = top * 0.8, r0 = top * (0.06 + 0.05 * fb(vec2(ang * 3.0, 2.0)));
+          float st = 1.0 - smoothstep(r0 * 0.7, r0 * 1.3, length(vec2(vRest.x * 1.2, (vRest.y - ny) * 0.9)));
+          float lane = fb(vec2(vRest.x * 26.0, 3.0)), run = smoothstep(0.55, 0.7, lane) * smoothstep(top * (0.45 + 0.2 * fb(vec2(vRest.x * 9.0, 7.0))), ny, vRest.y) * step(vRest.y, ny);
+          float bloodK = clamp(max(st, run) * (0.75 + 0.25 * fb(vRest.xy * 30.0)), 0.0, 1.0) * gore;
+          diffuseColor.rgb *= 1.0 - gore * 0.35;
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.06, 0.003, 0.002), vec3(0.018, 0.0, 0.0), fb(vRest.xy * 20.0)), bloodK);
+          wetK = max(wetK, bloodK);
+        }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK);')
       .replace('#include <opaque_fragment>', KNEE + '\n#include <opaque_fragment>');
   };
@@ -1037,13 +1065,13 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     strands = new THREE.Group(); strands.visible = false; head.add(strands);
     const sm = new THREE.MeshPhysicalMaterial({ color: 0x040303, roughness: 0.5, clearcoat: 0.05, clearcoatRoughness: 0.4 }); mats.push(sm); // shares the teeth's shader, so nothing compiles mid-scare
     const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5).sub(headJ), er = g.eyeR;
-    for (const [xs, n] of [[-0.9, 4], [-0.52, 3], [0.46, 2], [0.85, 4]]) for (let j = 0; j < n; j++) {
+    for (const [xs, n] of [[-0.92, 4], [-0.6, 2], [0.55, 2], [0.88, 4]]) for (let j = 0; j < n; j++) {
       const x = (xs + (Math.random() - 0.5) * 0.1) * ed, zf = () => em.z + er * 1.55 - (x / ed) ** 2 * ed * 0.32;
-      const w = () => (Math.random() - 0.5) * ed * 0.05;
+      const w = () => (Math.random() - 0.5) * ed * 0.16;
       const pts = [new THREE.Vector3(x * 0.5, em.y + ed * 1.15, em.z - ed * 0.25), new THREE.Vector3(x * 0.9 + w(), em.y + ed * 0.55, zf() - ed * 0.05),
         new THREE.Vector3(x + w(), em.y, zf()), new THREE.Vector3(x * 1.05 + w(), em.y - ed * 0.55, zf() - ed * 0.04),
         new THREE.Vector3(x * 1.1 + w(), mo.y - ed * 0.2, mo.z + er * 0.8 - (x / ed) ** 2 * ed * 0.35), new THREE.Vector3(x * 1.15 + w(), mo.y - ed * (0.9 + Math.random() * 0.6), mo.z - ed * 0.1 - (x / ed) ** 2 * ed * 0.3)];
-      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, ed * (0.016 + Math.random() * 0.014), 5);
+      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.flatMap((p, i) => i < pts.length - 1 ? [p, p.clone().lerp(pts[i + 1], 0.5).add(new THREE.Vector3(w() * 0.6, 0, 0))] : [p])), 40, ed * (0.016 + Math.random() * 0.014), 5);
       strands.add(new THREE.Mesh(tg, sm)); }
   }
 

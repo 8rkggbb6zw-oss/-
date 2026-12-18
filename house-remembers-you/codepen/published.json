@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Even more realistic catch: soaked strands of hair now hang across her face; her eyes turn clouded, bloodshot and dead; her skin gets real surface texture (pores and fine cracks that catch the light); the inside of her mouth is wet, dark flesh; and the light comes from your flashlight hand instead of from below. Changed: script.js",
+ "note": "Scarier, more realistic catch, hands included: her hands are now grimed with dirt and old dried blood, with fresh blood smeared on the fingers, dark rotting fingertips and nails, and wrinkled, cracked skin that catches the light. Her shroud is soaked in blood down the front from her mouth. Her head is cocked over at a wrong angle, and the wet hair over her face hangs in wavier, more natural clumps. Changed: script.js",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "0164f0358a0b7451fe2cc321023cb62759eb461c"
+  "script.js": "b5a53e1fa67cf41bd6ccea18c3e791535647814a"
  },
  "date": "2026-12-18"
 }
