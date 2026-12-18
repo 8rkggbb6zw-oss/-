@@ -481,7 +481,7 @@ function lidVS(sh, ud) {
 // subsurface look: light wraps past the terminator and bleeds red; memories glow at the rim
 function skinShader(m, kind, g) {
   const dead = kind === 'other' && g;
-  if (dead) { const ed = g.eyes[0].distanceTo(g.eyes[1]); m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 } }; }
+  if (dead) { const ed = g.eyes[0].distanceTo(g.eyes[1]); m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 }, flow: { value: 1 } }; }
   m.userData.rim = { value: new THREE.Color(kind === 'warm' ? 0xffb070 : kind === 'cold' ? 0x30405a : 0x000000) };
   m.userData.rimAmt = { value: kind === 'warm' ? 0.55 : kind === 'cold' ? 0.35 : 0 };
   m.userData.blink = { value: 0 }; m.userData.jaw = { value: 0 };
@@ -491,7 +491,7 @@ function skinShader(m, kind, g) {
       Object.assign(sh.uniforms, m.userData.face);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vHand = hand;');
       // sunken, bruised sockets; blue-grey lips; the colour drained out of everything
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vHand; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vHand; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.06, hryWet);')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float hryWet = 0.0;
@@ -520,7 +520,7 @@ function skinShader(m, kind, g) {
                 float n1 = 1.0 - smoothstep(0.0, 0.05, abs(hvn(p) - 0.5)), n2 = 1.0 - smoothstep(0.0, 0.035, abs(hvn(p * 2.6 + 1.7) - 0.5));
                 vein = max(vein, max(n1, n2 * 0.7) * fall); }
               diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.38, 0.22, 0.42), vein * 0.75 * rage);
-              { vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0)); diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.035, abs(hvn(cp2) - 0.5))) * 0.3 * rage; }
+              { vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0)); diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.06, abs(hvn(cp2) - 0.5))) * 0.22 * rage; }
               // sockets: sunken, raw and red at the rims
               float rim = 0.0;
               for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float r = length((q.xy - e.xy) / (ed * vec2(0.36, 0.26))); rim = max(rim, smoothstep(0.85, 1.0, r) * (1.0 - smoothstep(1.0, 1.3, r))); }
@@ -529,12 +529,12 @@ function skinShader(m, kind, g) {
               // blood: tapering runs with a drop gathering at the end, dark and thick in the middle, fresher red at the edges
               float bl = 0.0, thick = 0.0;
               for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float sg = i == 0 ? 1.0 : -1.0;
-                for (int k = 0; k < 2; k++) { float ox = (k == 0 ? -0.04 : 0.1) * sg, len = k == 0 ? 1.6 : 0.85;
+                for (int k = 0; k < 2; k++) { float ox = (k == 0 ? -0.04 : 0.1) * sg, len = (k == 0 ? 1.6 : 0.85) * clamp(0.3 + flow * (0.9 + 0.3 * float(k + i)), 0.3, 1.0);
                   float dy = (e.y - ed * 0.12 - q.y) / ed, dx = (q.x - e.x) / ed - ox + 0.03 * sin(dy * 7.0 + float(k) * 2.0) + (hvn(vec2(dy * 6.0, float(k + i * 2))) - 0.5) * 0.03;
                   float w = 0.075 * (1.0 - clamp(dy / len, 0.0, 1.0) * 0.5) + 0.04 * exp(-pow((dy - len) / 0.07, 2.0));
                   float m = (1.0 - smoothstep(w * 0.55, w, abs(dx))) * smoothstep(0.0, 0.12, dy) * (1.0 - smoothstep(len, len + 0.05, dy));
                   bl = max(bl, m); thick = max(thick, m * (1.0 - abs(dx) / max(w, 1e-3))); } }
-              for (int k = 0; k < 6; k++) { float fk = float(k); float x0 = (fk - 2.5) * 0.16 + sin(fk * 3.1) * 0.04, len = 0.45 + 0.75 * fract(sin(fk * 7.7) * 91.3);
+              for (int k = 0; k < 6; k++) { float fk = float(k); float x0 = (fk - 2.5) * 0.16 + sin(fk * 3.1) * 0.04, len = (0.45 + 0.75 * fract(sin(fk * 7.7) * 91.3)) * clamp(0.25 + flow * (0.7 + 0.6 * fract(sin(fk * 3.3) * 51.7)), 0.25, 1.0);
                 float dy = (mo.y - ed * 0.12 - q.y) / ed, dx = (q.x - mo.x) / ed - x0 + 0.025 * sin(dy * 9.0 + fk) + (hvn(vec2(dy * 6.0, fk + 9.0)) - 0.5) * 0.03;
                 float w = 0.07 * (1.0 - clamp(dy / len, 0.0, 1.0) * 0.45) + 0.035 * exp(-pow((dy - len) / 0.06, 2.0));
                 float m = (1.0 - smoothstep(w * 0.55, w, abs(dx))) * smoothstep(-0.05, 0.05, dy) * (1.0 - smoothstep(len, len + 0.04, dy));
@@ -564,7 +564,7 @@ function skinShader(m, kind, g) {
         if (fm > 0.0) {
           float hh = hvn(q.xy / ed * 15.0) * 0.35 + hvn(q.xy / ed * 38.0) * 0.25;
           vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0));
-          hh -= (1.0 - smoothstep(0.0, 0.035, abs(hvn(cp2) - 0.5))) * 0.5;
+          hh -= (1.0 - smoothstep(0.0, 0.06, abs(hvn(cp2) - 0.5))) * 0.45;
           hh *= fm * rage * ed * 0.02;
           vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
@@ -605,14 +605,14 @@ function eyeEnv() {
 // a dead eye: yellowed, clouded, bloodshot, the iris gone milky round a pinprick pupil
 function deadEyeTex() {
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), cx = 256, cy = 128;
-  const sg = x.createRadialGradient(cx, cy, 20, cx, cy, 220); sg.addColorStop(0, '#8f8676'); sg.addColorStop(0.4, '#7f7262'); sg.addColorStop(0.75, '#6a4a42'); sg.addColorStop(1, '#3a1c1a');
+  const sg = x.createRadialGradient(cx, cy, 20, cx, cy, 220); sg.addColorStop(0, '#6f6656'); sg.addColorStop(0.4, '#655848'); sg.addColorStop(0.75, '#6a4a42'); sg.addColorStop(1, '#3a1c1a');
   x.fillStyle = sg; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 140; i++) { const a0 = Math.random() * 6.283; let px = cx + Math.cos(a0) * (150 + Math.random() * 90), py = cy + Math.sin(a0) * (70 + Math.random() * 50), a = a0 + Math.PI;
     x.strokeStyle = `rgba(${120 + Math.random() * 60},${10 + Math.random() * 20},${15 + Math.random() * 15},${0.25 + Math.random() * 0.45})`; x.lineWidth = 0.5 + Math.random() * 1.6; x.beginPath(); x.moveTo(px, py);
     for (let k = 0; k < 9; k++) { a += (Math.random() - 0.5) * 1.1; px += Math.cos(a) * 9; py += Math.sin(a) * 5; x.lineTo(px, py); } x.stroke(); }
-  const ig = x.createRadialGradient(cx, cy, 3, cx, cy, 44); ig.addColorStop(0, '#000'); ig.addColorStop(0.09, '#000'); ig.addColorStop(0.14, '#6d7478'); ig.addColorStop(0.6, '#858b8a'); ig.addColorStop(0.9, '#555b5a'); ig.addColorStop(1, 'rgba(150,140,130,0)');
-  x.fillStyle = ig; x.beginPath(); x.arc(cx, cy, 44, 0, 6.283); x.fill();
-  const haze = x.createRadialGradient(cx - 6, cy - 4, 0, cx, cy, 46); haze.addColorStop(0, 'rgba(200,205,200,0.4)'); haze.addColorStop(1, 'rgba(235,238,232,0)'); x.fillStyle = haze; x.beginPath(); x.arc(cx, cy, 46, 0, 6.283); x.fill();
+  const ig = x.createRadialGradient(cx, cy, 3, cx, cy, 80); ig.addColorStop(0, '#000'); ig.addColorStop(0.2, '#000'); ig.addColorStop(0.27, '#2e3436'); ig.addColorStop(0.6, '#454b4b'); ig.addColorStop(0.9, '#2a2e2e'); ig.addColorStop(1, 'rgba(150,140,130,0)');
+  x.fillStyle = ig; x.beginPath(); x.arc(cx, cy, 80, 0, 6.283); x.fill();
+  const haze = x.createRadialGradient(cx - 8, cy - 6, 0, cx, cy, 82); haze.addColorStop(0, 'rgba(190,196,192,0.22)'); haze.addColorStop(1, 'rgba(235,238,232,0)'); x.fillStyle = haze; x.beginPath(); x.arc(cx, cy, 82, 0, 6.283); x.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function eyeTex(kind, irisRGB) {
@@ -1047,7 +1047,7 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
   }
   if (kind === 'other') skin.color.multiplyScalar(0.92);
   // the hunter's mouth: rows of thin yellowed needles, the lower row riding on the jaw
-  let fangs = null, deadEye = null, strands = null;
+  let fangs = null, deadEye = null, strands = null, drool = null;
   if (kind === 'other') {
     const ed = g.eyes[0].distanceTo(g.eyes[1]), mo = g.mouth.clone().sub(headJ), jd = new THREE.Vector3(); let jn = 0;
     for (let i = 0; i < g.pos.length / 3; i++) { const jx = g.jaw[i * 3], jy = g.jaw[i * 3 + 1], jz = g.jaw[i * 3 + 2]; if (jx * jx + jy * jy + jz * jz < 1e-10) continue; const dx = g.pos[i * 3] - g.mouth.x, dy = g.pos[i * 3 + 1] - g.mouth.y, dz = g.pos[i * 3 + 2] - g.mouth.z; if (dy < 0 && dx * dx + dy * dy + dz * dz < (ed * 0.45) ** 2) { jd.x += jx; jd.y += jy; jd.z += jz; jn++; } }
@@ -1060,6 +1060,23 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
         m.rotation.set((Math.random() - 0.5) * 0.3 + (up ? 0.15 : -0.15), 0, (Math.random() - 0.5) * 0.35); grp.add(m); }
       grp.position.copy(mo); head.add(grp); return grp; };
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
+    // bloody saliva strung between its jaws; each strand sags and is re-stretched every frame as the jaw moves
+    { const dm = new THREE.MeshPhysicalMaterial({ color: 0x3a0705, roughness: 0.08, clearcoat: 0.05, clearcoatRoughness: 0.4 }); mats.push(dm);
+      const grp = new THREE.Group(); grp.visible = false; head.add(grp);
+      const cyl = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true); cyl.translate(0, 0.5, 0);
+      const list = [[-0.3, 0.012], [-0.17, 0.008], [0.12, 0.007], [0.27, 0.011], [0.02, 0.006]].map(([x, r]) => { const segs = []; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(cyl, dm); m.frustumCulled = false; grp.add(m); segs.push(m); } return { x: x * ed, r: r * ed, sag: (0.15 + Math.random() * 0.25) * ed, segs }; });
+      const up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), d = new THREE.Vector3();
+      drool = { group: grp, update(jaw) {
+        for (const s of list) {
+          a.set(mo.x + s.x, mo.y + ed * 0.035, mo.z - ed * 0.04 - (s.x / ed) ** 2 * ed * 0.3);
+          b.copy(a).addScaledVector(jd, jaw); b.y -= ed * 0.07;
+          for (let k = 0; k < 4; k++) {
+            const t0 = k / 4, t1 = (k + 1) / 4, sg0 = Math.sin(t0 * Math.PI) * s.sag, sg1 = Math.sin(t1 * Math.PI) * s.sag;
+            p0.lerpVectors(a, b, t0); p0.z += sg0 * 0.3; p0.y -= sg0 * 0.2; p1.lerpVectors(a, b, t1); p1.z += sg1 * 0.3; p1.y -= sg1 * 0.2;
+            const m = s.segs[k], th = s.r * (0.55 + 0.45 * Math.abs(t0 + t1 - 1)); d.subVectors(p1, p0);
+            m.position.copy(p0); m.quaternion.setFromUnitVectors(up, d.clone().normalize()); m.scale.set(th, d.length(), th);
+          }
+        } } }; }
     // for when it has you: clouded dead eyes, and soaked strands of hair plastered down across its face
     deadEye = deadEyeTex();
     strands = new THREE.Group(); strands.visible = false; head.add(strands);
@@ -1084,5 +1101,5 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     shL: bones[D.bi.RightArm], elL: bones[D.bi.RightForeArm], shR: bones[D.bi.LeftArm], elR: bones[D.bi.LeftForeArm],
     hpL: bones[D.bi.RightUpLeg], knL: bones[D.bi.RightLeg], hpR: bones[D.bi.LeftUpLeg], knR: bones[D.bi.LeftLeg],
   };
-  return { root, J, mats, skin, eyes, eyeM, fangs, deadEye, strands, mouthM, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
+  return { root, J, mats, skin, eyes, eyeM, fangs, deadEye, strands, drool, mouthM, scale, height: g.height, spine: [bones[D.bi.Spine1], bones[D.bi.Spine2]] };
 }

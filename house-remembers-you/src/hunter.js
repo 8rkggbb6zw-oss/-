@@ -339,6 +339,8 @@ export class Hunter {
     const face = f.P && f.P.skin.userData.face; if (face) face.rage.value = 1; // veins, hollow sockets, black tears, blood
     if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1.12); // eyes bulging
     const eyeMap = f.P && f.P.eyeM.map; if (f.P && f.P.deadEye) { f.P.eyeM.map = f.P.deadEye; f.P.eyeM.emissiveIntensity = 0.05; } if (f.P && f.P.strands) f.P.strands.visible = true; // clouded dead eyes; wet hair across its face
+    if (face) face.flow.value = 0; if (f.P && f.P.drool) { f.P.drool.group.visible = true; f.P.drool.update(2.1); } // blood starts running; drool strung across its mouth
+    const eyeQ = f.P ? f.P.eyes.map(e => e.quaternion.clone()) : []; const camW = new V();
     const shr = f.P && f.P.mats.find(m => m.userData && m.userData.gore); if (shr) shr.userData.gore.value = 1; // blood soaked down its front
     const fangC = f.P && f.P.fangs && f.P.fangs.mat.color.getHex(); if (fangC) f.P.fangs.mat.color.setHex(0x8a4a3a); // blood on its teeth
     f.root.position.copy(start); f.root.rotation.y = Math.atan2(-dir.x, -dir.z); f.root.updateMatrixWorld(true);
@@ -359,7 +361,9 @@ export class Hunter {
       g.G.distort.value = Math.max(0.25, 1 - t * 4); // the first hit smears; then the face comes clear
       // its head jerks and its jaw chatters; the flashlight stutters in your shaking hand
       if (Math.random() < dt * 22) J.head.rotation.set(-0.4 + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.28 + (Math.random() - 0.5) * 0.4); // cocked over, as if its neck were broken
-      const jw = 1.7 + Math.abs(Math.sin(t * 31)) * 0.6; f.setJaw(jw);
+      const jw = 1.85 + Math.abs(Math.sin(t * 31)) * 0.35 + (Math.random() - 0.5) * 0.15; f.setJaw(jw); if (f.P && f.P.drool) f.P.drool.update(jw);
+      if (face) face.flow.value = Math.min(1, t / 1.1); // the blood runs further down its face while you watch
+      if (f.P) { g.camera.getWorldPosition(camW); for (const e of f.P.eyes) e.lookAt(camW); } // its eyes stay locked on yours
       const dark = Math.random() < 0.14; g.flashPower = dark ? 0.04 : 0.2 + Math.random() * 0.1; fl.i = dark ? 0.04 : 0.42 + Math.random() * 0.18;
       // its claws flex
       const cl = Math.sin(t * 23) * 0.12; J.elL.rotation.x = -0.3 + cl; J.elR.rotation.x = -0.3 - cl;
@@ -370,7 +374,7 @@ export class Hunter {
     await g.wait(1.15);
     // smash cut to black
     g.updaters.splice(g.updaters.indexOf(upd), 1);
-    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.faceLight = null; g.bounce.color.setHex(0xffe8cc); g.bounce.distance = 5; if (face) face.rage.value = 0; if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1); if (fangC) f.P.fangs.mat.color.setHex(fangC); if (f.P && f.P.deadEye) f.P.eyeM.map = eyeMap; if (f.P && f.P.strands) f.P.strands.visible = false; if (shr) shr.userData.gore.value = 0; g.flashOn = true;
+    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.faceLight = null; g.bounce.color.setHex(0xffe8cc); g.bounce.distance = 5; if (face) face.rage.value = 0; if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1); if (fangC) f.P.fangs.mat.color.setHex(fangC); if (f.P && f.P.deadEye) f.P.eyeM.map = eyeMap; if (f.P && f.P.strands) f.P.strands.visible = false; if (shr) shr.userData.gore.value = 0; if (face) face.flow.value = 1; if (f.P && f.P.drool) f.P.drool.group.visible = false; if (f.P) f.P.eyes.forEach((e, i) => e.quaternion.copy(eyeQ[i])); g.flashOn = true;
     this.fig.root.visible = false; g.caught++;
     await g.wait(2.2);
     // it lets you go: it stays gone (not still hunting, unseen, where you wake) until it starts counting again
