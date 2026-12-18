@@ -5286,8 +5286,8 @@ function skinShader(m, kind, g) {
     if (dead) {
       Object.assign(sh.uniforms, m.userData.face);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position; vHand = hand;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; varying float vHand; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.06, hryWet);").replace("#include <color_fragment>", `#include <color_fragment>
-          float hryWet = 0.0;
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; varying float vHand; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.04, hryWet);").replace("#include <color_fragment>", `#include <color_fragment>
+          float hryWet = 0.0, hryBH = 0.0;
           { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(0.92, 0.98, 1.02), 0.65);
             vec3 q = vRest; float s = 0.0;
             for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; vec3 d = (q - e) / (ed * vec3(0.5, 0.38, 0.5)); d.y += 0.12; s = max(s, 1.0 - smoothstep(0.35, 1.0, length(d))); }
@@ -5296,7 +5296,7 @@ function skinShader(m, kind, g) {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.17, 0.22), lp * 0.8);
             // the mouth is split back toward the ears: a raw dark seam from each corner
             for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = vec2(mo.x + sg * ed * 0.3, mo.y - ed * 0.02), b = vec2(mo.x + sg * ed * 1.05, mo.y + ed * 0.3); vec2 ab = b - a; float t = clamp(dot(q.xy - a, ab) / dot(ab, ab), 0.0, 1.0);
-              float dd = length(q.xy - (a + ab * t)) / ed, w = 0.05 * (1.0 - t * 0.7); if (q.z > mo.z - ed * 0.9) { float k = 1.0 - smoothstep(w * 0.4, w, dd); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.02, 0.025), k);
+              float dd = length(q.xy - (a + ab * t)) / ed, w = 0.05 * (1.0 - t * 0.7); if (q.z > mo.z - ed * 0.9) { float k = 1.0 - smoothstep(w * 0.4, w, dd); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.12, 0.02, 0.025), vec3(0.03, 0.0, 0.0), rage), k);
                 diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(w, w * 3.0, dd)) * 0.35; } }
             // when it has you (rage): it turns to raw, wet, real-looking injury. Mottled, bruised skin; purple veins
             // standing out under it; red-rimmed sockets weeping blood; thick blood running from its mouth, wet and glossy
@@ -5319,24 +5319,28 @@ function skinShader(m, kind, g) {
               for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float r = length((q.xy - e.xy) / (ed * vec2(0.36, 0.26))); rim = max(rim, smoothstep(0.85, 1.0, r) * (1.0 - smoothstep(1.0, 1.3, r))); }
               diffuseColor.rgb *= mix(1.0, 0.35, s * rage);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.01, 0.012), s * 0.55 * rage);
-              // blood: tapering runs with a drop gathering at the end, dark and thick in the middle, fresher red at the edges
-              float bl = 0.0, thick = 0.0;
+              // blood: real runs. Smooth-edged, rounded in section (raised, so they catch the light), a bead gathering at the
+              // end of each, deep and nearly black where it is thick, thin and translucent red at the edges
+              float bl = 0.0, bh = 0.0;
               for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float sg = i == 0 ? 1.0 : -1.0;
                 for (int k = 0; k < 2; k++) { float ox = (k == 0 ? -0.04 : 0.1) * sg, len = (k == 0 ? 1.6 : 0.85) * clamp(0.3 + flow * (0.9 + 0.3 * float(k + i)), 0.3, 1.0);
-                  float dy = (e.y - ed * 0.12 - q.y) / ed, dx = (q.x - e.x) / ed - ox + 0.03 * sin(dy * 7.0 + float(k) * 2.0) + (hvn(vec2(dy * 6.0, float(k + i * 2))) - 0.5) * 0.03;
-                  float w = 0.075 * (1.0 - clamp(dy / len, 0.0, 1.0) * 0.5) + 0.04 * exp(-pow((dy - len) / 0.07, 2.0));
-                  float m = (1.0 - smoothstep(w * 0.55, w, abs(dx))) * smoothstep(0.0, 0.12, dy) * (1.0 - smoothstep(len, len + 0.05, dy));
-                  bl = max(bl, m); thick = max(thick, m * (1.0 - abs(dx) / max(w, 1e-3))); } }
+                  float dy = (e.y - ed * 0.12 - q.y) / ed, dx = (q.x - e.x) / ed - ox + 0.035 * sin(dy * 4.0 + float(k) * 2.0 + float(i));
+                  float w = 0.06 * (1.0 - clamp(dy / len, 0.0, 1.0) * 0.45) + 0.045 * exp(-pow((dy - len + 0.03) / 0.06, 2.0));
+                  float on = smoothstep(0.0, 0.1, dy) * (1.0 - smoothstep(len, len + 0.03, dy));
+                  float hgt = sqrt(max(0.0, 1.0 - pow(dx / w, 2.0))) * on;
+                  bh = max(bh, hgt); bl = max(bl, smoothstep(0.0, 0.18, hgt)); } }
               for (int k = 0; k < 6; k++) { float fk = float(k); float x0 = (fk - 2.5) * 0.16 + sin(fk * 3.1) * 0.04, len = (0.45 + 0.75 * fract(sin(fk * 7.7) * 91.3)) * clamp(0.25 + flow * (0.7 + 0.6 * fract(sin(fk * 3.3) * 51.7)), 0.25, 1.0);
-                float dy = (mo.y - ed * 0.12 - q.y) / ed, dx = (q.x - mo.x) / ed - x0 + 0.025 * sin(dy * 9.0 + fk) + (hvn(vec2(dy * 6.0, fk + 9.0)) - 0.5) * 0.03;
-                float w = 0.07 * (1.0 - clamp(dy / len, 0.0, 1.0) * 0.45) + 0.035 * exp(-pow((dy - len) / 0.06, 2.0));
-                float m = (1.0 - smoothstep(w * 0.55, w, abs(dx))) * smoothstep(-0.05, 0.05, dy) * (1.0 - smoothstep(len, len + 0.04, dy));
-                bl = max(bl, m); thick = max(thick, m * (1.0 - abs(dx) / max(w, 1e-3))); }
-              vec3 dm2 = (q - mo) / (ed * vec3(0.7, 0.32, 0.6)); float smear = (1.0 - smoothstep(0.55, 1.15, length(dm2 + vec3(0.0, 0.25, 0.0)))) * (0.6 + 0.4 * hvn(q.xy / ed * 6.0));
-              bl = max(bl, smear); thick = max(thick, smear * 0.6);
-              vec3 blood = mix(vec3(0.07, 0.002, 0.002), vec3(0.012, 0.0, 0.0), clamp(thick * 1.6, 0.0, 1.0));
-              diffuseColor.rgb = mix(diffuseColor.rgb, blood, bl * rage);
-              hryWet = max(hryWet, bl * rage);
+                float dy = (mo.y - ed * 0.12 - q.y) / ed, dx = (q.x - mo.x) / ed - x0 + 0.03 * sin(dy * 5.0 + fk);
+                float w = 0.065 * (1.0 - clamp(dy / len, 0.0, 1.0) * 0.4) + 0.045 * exp(-pow((dy - len + 0.03) / 0.055, 2.0));
+                float on = smoothstep(-0.05, 0.04, dy) * (1.0 - smoothstep(len, len + 0.03, dy));
+                float hgt = sqrt(max(0.0, 1.0 - pow(dx / w, 2.0))) * on;
+                bh = max(bh, hgt); bl = max(bl, smoothstep(0.0, 0.18, hgt)); }
+              // the mouth and chin coated, thickest at the lips
+              vec3 dm2 = (q - mo) / (ed * vec3(0.72, 0.34, 0.6)); float coat = 1.0 - smoothstep(0.5, 1.1, length(dm2 + vec3(0.0, 0.22, 0.0)) + (hvn(q.xy / ed * 3.0) - 0.5) * 0.35);
+              bh = max(bh, coat * 0.55); bl = max(bl, coat);
+              vec3 blood = mix(vec3(0.16, 0.006, 0.004), vec3(0.028, 0.0, 0.0), smoothstep(0.05, 0.7, bh));
+              diffuseColor.rgb = mix(diffuseColor.rgb, blood, bl * (0.55 + 0.45 * smoothstep(0.0, 0.35, bh)) * rage);
+              hryWet = max(hryWet, bl * rage); hryBH = max(hryBH, bh * rage);
             }
             // its hands: grimed with dirt and old dried blood, fresher blood smeared on the fingers, the fingertips gone dark and rotten
             if (rage > 0.0 && vHand > 0.5) {
@@ -5348,7 +5352,7 @@ function skinShader(m, kind, g) {
               float hb = smoothstep(0.5, 0.72, hvn(hp * 0.55 + 4.0) * 0.6 + hvn(hp * 1.9) * 0.4);
               hb = max(hb, tip * smoothstep(0.35, 0.6, hvn(hp * 1.3 + 2.0)));
               diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.045, 0.002, 0.002), vec3(0.012, 0.0, 0.0), hvn(hp * 3.0)), hb * 0.9 * rage);
-              hryWet = max(hryWet, hb * rage * 0.85);
+              hryWet = max(hryWet, hb * rage * 0.85); hryBH = max(hryBH, hb * 0.5 * rage);
             } }`);
     }
     if (dead) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -5366,6 +5370,10 @@ function skinShader(m, kind, g) {
       if (rage > 0.0 && vHand > 0.5) { vec2 hp = vRest.xy * 55.0 + vRest.zy * 40.0;
         float hh = hvn(hp * 2.2) * 0.4 + hvn(hp * 6.0) * 0.25 - (1.0 - smoothstep(0.0, 0.06, abs(hvn(hp * 0.9 + 3.0) - 0.5))) * 0.6;
         hh *= rage * ed * 0.018;
+        vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
+        vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }
+      if (hryBH > 0.0) { float hh = hryBH * ed * 0.05;
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
         normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }`);
@@ -6269,19 +6277,52 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     const sm = new THREE7.MeshPhysicalMaterial({ color: 262915, roughness: 0.5, clearcoat: 0.05, clearcoatRoughness: 0.4 });
     mats.push(sm);
     const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5).sub(headJ), er = g.eyeR;
-    for (const [xs, n] of [[-0.92, 4], [-0.6, 2], [0.55, 2], [0.88, 4]]) for (let j = 0; j < n; j++) {
-      const x = (xs + (Math.random() - 0.5) * 0.1) * ed, zf = () => em.z + er * 1.55 - (x / ed) ** 2 * ed * 0.32;
-      const w = () => (Math.random() - 0.5) * ed * 0.16;
-      const pts = [
-        new THREE7.Vector3(x * 0.5, em.y + ed * 1.15, em.z - ed * 0.25),
-        new THREE7.Vector3(x * 0.9 + w(), em.y + ed * 0.55, zf() - ed * 0.05),
-        new THREE7.Vector3(x + w(), em.y, zf()),
-        new THREE7.Vector3(x * 1.05 + w(), em.y - ed * 0.55, zf() - ed * 0.04),
-        new THREE7.Vector3(x * 1.1 + w(), mo.y - ed * 0.2, mo.z + er * 0.8 - (x / ed) ** 2 * ed * 0.35),
-        new THREE7.Vector3(x * 1.15 + w(), mo.y - ed * (0.9 + Math.random() * 0.6), mo.z - ed * 0.1 - (x / ed) ** 2 * ed * 0.3)
-      ];
-      const tg = new THREE7.TubeGeometry(new THREE7.CatmullRomCurve3(pts.flatMap((p, i) => i < pts.length - 1 ? [p, p.clone().lerp(pts[i + 1], 0.5).add(new THREE7.Vector3(w() * 0.6, 0, 0))] : [p])), 40, ed * (0.016 + Math.random() * 0.014), 5);
-      strands.add(new THREE7.Mesh(tg, sm));
+    const cs = ed * 0.09, front = /* @__PURE__ */ new Map(), ck = (x, y) => Math.round(x / cs) * 4096 + Math.round(y / cs);
+    for (let i = 0; i < g.pos.length / 3; i++) {
+      if (g.dom[i] !== DATA.bi.Head && g.dom[i] !== DATA.bi.Neck) continue;
+      const x = g.pos[i * 3] - headJ.x, y = g.pos[i * 3 + 1] - headJ.y, z = g.pos[i * 3 + 2] - headJ.z;
+      if (z < em.z - ed * 1.6) continue;
+      const k = ck(x, y);
+      if (!(front.get(k) > z)) front.set(k, z);
+    }
+    const surf = (x, y) => {
+      let best = null;
+      const cx0 = Math.round(x / cs), cy0 = Math.round(y / cs);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const z = front.get((cx0 + a) * 4096 + cy0 + b);
+        if (z != null && (best == null || z > best)) best = z;
+      }
+      return best;
+    };
+    const yTop = em.y + ed * 2.3;
+    for (const [xs, n] of [[-0.95, 6], [-0.62, 4], [0.58, 3], [0.9, 6]]) {
+      const ph = Math.random() * 6.28;
+      for (let j = 0; j < n; j++) {
+        const x0 = (xs + (Math.random() - 0.5) * 0.16) * ed, yBot = mo.y - ed * (1 + Math.random() * 0.7), r = ed * (0.017 + Math.random() * 0.012), pts = [];
+        let lastZ = null;
+        for (let y = yTop; y >= yBot; y -= ed * 0.1) {
+          const t = (yTop - y) / (yTop - yBot), x = x0 * (0.55 + 0.5 * Math.min(1, t * 2.2)) + Math.sin(t * 5 + ph + j * 0.7) * ed * 0.05 * t;
+          const sz = surf(x, y);
+          let z;
+          if (sz != null && y > mo.y - ed * 0.5) z = sz + (y > em.y + ed * 1.2 ? ed * 0.02 : ed * 0.045) + r;
+          else z = (lastZ ?? em.z) - ed * 0.04;
+          lastZ = z;
+          pts.push(new THREE7.Vector3(x, y, z));
+        }
+        if (pts.length < 4) continue;
+        const curve = new THREE7.CatmullRomCurve3(pts), segs = 60, rad = 5, tg = new THREE7.TubeGeometry(curve, segs, r, rad);
+        const P2 = tg.attributes.position, c = new THREE7.Vector3(), v = new THREE7.Vector3();
+        for (let i = 0; i <= segs; i++) {
+          curve.getPointAt(i / segs, c);
+          const f = 1 - 0.75 * Math.pow(i / segs, 1.6);
+          for (let k = 0; k <= rad; k++) {
+            const idx = i * (rad + 1) + k;
+            v.fromBufferAttribute(P2, idx).sub(c).multiplyScalar(f).add(c);
+            P2.setXYZ(idx, v.x, v.y, v.z);
+          }
+        }
+        strands.add(new THREE7.Mesh(tg, sm));
+      }
     }
   }
   const scale = (h || g.height) / g.height;

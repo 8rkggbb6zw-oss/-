@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "More realistic, scarier catch: her clouded, dilated dead eyes now lock onto you and follow you while her head twitches; the blood visibly runs further down her face while she holds you; strands of bloody saliva stretch between her jaws as her mouth gapes and trembles; finer, more natural cracks in her skin. Changed: script.js",
+ "note": "Hair and blood in the catch: every wet strand over her face now grows from her scalp under her hair and lies on the actual shape of her face down past her chin, tapering to fine ends, in clumps (no more strands starting in mid-air). The blood is realistic now: smooth raised runs that catch the light, a bead gathering at the end of each, nearly black where thick and thin translucent red at the edges, her mouth and chin coated, and the split at the corners of her mouth turned to dark wounds. Changed: script.js",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "e563547ee99aa286e46d8690d7123f7e2c5f8ea9"
+  "script.js": "6aa928e56d0713c4cb5cb3e98e8f54e30e8dab51"
  },
  "date": "2026-12-18"
 }
