@@ -30,9 +30,7 @@ const GradeShader = {
       uv += distort * 0.006 * vec2(sin(uv.y*38.0 + time*9.0), cos(uv.x*31.0 + time*7.0));
       uv += memory * 0.0012 * vec2(sin(uv.y*12.0 + time*1.3), 0.0);
       // the catch: the picture tears in horizontal bands and jumps
-      float tk = floor(time * 24.0), row = floor(vUv.y * 36.0);
-      uv.x += scare * step(0.87, hash(vec2(row, tk))) * (hash(vec2(tk, row * 1.7)) - 0.5) * 0.09;
-      uv.y += scare * step(0.9, hash(vec2(tk, 5.0))) * (hash(vec2(tk, 6.0)) - 0.5) * 0.05;
+      float tk = floor(time * 24.0);
       vec2 d = uv - 0.5;
       float ca = 0.0012 + distort * 0.008 + memory * 0.0025 + scare * 0.009 * hash(vec2(tk, 2.0));
       vec3 c = vec3(texture2D(tDiffuse, uv + d*ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d*ca).b);
@@ -47,13 +45,10 @@ const GradeShader = {
       c *= 1.0 - memory * 0.06 * hash(vec2(floor(time*24.0), 1.0));
       float n = hash(uv * res + fract(time * 13.7) * 100.0) - 0.5;
       c += n * (grain + memory * 0.04) * (1.2 - l);
-      // the catch: blood-red, hard contrast, the dark closing in, the odd frame burnt negative
-      vec3 red = vec3(l * 2.1 + 0.03, l * 0.16, l * 0.12);
-      c = mix(c, red, scare * (0.2 + 0.45 * step(0.7, hash(vec2(tk, 3.0)))));
-      c = max((c - 0.1) * (1.0 + scare * 0.25) + 0.1, 0.0);
-      c *= mix(1.0, smoothstep(0.85, 0.12, length(d * vec2(1.0, 0.85))), scare * 0.75);
-      c = mix(c, vec3(0.9, 0.85, 0.8) - c, scare * step(0.94, hash(vec2(tk, 9.0))));
-      c += n * scare * 0.12;
+      // the catch: like a camera's eye in the dark: colour drained, the dark closing in, sensor noise
+      c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.96, 1.0, 1.04), scare * 0.35);
+      c *= mix(1.0, smoothstep(0.9, 0.15, length(d * vec2(1.0, 0.85))), scare * 0.7);
+      c += n * scare * 0.08;
       c = mix(c, vec3(1.0, 0.95, 0.86), flash);
       c *= 1.0 - fade;
       gl_FragColor = vec4(c, 1.0);
