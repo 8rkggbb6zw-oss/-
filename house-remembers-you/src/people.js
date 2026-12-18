@@ -492,7 +492,7 @@ function skinShader(m, kind, g) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vHand = hand;');
       // sunken, bruised sockets; blue-grey lips; the colour drained out of everything
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vHand; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow; uniform vec2 gdir;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.04, hryWet);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (rage > 0.0) roughnessFactor *= 0.8 + 0.4 * hvn(vRest.xy * 90.0 + vRest.zy * 40.0);\nroughnessFactor = mix(roughnessFactor, 0.04, hryWet);')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float hryWet = 0.0, hryBH = 0.0;
           { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(0.92, 0.98, 1.02), 0.65);
@@ -564,6 +564,29 @@ function skinShader(m, kind, g) {
               bc = mix(bc, vec3(0.02, 0.0, 0.0), smoothstep(0.2, 0.85, bh));
               diffuseColor.rgb = mix(skinC, bc, rage);
               hryWet = max(hryWet, max(smoothstep(0.1, 0.45, bh), film * 0.3) * rage); hryBH = max(hryBH, bh * rage);
+            }
+            // its throat and chest: the same dead skin as the face. Grey-green pallor pooling purple, the veins gone dark and marbled
+            // under it, grime in the creases, and the blood from its chin carrying on down its throat
+            if (rage > 0.0 && vHand < 0.5 && q.y < mo.y - ed * 0.85) {
+              vec2 bp = vec2(q.x + q.z * 0.6, q.y) / ed; float dn = clamp((mo.y - ed * 0.85 - q.y) / (ed * 1.2), 0.0, 1.0);
+              float l2 = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, l2 * vec3(0.86, 0.9, 0.8), 0.6 * rage);
+              float mot = hvn(bp * 1.4 + 5.0) * 0.6 + hvn(bp * 4.2 + 2.0) * 0.4;
+              diffuseColor.rgb *= mix(vec3(0.85), vec3(0.62, 0.5, 0.66), smoothstep(0.4, 0.82, mot) * rage);
+              vec2 vp = bp * 2.6 + 0.9 * vec2(hvn(bp * 1.1 + 4.0), hvn(bp * 1.1 + 9.0));
+              float mv = (1.0 - smoothstep(0.0, 0.045, abs(hvn(vp) - 0.5))) * 0.8 + (1.0 - smoothstep(0.0, 0.03, abs(hvn(vp * 2.7 + 3.0) - 0.5))) * 0.4;
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.36, 0.48), min(1.0, mv) * 0.7 * rage);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.085, 0.065), smoothstep(0.45, 0.85, hvn(bp * 7.0 + 1.0) * 0.6 + hvn(bp * 16.0) * 0.4) * 0.4 * rage);
+              float tb = 0.0;
+              for (int n = 0; n < 4; n++) { float fn = float(n); float x0 = (fn - 1.5) * 0.28 + sin(fn * 4.1) * 0.06; float yy = (mo.y - ed * 0.85 - q.y) / ed;
+                float ln = (0.6 + 0.9 * fract(sin(fn * 5.7) * 41.3)) * clamp(flow * 1.3, 0.25, 1.0);
+                float mid = x0 + 0.05 * sin(yy * 3.1 + fn * 2.0) + 0.02 * sin(yy * 9.0 + fn);
+                float w = 0.05 * (1.0 - 0.4 * clamp(yy / ln, 0.0, 1.0)) + 0.035 * exp(-pow((yy - ln + 0.03) / 0.06, 2.0));
+                tb = max(tb, sqrt(max(0.0, 1.0 - pow((q.x / ed - mid) / w, 2.0))) * (1.0 - smoothstep(ln, ln + 0.03, yy))); }
+              tb = max(tb, (1.0 - smoothstep(0.0, 0.35, (mo.y - ed * 0.85 - q.y) / ed)) * smoothstep(0.35, 0.65, hvn(bp * 5.0)) * 0.7);
+              { vec3 sk = diffuseColor.rgb; vec3 c2 = mix(sk, sk * vec3(0.45, 0.06, 0.05), smoothstep(0.0, 0.15, tb) * 0.95);
+                c2 = mix(c2, vec3(0.06, 0.012, 0.008), smoothstep(0.02, 0.1, tb) * (1.0 - smoothstep(0.1, 0.3, tb)) * 0.5); c2 = mix(c2, vec3(0.02, 0.0, 0.0), smoothstep(0.25, 0.9, tb));
+                diffuseColor.rgb = mix(sk, c2, rage); }
+              hryWet = max(hryWet, smoothstep(0.1, 0.45, tb) * rage); hryBH = max(hryBH, tb * rage * 0.8);
             }
             // its hands: grimed with dirt and old dried blood, fresher blood smeared on the fingers, the fingertips gone dark and rotten
             if (rage > 0.0 && vHand > 0.5) {
@@ -734,12 +757,19 @@ function shroud() {
           float st = 1.0 - smoothstep(r0 * 0.7, r0 * 1.3, length(vec2(vRest.x * 1.2, (vRest.y - ny) * 0.9)));
           float lane = fb(vec2(vRest.x * 26.0, 3.0)), run = smoothstep(0.55, 0.7, lane) * smoothstep(top * (0.45 + 0.2 * fb(vec2(vRest.x * 9.0, 7.0))), ny, vRest.y) * step(vRest.y, ny);
           float bloodK = clamp(max(st, run) * (0.75 + 0.25 * fb(vRest.xy * 30.0)), 0.0, 1.0) * gore;
-          diffuseColor.rgb *= 1.0 - gore * 0.35;
+          diffuseColor.rgb *= 1.0 - gore * 0.4;
+          // filthy: grime ground into it, mildew, and the neckline soaked through, dark with blood and the water off its hair
+          float soil = fb(vRest.xy * 11.0 + vRest.zy * 8.0), col = smoothstep(top * 0.84, top * 0.95, vRest.y + (fb(vec2(vRest.x * 18.0, 5.0)) - 0.5) * top * 0.08);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.1, 0.07), clamp(smoothstep(0.42, 0.75, soil) * 0.6 + col * 0.5, 0.0, 0.85) * gore);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.66, 0.52), smoothstep(0.6, 0.8, fb(vRest.xy * 6.0 + 4.0)) * 0.6 * gore);
+          float cb = col * smoothstep(0.3, 0.6, fb(vec2(vRest.x * 12.0, vRest.y * 4.0)));
+          float drip = smoothstep(0.6, 0.72, fb(vec2(vRest.x * 40.0, 1.0))) * smoothstep(top * (0.62 + 0.15 * fb(vec2(vRest.x * 13.0, 3.0))), top * 0.86, vRest.y);
+          bloodK = max(bloodK, clamp(max(cb, drip) * (0.7 + 0.3 * fb(vRest.xy * 34.0)), 0.0, 1.0) * gore);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.06, 0.003, 0.002), vec3(0.018, 0.0, 0.0), fb(vRest.xy * 20.0)), bloodK);
           wetK = max(wetK, bloodK);
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK);')
-      .replace('#include <opaque_fragment>', KNEE + '\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(1.0, 0.1, gore * smoothstep(top * 0.55, top * 0.75, vRest.y)); outgoingLight = outgoingLight / (1.0 + dot(outgoingLight, vec3(0.333)) * 2.0 * gore);\n' + KNEE + '\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'hry-shroud';
   return (SHROUD = m);
@@ -1108,7 +1138,7 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     // for when it has you: clouded dead eyes, and soaked strands of hair plastered down across its face
     deadEye = deadEyeTex();
     strands = new THREE.Group(); strands.visible = false; head.add(strands);
-    const sm = new THREE.MeshPhysicalMaterial({ color: 0x040303, roughness: 0.5, clearcoat: 0.05, clearcoatRoughness: 0.4 }); mats.push(sm); // shares the teeth's shader, so nothing compiles mid-scare
+    const sm = new THREE.MeshPhysicalMaterial({ color: 0x090706, roughness: 0.4, clearcoat: 0.12, clearcoatRoughness: 0.35 }); mats.push(sm); // shares the teeth's shader, so nothing compiles mid-scare
     const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5).sub(headJ), er = g.eyeR;
     // the front of the face as a height field, from the head's own skin, so the strands lie on it rather than float
     const cs = ed * 0.09, front = new Map(), ck = (x, y) => Math.round(x / cs) * 4096 + Math.round(y / cs);
@@ -1117,23 +1147,31 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
       const k = ck(x, y); if (!(front.get(k) > z)) front.set(k, z); }
     const surf = (x, y) => { let best = null; const cx0 = Math.round(x / cs), cy0 = Math.round(y / cs); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const z = front.get((cx0 + a) * 4096 + cy0 + b); if (z != null && (best == null || z > best)) best = z; } return best; };
     const yTop = em.y + ed * 2.3;
-    for (const [xs, n] of [[-0.95, 6], [-0.62, 4], [0.58, 3], [0.9, 6]]) {
-      const ph = Math.random() * 6.28;
-      for (let j = 0; j < n; j++) {
-        const x0 = (xs + (Math.random() - 0.5) * 0.16) * ed, yBot = mo.y - ed * (1.0 + Math.random() * 0.7), r = ed * (0.017 + Math.random() * 0.012), pts = [];
-        let lastZ = null;
-        for (let y = yTop; y >= yBot; y -= ed * 0.1) {
-          const t = (yTop - y) / (yTop - yBot), x = x0 * (0.55 + 0.5 * Math.min(1, t * 2.2)) + Math.sin(t * 5 + ph + j * 0.7) * ed * 0.05 * t;
-          const sz = surf(x, y); let z;
-          if (sz != null && y > mo.y - ed * 0.5) z = sz + (y > em.y + ed * 1.2 ? ed * 0.02 : ed * 0.045) + r; // tucked under the hair up top, lying on the skin below
-          else z = (lastZ ?? em.z) - ed * 0.04; // past the chin it just hangs
-          lastZ = z; pts.push(new THREE.Vector3(x, y, z));
-        }
-        if (pts.length < 4) continue;
-        const curve = new THREE.CatmullRomCurve3(pts), segs = 60, rad = 5, tg = new THREE.TubeGeometry(curve, segs, r, rad);
-        const P = tg.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
-        for (let i = 0; i <= segs; i++) { curve.getPointAt(i / segs, c); const f = 1 - 0.75 * Math.pow(i / segs, 1.6); for (let k = 0; k <= rad; k++) { const idx = i * (rad + 1) + k; v.fromBufferAttribute(P, idx).sub(c).multiplyScalar(f).add(c); P.setXYZ(idx, v.x, v.y, v.z); } } // tapering to fine ends
-        strands.add(new THREE.Mesh(tg, sm)); } }
+    // wet hair hangs in a few heavy ropes, each a bundle of fine strands that part and rejoin along its length; every rope drifts
+    // and waves its own way so they cross, and a few loose strands stray off them. All of them start under the hair at the scalp.
+    const tube = (fx, yBot, r, flat) => { const pts = []; let lastZ = null;
+      for (let y = yTop; y >= yBot; y -= ed * 0.08) { const t = (yTop - y) / (yTop - yBot), [x, dz] = fx(t);
+        const sz = surf(x, y); let z;
+        if (sz != null && y > mo.y - ed * 0.5) z = sz + (y > em.y + ed * 1.2 ? ed * 0.02 : ed * 0.04) + r + dz; // tucked under the hair up top, lying on the skin below
+        else z = (lastZ ?? em.z) - ed * 0.04; // past the chin it just hangs
+        lastZ = z; pts.push(new THREE.Vector3(x, y, z)); }
+      if (pts.length < 4) return;
+      const curve = new THREE.CatmullRomCurve3(pts), segs = 56, rad = 4, tg = new THREE.TubeGeometry(curve, segs, r, rad);
+      const P = tg.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+      for (let i = 0; i <= segs; i++) { curve.getPointAt(i / segs, c); const f = 1 - 0.8 * Math.pow(i / segs, 1.8); for (let k = 0; k <= rad; k++) { const idx = i * (rad + 1) + k; v.fromBufferAttribute(P, idx).sub(c).multiplyScalar(f); v.z *= flat; v.add(c); P.setXYZ(idx, v.x, v.y, v.z); } } // tapering to fine ends
+      strands.add(new THREE.Mesh(tg, sm)); };
+    const R = Math.random;
+    for (const [xs, ropes] of [[-0.95, 2], [-0.6, 2], [0.6, 1], [0.92, 2]]) {
+      for (let j = 0; j < ropes; j++) {
+        const x0 = (xs + (R() - 0.5) * 0.2) * ed, drift = (R() - 0.5) * 0.35 * ed, fq = 3 + R() * 4, amp = ed * (0.03 + R() * 0.06), ph = R() * 6.28, yB = mo.y - ed * (1.0 + R() * 0.7);
+        const path = t => x0 * (0.55 + 0.5 * Math.min(1, t * 2.2)) + drift * t * t + Math.sin(t * fq + ph) * amp * t;
+        const n = 5 + Math.floor(R() * 3), split = 2 + R() * 2.5, ph2 = R() * 6.28;
+        for (let k = 0; k < n; k++) { const off = (k / (n - 1) - 0.5) * 2, o2 = (R() - 0.5) * 0.6;
+          tube(t => [path(t) + ed * 0.04 * (off + o2 * Math.sin(t * 9 + k)) * (0.25 + 0.75 * Math.abs(Math.sin(t * split + ph2 + k * 0.3))) * Math.min(1, t * 4 + 0.3), ed * 0.006 * Math.sin(t * 7 + k * 2)],
+            yB - R() * ed * 0.25, ed * (0.008 + R() * 0.005), 0.7); }
+        for (let k = 0; k < 2; k++) { const fo = (R() - 0.5) * 0.5 * ed, fp = R() * 6.28; // strays
+          tube(t => [path(t) + fo * t + Math.sin(t * 11 + fp) * ed * 0.04 * t, 0], yB + R() * ed * 0.4, ed * (0.004 + R() * 0.003), 1); }
+      } }
   }
 
   // scale the body to the asked-for height

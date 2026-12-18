@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "Blood made realistic (no more painted-on look): it now runs downhill the way her head is actually tilted, meandering, swelling and narrowing, splitting into thinner rivulets and beading at the ends; thin blood is a translucent red film you can see her skin through, it dries brown at the edges and only goes dark where it pools; drops are spattered round her mouth and there's a wiped smear on her chin. Her hands are now smeared and soaked in irregular patches instead of stripes. Changed: script.js",
+ "note": "script.js changed: the jump scare face is more realistic. Matte skin instead of a plastic shine, dull dead eyes that only catch a pinpoint of light, wet hair hanging in heavy ropes of fine strands, and a filthy, blood-soaked gown that no longer glows white. Her throat gets the same dead skin and blood. index.html and style.css are unchanged.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "83f88df9c3dab54a5bb2857d9460b5f3497b75d7"
+  "script.js": "aed2ad566f3628154a3cba5bf9ff34d8a30d1503"
  },
  "date": "2026-12-18"
 }
