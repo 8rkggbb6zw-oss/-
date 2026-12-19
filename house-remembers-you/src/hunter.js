@@ -335,14 +335,14 @@ export class Hunter {
     J.hips.rotation.set(0, 0, 0); J.head.rotation.set(-0.4, 0, 0.28); J.neck.rotation.set(0.05, 0, 0.1); J.torso.rotation.set(0.32, 0, 0);
     J.shL.rotation.set(-1.35, 0, 1.5); J.shR.rotation.set(-1.35, 0, -1.5); J.elL.rotation.set(-0.3, 0, 0); J.elR.rotation.set(-0.3, 0, 0);
     J.hpL.rotation.set(0, 0, 0); J.hpR.rotation.set(0, 0, 0); J.knL.rotation.set(0, 0, 0); J.knR.rotation.set(0, 0, 0);
-    f.setJaw(2.1); f.jawOpen = 2.1; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.5;
+    f.setJaw(1.7); f.jawOpen = 1.7; this.drips.visible = false; if (f.P && f.P.eyeM) f.P.eyeM.emissiveIntensity = 0.5;
     const face = f.P && f.P.skin.userData.face; if (face) { face.rage.value = 1; face.rs.value = f.P.root.getWorldScale(new V()).x; } // veins, hollow sockets, black tears, blood
     if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1.12); // eyes bulging
     const eyeMap = f.P && f.P.eyeM.map; if (f.P && f.P.deadEye) { f.P.eyeM.map = f.P.deadEye; f.P.eyeM.emissiveIntensity = 0; } if (f.P && f.P.strands) f.P.strands.visible = true; // clouded dead eyes; wet hair across its face
     // real skin is matte with an oily sheen, not lacquered; dead eyes are dull and clouded, catching the light only as a pinpoint
     const sk = f.P && f.P.skin, skWas = sk && [sk.roughness, sk.clearcoat, sk.clearcoatRoughness, sk.sheen], envWas = f.P && f.P.eyeM.envMapIntensity;
     if (sk) { sk.roughness = 0.6; sk.clearcoat = 0.08; sk.clearcoatRoughness = 0.45; sk.sheen = 0.3; } const eyeR = f.P && f.P.eyeM.roughness, eyeC = f.P && f.P.eyeM.color.clone(); if (f.P) { f.P.eyeM.envMapIntensity = 0.05; f.P.eyeM.roughness = 0.7; f.P.eyeM.color.multiplyScalar(0.5); f.P.eyeM.specularIntensity = 0; f.P.eyeM.clearcoat = 0.3; }
-    if (face) face.flow.value = 0; if (f.P && f.P.drool) { f.P.drool.group.visible = true; f.P.drool.update(2.1); } // blood starts running; drool strung across its mouth
+    if (face) face.flow.value = 0; if (f.P && f.P.drool) { f.P.drool.group.visible = true; f.P.drool.update(1.7); } // blood starts running; drool strung across its mouth
     const eyeQ = f.P ? f.P.eyes.map(e => e.quaternion.clone()) : []; const camW = new V();
     const shrs = f.P ? f.P.mats.filter(m => m.userData && m.userData.gore) : [], shrC = shrs.map(m => m.color.clone()); for (const m of shrs) { m.userData.gore.value = 1; m.color.multiplyScalar(0.42); } // blood soaked down its front, and filthy rather than bright
     const fangC = f.P && f.P.fangs && f.P.fangs.mat.color.getHex(); if (fangC) f.P.fangs.mat.color.setHex(0x8a4a3a); // blood on its teeth
@@ -369,7 +369,7 @@ export class Hunter {
       g.G.distort.value = Math.max(0.25, 1 - t * 4); // the first hit smears; then the face comes clear
       // its head jerks and its jaw chatters; the flashlight stutters in your shaking hand
       if (Math.random() < dt * 22) J.head.rotation.set(-0.4 + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.28 + (Math.random() - 0.5) * 0.4); // cocked over, as if its neck were broken
-      const jw = 1.85 + Math.abs(Math.sin(t * 31)) * 0.35 + (Math.random() - 0.5) * 0.15; f.setJaw(jw); if (f.P && f.P.drool) f.P.drool.update(jw);
+      const jw = 1.5 + Math.abs(Math.sin(t * 31)) * 0.25 + (Math.random() - 0.5) * 0.1; f.setJaw(jw); if (f.P && f.P.drool) f.P.drool.update(jw);
       if (face) face.flow.value = Math.min(1, t / 1.1); // the blood runs further down its face while you watch
       if (f.P) { g.camera.getWorldPosition(camW); for (const e of f.P.eyes) e.lookAt(camW); } // its eyes stay locked on yours
       const dark = Math.random() < 0.14; g.flashPower = dark ? 0.04 : 0.2 + Math.random() * 0.1; fl.i = dark ? 0.04 : 0.42 + Math.random() * 0.18;

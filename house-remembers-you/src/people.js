@@ -492,7 +492,7 @@ function skinShader(m, kind, g) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand; varying float vJw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vHand = hand; vJw = length(jawD);');
       // sunken, bruised sockets; blue-grey lips; the colour drained out of everything
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vHand; varying float vJw; uniform float jm; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow; uniform vec2 gdir; uniform float rs; uniform float jaw;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (rage > 0.0) roughnessFactor *= 0.8 + 0.4 * hvn(vRest.xy * 90.0 + vRest.zy * 40.0);\nroughnessFactor = mix(roughnessFactor, 0.04, hryWet);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (rage > 0.0) roughnessFactor *= 0.8 + 0.4 * hvn(vRest.xy * 90.0 + vRest.zy * 40.0);\nroughnessFactor = mix(roughnessFactor, 0.14, hryWet);')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float hryWet = 0.0, hryBH = 0.0;
           // its mouth is a real opening, not a dark patch: the skin that joins its lips tears open as the jaw drops (found by how far
@@ -502,7 +502,7 @@ function skinShader(m, kind, g) {
             if (length(mq * vec2(0.75, 1.0)) < 0.9 && vRest.z > mo.z - ed * 0.7) {
               float aD = length(cross(dFdx(vViewPosition), dFdy(vViewPosition))), aR = length(cross(dFdx(vRest), dFdy(vRest))) * rs * rs;
               float st = aD / max(aR, 1e-14), w = vJw / jm, mid = 1.0 - abs(w - 0.5) * 2.0;
-              if (st > 2.0) { if (mid > 0.55) discard; hryLip = smoothstep(0.25, 0.55, mid); }
+              if (st > 2.0) { if (mid > 0.38) discard; hryLip = smoothstep(0.12, 0.38, mid); }
             } }
           { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(0.92, 0.98, 1.02), 0.65);
             vec3 q = vRest; float s = 0.0;
@@ -510,6 +510,9 @@ function skinShader(m, kind, g) {
             diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.24, 0.3), s);
             vec3 dm = (q - mo - vec3(0.0, -ed * 0.04, ed * 0.12)) / (ed * vec3(0.45, 0.16, 0.4)); float lp = 1.0 - smoothstep(0.4, 1.0, length(dm));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.17, 0.22), lp * 0.8);
+            { float cr = abs(sin((q.x - mo.x) / ed * 60.0 + hvn(q.xy / ed * 7.0) * 4.0)), crease = 1.0 - smoothstep(0.0, 0.3, cr);
+              diffuseColor.rgb *= 1.0 - lp * crease * 0.45; // the fine vertical cracks of dry lips
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.02, 0.018), lp * smoothstep(0.55, 0.75, hvn(q.xy / ed * 13.0)) * 0.8 * rage); } // dried blood caked on them
             // the mouth is split back toward the ears: a raw dark seam from each corner
             for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = vec2(mo.x + sg * ed * 0.3, mo.y - ed * 0.02), b = vec2(mo.x + sg * ed * 1.05, mo.y + ed * 0.3); vec2 ab = b - a; float t = clamp(dot(q.xy - a, ab) / dot(ab, ab), 0.0, 1.0);
               float dd = length(q.xy - (a + ab * t)) / ed, w = 0.05 * (1.0 - t * 0.7); if (q.z > mo.z - ed * 0.9) { float k = 1.0 - smoothstep(w * 0.4, w, dd); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.12, 0.02, 0.025), vec3(0.03, 0.0, 0.0), rage), k);
@@ -639,7 +642,7 @@ function skinShader(m, kind, g) {
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
         normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }
-      if (hryBH > 0.0) { float hh = hryBH * hryBH * ed * 0.045; // eased in at the edges, so the raised blood doesn't step
+      if (hryBH > 0.0) { float hh = hryBH * hryBH * ed * 0.014; // blood is a thin film: barely raised, so it never looks like worms // eased in at the edges, so the raised blood doesn't step
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
         normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }`);
@@ -1128,20 +1131,27 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     for (let i = 0; i < g.pos.length / 3; i++) { const jx = g.jaw[i * 3], jy = g.jaw[i * 3 + 1], jz = g.jaw[i * 3 + 2]; if (jx * jx + jy * jy + jz * jz < 1e-10) continue; const dx = g.pos[i * 3] - g.mouth.x, dy = g.pos[i * 3 + 1] - g.mouth.y, dz = g.pos[i * 3 + 2] - g.mouth.z; if (dy < 0 && dx * dx + dy * dy + dz * dz < (ed * 0.45) ** 2) { jd.x += jx; jd.y += jy; jd.z += jz; jn++; } }
     if (jn) jd.multiplyScalar(1 / jn);
     const fm = new THREE.MeshPhysicalMaterial({ color: 0xe0d6b8, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.1, vertexColors: true }); mats.push(fm);
-    const row = (up) => { const grp = new THREE.Group(); const n = 13;
-      for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, len = ed * (0.13 + Math.random() * 0.09) * (1 - Math.abs(t) * 0.35);
-        const broken = Math.random() < 0.2, L2 = broken ? len * (0.45 + Math.random() * 0.2) : len;
-        const cg = new THREE.ConeGeometry(ed * (0.018 + Math.random() * 0.01), L2, 6, 3, false); cg.translate(0, -L2 / 2, 0);
-        { const P = cg.attributes.position, C = new Float32Array(P.count * 3), tint = 0.75 + Math.random() * 0.35;
-          for (let k = 0; k < P.count; k++) { const f = Math.min(1, -P.getY(k) / L2); // 0 at the root, 1 at the tip
-            if (broken && f > 0.9) P.setX(k, P.getX(k) * 2.2); // a snapped, blunt end
-            const r = (0.32 + 0.6 * f) * tint, gC = (0.2 + 0.62 * f) * tint, b = (0.12 + 0.5 * f) * tint; C[k * 3] = r; C[k * 3 + 1] = gC; C[k * 3 + 2] = b; }
-          cg.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
+    // its teeth: real teeth, gone bad. Chisel-edged incisors, pointed canines, stubby back teeth; crowded, tilted, chipped,
+    // stained brown at the gumline and yellow-grey at the edge, a few missing, so it reads as a mouth and not a prop
+    const row = (up) => { const grp = new THREE.Group(); const n = 15;
+      for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, at = Math.abs(t); if (Math.random() < 0.12) continue; // a gap
+        const kindT = at < 0.16 ? 0 : at < 0.32 ? 1 : at < 0.48 ? 2 : 3; // incisor, lateral, canine, premolar
+        const w = ed * [0.046, 0.038, 0.04, 0.043][kindT] * (0.9 + Math.random() * 0.2), L = ed * [0.17, 0.15, 0.2, 0.12][kindT] * (up ? 1 : 0.8) * (0.85 + Math.random() * 0.3);
+        const tipR = kindT === 2 ? 0.3 : kindT === 3 ? 0.85 : 1.0, flat = kindT < 2 ? 0.42 : kindT === 2 ? 0.7 : 0.85;
+        const cg = new THREE.CylinderGeometry(w * 0.72, w * tipR, L, 10, 5, false); cg.translate(0, -L / 2, 0);
+        { const P = cg.attributes.position, C = new Float32Array(P.count * 3), tint = 0.8 + Math.random() * 0.3, chip = Math.random() < 0.3;
+          for (let k = 0; k < P.count; k++) { let x = P.getX(k), y = P.getY(k), z = P.getZ(k); const f = Math.min(1, -y / L);
+            const bulge = 1 + 0.18 * Math.sin(Math.PI * Math.min(1, f * 1.3)); x *= bulge; z *= bulge * flat; // a crown, wider than its neck
+            if (f > 0.97) y -= (Math.sin(x / w * 5 + i) * 0.04 + (chip && x > 0 ? 0.25 : 0)) * L * -1; // a worn, uneven biting edge; some chipped
+            P.setXYZ(k, x, y, z);
+            const stain = Math.max(0, 1 - f * 2.5), r = (0.78 - 0.45 * stain) * tint, gC = (0.7 - 0.48 * stain) * tint, b = (0.52 - 0.4 * stain) * tint;
+            const edge = Math.max(0, (f - 0.85) / 0.15) * 0.12; C[k * 3] = r - edge; C[k * 3 + 1] = gC - edge * 0.8; C[k * 3 + 2] = b + edge * 0.3; }
+          cg.setAttribute('color', new THREE.BufferAttribute(C, 3)); cg.computeVertexNormals(); }
         if (!up) cg.rotateX(Math.PI);
-        const m = new THREE.Mesh(cg, fm); m.position.set(t * ed * 0.42, up ? ed * 0.03 : -ed * 0.03, -(t * t) * ed * 0.3 - ed * 0.02);
-        m.rotation.set((Math.random() - 0.5) * 0.3 + (up ? 0.15 : -0.15), 0, (Math.random() - 0.5) * 0.35); grp.add(m); }
-      // the gums the needles grow from: a swollen, wet, dark red ridge following the row
-      { const pts = []; for (let i = 0; i <= 16; i++) { const t = (i / 16) * 2.3 - 1.15; pts.push(new THREE.Vector3(t * ed * 0.42, (up ? 1 : -1) * ed * 0.05, -(t * t) * ed * 0.3 - ed * 0.06)); }
+        const m = new THREE.Mesh(cg, fm); m.position.set(t * ed * 0.52 + (Math.random() - 0.5) * ed * 0.012, up ? ed * 0.055 : -ed * 0.055, -(t * t) * ed * 0.42 - ed * 0.03);
+        m.rotation.set((Math.random() - 0.5) * 0.18 + (up ? 0.1 : -0.1), -t * 0.9 + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.2); grp.add(m); }
+      // the gums the teeth grow from: a swollen, wet, dark red ridge following the row
+      { const pts = []; for (let i = 0; i <= 16; i++) { const t = (i / 16) * 2.3 - 1.15; pts.push(new THREE.Vector3(t * ed * 0.52, (up ? 1 : -1) * ed * 0.05, -(t * t) * ed * 0.42 - ed * 0.06)); }
         const gg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, ed * 0.04, 8); lumpy(gg, ed * 0.008); depthShade(gg); const gm = new THREE.Mesh(gg, gumM); gm.scale.set(1, 0.7, 1); grp.add(gm); }
       if (!up) { const tg = new THREE.SphereGeometry(ed * 0.3, 24, 14); const P = tg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); if (y > 0) P.setY(i, y - ed * 0.07 * Math.exp(-((x / (ed * 0.06)) ** 2))); } lumpy(tg, ed * 0.012); tg.computeVertexNormals(); depthShade(tg);
         const tm = new THREE.Mesh(tg, tongueM); tm.scale.set(0.85, 0.3, 1.0); tm.position.set(0, -ed * 0.17, -ed * 0.42); grp.add(tm); } // its tongue, lying in the floor of the mouth

@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "script.js changed: the jump scare is more realistic. Her eyes no longer glow; they're dull, dead eyeballs with only a faint wet glint. Her wet hair hangs in locks instead of breaking up into dotted lines. The blocky, pixelated texture on her skin and blood is smoothed out. Her hands are grey and mottled instead of clean white, with less plastic shine. The inside of her mouth is less glossy. index.html and style.css are unchanged.",
+ "note": "script.js changed: her mouth looks real. The comb of identical needles is replaced with real teeth gone bad: chisel-edged front teeth, pointed canines, and stubby back teeth. They're crowded, chipped and stained, with a few missing. Her jaw opens like a real scream instead of stretching her chin into a beak. Her lips are dry, cracked and blue-grey, with dried blood on them. The blood on her face lies flat instead of looking like raised red worms. index.html and style.css are unchanged.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "d188be8dd9e89c30e4c79b319731de4d8653baca"
+  "script.js": "661788e2c43143cc728913e337dd5ce5feffc21b"
  },
  "date": "2026-12-19"
 }
