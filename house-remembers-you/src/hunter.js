@@ -205,7 +205,7 @@ export class Hunter {
     f.jawOpen = chase ? 1.0 + Math.sin(this.t * 1.3) * 0.25 : 0.3 + Math.sin(this.t * 0.4) * 0.1;
     const vis = r.visible; f.update(dt, this.t); r.visible = vis;
     // eyeshine: when your torch is on it and it faces you, its eyes light up
-    if (f.P && f.P.eyeM) { const dx = g.pos.x - this.pos.x, dz = g.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1, facing = (dx * Math.sin(this.dir) + dz * Math.cos(this.dir)) / d;
+    if (f.P && f.P.eyeM && !this.catching) { const dx = g.pos.x - this.pos.x, dz = g.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1, facing = (dx * Math.sin(this.dir) + dz * Math.cos(this.dir)) / d;
       f.P.eyeM.emissiveIntensity = g.flashOn && d < 14 ? Math.max(0, facing) ** 3 * 2.2 : 0.08; }
     this.walkT += dt * (2.5 + this.speed * (chase ? 5.5 : 4.2));
     this.traces(dt);
@@ -341,7 +341,7 @@ export class Hunter {
     const eyeMap = f.P && f.P.eyeM.map; if (f.P && f.P.deadEye) { f.P.eyeM.map = f.P.deadEye; f.P.eyeM.emissiveIntensity = 0; } if (f.P && f.P.strands) f.P.strands.visible = true; // clouded dead eyes; wet hair across its face
     // real skin is matte with an oily sheen, not lacquered; dead eyes are dull and clouded, catching the light only as a pinpoint
     const sk = f.P && f.P.skin, skWas = sk && [sk.roughness, sk.clearcoat, sk.clearcoatRoughness, sk.sheen], envWas = f.P && f.P.eyeM.envMapIntensity;
-    if (sk) { sk.roughness = 0.6; sk.clearcoat = 0.08; sk.clearcoatRoughness = 0.45; sk.sheen = 0.3; } const eyeR = f.P && f.P.eyeM.roughness; if (f.P) { f.P.eyeM.envMapIntensity = 0.05; f.P.eyeM.roughness = 0.7; }
+    if (sk) { sk.roughness = 0.6; sk.clearcoat = 0.08; sk.clearcoatRoughness = 0.45; sk.sheen = 0.3; } const eyeR = f.P && f.P.eyeM.roughness, eyeC = f.P && f.P.eyeM.color.clone(); if (f.P) { f.P.eyeM.envMapIntensity = 0.05; f.P.eyeM.roughness = 0.7; f.P.eyeM.color.multiplyScalar(0.5); f.P.eyeM.specularIntensity = 0; f.P.eyeM.clearcoat = 0.3; }
     if (face) face.flow.value = 0; if (f.P && f.P.drool) { f.P.drool.group.visible = true; f.P.drool.update(2.1); } // blood starts running; drool strung across its mouth
     const eyeQ = f.P ? f.P.eyes.map(e => e.quaternion.clone()) : []; const camW = new V();
     const shrs = f.P ? f.P.mats.filter(m => m.userData && m.userData.gore) : [], shrC = shrs.map(m => m.color.clone()); for (const m of shrs) { m.userData.gore.value = 1; m.color.multiplyScalar(0.42); } // blood soaked down its front, and filthy rather than bright
@@ -382,7 +382,7 @@ export class Hunter {
     await g.wait(1.15);
     // smash cut to black
     g.updaters.splice(g.updaters.indexOf(upd), 1);
-    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.faceLight = null; g.bounce.color.setHex(0xffe8cc); g.bounce.distance = 5; if (face) face.rage.value = 0; if (sk) [sk.roughness, sk.clearcoat, sk.clearcoatRoughness, sk.sheen] = skWas; if (f.P) { f.P.eyeM.envMapIntensity = envWas; f.P.eyeM.roughness = eyeR; } if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1); if (fangC) f.P.fangs.mat.color.setHex(fangC); if (f.P && f.P.deadEye) f.P.eyeM.map = eyeMap; if (f.P && f.P.strands) f.P.strands.visible = false; shrs.forEach((m, i) => { m.userData.gore.value = 0; m.color.copy(shrC[i]); }); if (face) face.flow.value = 1; if (f.P && f.P.drool) f.P.drool.group.visible = false; if (f.P) f.P.eyes.forEach((e, i) => e.quaternion.copy(eyeQ[i])); g.flashOn = true;
+    g.G.flash.value = 0; g.G.fade.value = 1; this.s.silence(2.5); g.G.distort.value = 0; g.G.scare.value = 0; g.shake = 0; g.fovKick = 0; g.flashPower = 1; g.faceLight = null; g.bounce.color.setHex(0xffe8cc); g.bounce.distance = 5; if (face) face.rage.value = 0; if (sk) [sk.roughness, sk.clearcoat, sk.clearcoatRoughness, sk.sheen] = skWas; if (f.P) { f.P.eyeM.envMapIntensity = envWas; f.P.eyeM.roughness = eyeR; f.P.eyeM.color.copy(eyeC); f.P.eyeM.specularIntensity = 1; f.P.eyeM.clearcoat = 1; } if (f.P && f.P.eyes) for (const e of f.P.eyes) e.scale.setScalar(1); if (fangC) f.P.fangs.mat.color.setHex(fangC); if (f.P && f.P.deadEye) f.P.eyeM.map = eyeMap; if (f.P && f.P.strands) f.P.strands.visible = false; shrs.forEach((m, i) => { m.userData.gore.value = 0; m.color.copy(shrC[i]); }); if (face) face.flow.value = 1; if (f.P && f.P.drool) f.P.drool.group.visible = false; if (f.P) f.P.eyes.forEach((e, i) => e.quaternion.copy(eyeQ[i])); g.flashOn = true;
     this.fig.root.visible = false; g.caught++;
     await g.wait(2.2);
     // it lets you go: it stays gone (not still hunting, unseen, where you wake) until it starts counting again

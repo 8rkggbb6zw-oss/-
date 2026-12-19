@@ -529,7 +529,7 @@ function skinShader(m, kind, g) {
                 float n1 = 1.0 - smoothstep(0.0, 0.05, abs(hvn(p) - 0.5)), n2 = 1.0 - smoothstep(0.0, 0.035, abs(hvn(p * 2.6 + 1.7) - 0.5));
                 vein = max(vein, max(n1, n2 * 0.7) * fall); }
               diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.38, 0.22, 0.42), vein * 0.75 * rage);
-              { vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0)); diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.06, abs(hvn(cp2) - 0.5))) * 0.22 * rage; }
+              { vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0)); diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.09, abs(hvn(cp2) - 0.5))) * 0.2 * rage; }
               // sockets: sunken, raw and red at the rims
               float rim = 0.0;
               for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float r = length((q.xy - e.xy) / (ed * vec2(0.36, 0.26))); rim = max(rim, smoothstep(0.85, 1.0, r) * (1.0 - smoothstep(1.0, 1.3, r))); }
@@ -602,6 +602,7 @@ function skinShader(m, kind, g) {
             // its hands: grimed with dirt and old dried blood, fresher blood smeared on the fingers, the fingertips gone dark and rotten
             if (rage > 0.0 && vHand > 0.5) {
               vec2 hp = vRest.xy * 55.0 + vRest.zy * 40.0;
+              diffuseColor.rgb *= mix(vec3(0.82, 0.8, 0.84), vec3(0.6, 0.5, 0.62), smoothstep(0.4, 0.8, hvn(hp * 0.35) * 0.6 + hvn(hp * 0.9) * 0.4) * rage); // dead, mottled skin, purpling at the blotches
               float dirt = smoothstep(0.35, 0.8, hvn(hp) * 0.6 + hvn(hp * 2.7) * 0.4);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.09, 0.065), dirt * 0.55 * rage);
               float tip = clamp(vHand - 1.0, 0.0, 1.0);
@@ -613,23 +614,23 @@ function skinShader(m, kind, g) {
               { vec3 sk = diffuseColor.rgb; vec3 c2 = mix(sk, sk * vec3(0.5, 0.07, 0.06), smoothstep(0.0, 0.5, hb) * 0.9);
                 float edge = smoothstep(0.05, 0.25, hb) * (1.0 - smoothstep(0.35, 0.6, hb)); c2 = mix(c2, vec3(0.06, 0.012, 0.008), edge * 0.35);
                 c2 = mix(c2, vec3(0.02, 0.0, 0.0), smoothstep(0.75, 1.0, hb) * smoothstep(0.5, 0.8, hn + tip * 0.3)); diffuseColor.rgb = mix(sk, c2, rage); }
-              hryWet = max(hryWet, smoothstep(0.3, 0.8, hb) * rage * 0.85); hryBH = max(hryBH, smoothstep(0.2, 1.0, hb) * 0.5 * rage);
+              hryWet = max(hryWet, smoothstep(0.45, 0.9, hb) * rage * 0.5); hryBH = max(hryBH, smoothstep(0.2, 1.0, hb) * 0.5 * rage);
             } }`);
     }
     if (dead) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (rage > 0.0) { vec3 q = vRest; vec2 fq = (q.xy - mo.xy) / ed;
         float fm = q.z > mo.z - ed * 1.1 ? 1.0 - smoothstep(1.5, 2.3, length(fq - vec2(0.0, 0.8))) : 0.0;
         if (fm > 0.0) {
-          float hh = hvn(q.xy / ed * 15.0) * 0.35 + hvn(q.xy / ed * 38.0) * 0.25;
+          float hh = hvn(q.xy / ed * 12.0) * 0.45; // fine enough to read as skin, coarse enough not to break into pixel blocks
           vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0));
-          hh -= (1.0 - smoothstep(0.0, 0.06, abs(hvn(cp2) - 0.5))) * 0.45;
+          hh -= (1.0 - smoothstep(0.0, 0.11, abs(hvn(cp2) - 0.5))) * 0.35;
           hh *= fm * rage * ed * 0.02;
           vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));
         } }
       if (rage > 0.0 && vHand > 0.5) { vec2 hp = vRest.xy * 55.0 + vRest.zy * 40.0;
-        float hh = hvn(hp * 2.2) * 0.4 + hvn(hp * 6.0) * 0.25 - (1.0 - smoothstep(0.0, 0.06, abs(hvn(hp * 0.9 + 3.0) - 0.5))) * 0.6;
+        float hh = hvn(hp * 2.2) * 0.45 - (1.0 - smoothstep(0.0, 0.1, abs(hvn(hp * 0.9 + 3.0) - 0.5))) * 0.5;
         hh *= rage * ed * 0.018;
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
@@ -638,7 +639,7 @@ function skinShader(m, kind, g) {
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
         normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }
-      if (hryBH > 0.0) { float hh = hryBH * ed * 0.05;
+      if (hryBH > 0.0) { float hh = hryBH * hryBH * ed * 0.045; // eased in at the edges, so the raised blood doesn't step
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
         normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }`);
@@ -1149,8 +1150,8 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     const depthShade = (geo) => { geo.computeBoundingBox(); const bb = geo.boundingBox, P = geo.attributes.position, C = new Float32Array(P.count * 3);
       for (let k = 0; k < P.count; k++) { const f = (P.getZ(k) - bb.min.z) / Math.max(1e-6, bb.max.z - bb.min.z), v = 0.18 + 0.82 * f * f; C[k * 3] = v; C[k * 3 + 1] = v * 0.9; C[k * 3 + 2] = v * 0.9; }
       geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); };
-    const gumM = new THREE.MeshPhysicalMaterial({ color: 0x3a0c10, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.2, vertexColors: true }); mats.push(gumM);
-    const tongueM = new THREE.MeshPhysicalMaterial({ color: 0x4a1a1e, roughness: 0.6, clearcoat: 0.5, clearcoatRoughness: 0.3, vertexColors: true }); mats.push(tongueM); // same kind of material as the teeth, so it shares their shader
+    const gumM = new THREE.MeshPhysicalMaterial({ color: 0x3a0c10, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, vertexColors: true }); mats.push(gumM);
+    const tongueM = new THREE.MeshPhysicalMaterial({ color: 0x4a1a1e, roughness: 0.65, clearcoat: 0.3, clearcoatRoughness: 0.35, vertexColors: true }); mats.push(tongueM); // same kind of material as the teeth, so it shares their shader
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
     // bloody saliva strung between its jaws; each strand sags and is re-stretched every frame as the jaw moves
     { const dm = new THREE.MeshPhysicalMaterial({ color: 0x3a0705, roughness: 0.08, clearcoat: 0.05, clearcoatRoughness: 0.4 }); mats.push(dm);
@@ -1199,12 +1200,12 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
       for (let j = 0; j < ropes; j++) {
         const x0 = (xs + (R() - 0.5) * 0.2) * ed, drift = (R() - 0.5) * 0.35 * ed, fq = 3 + R() * 4, amp = ed * (0.03 + R() * 0.06), ph = R() * 6.28, yB = mo.y - ed * (1.0 + R() * 0.7);
         const path = t => x0 * (0.55 + 0.5 * Math.min(1, t * 2.2)) + drift * t * t + Math.sin(t * fq + ph) * amp * t;
-        const n = 5 + Math.floor(R() * 3), split = 2 + R() * 2.5, ph2 = R() * 6.28;
+        const n = 3 + Math.floor(R() * 2), split = 2 + R() * 2.5, ph2 = R() * 6.28;
         for (let k = 0; k < n; k++) { const off = (k / (n - 1) - 0.5) * 2, o2 = (R() - 0.5) * 0.6;
           tube(t => [path(t) + ed * 0.04 * (off + o2 * Math.sin(t * 9 + k)) * (0.25 + 0.75 * Math.abs(Math.sin(t * split + ph2 + k * 0.3))) * Math.min(1, t * 4 + 0.3), ed * 0.006 * Math.sin(t * 7 + k * 2)],
-            yB - R() * ed * 0.25, ed * (0.008 + R() * 0.005), 0.7); }
+            yB - R() * ed * 0.25, ed * (0.017 + R() * 0.008), 0.7); } // locks a couple of pixels wide, not hairs finer than a pixel (those break into dashes)
         for (let k = 0; k < 2; k++) { const fo = (R() - 0.5) * 0.5 * ed, fp = R() * 6.28; // strays
-          tube(t => [path(t) + fo * t + Math.sin(t * 11 + fp) * ed * 0.04 * t, 0], yB + R() * ed * 0.4, ed * (0.004 + R() * 0.003), 1); }
+          tube(t => [path(t) + fo * t + Math.sin(t * 11 + fp) * ed * 0.04 * t, 0], yB + R() * ed * 0.4, ed * (0.011 + R() * 0.004), 1); }
       } }
   }
 
