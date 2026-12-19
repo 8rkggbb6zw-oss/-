@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "script.js changed: the creature's mouth is a real opening now, not a dark patch painted on her face. Her lips part with wet inner lips, and you can see inside to her needle teeth on dark swollen gums, a tongue, and the back of her throat. index.html and style.css are unchanged.",
+ "note": "script.js changed: her mouth looks more real. The lips have a rounded, wet rim that curls into the mouth instead of a thin cut edge. Her teeth are stained dark at the roots, paler at the tips, uneven, and some are snapped off. Her gums and tongue get darker the further back into her mouth they go. index.html and style.css are unchanged.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "971c6f98ef302d317b9381c707a8136a9cbdd57a"
+  "script.js": "4db86549d898c68aef38aeb21376738deb734fce"
  },
- "date": "2026-12-18"
+ "date": "2026-12-19"
 }

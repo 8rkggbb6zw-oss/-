@@ -5431,6 +5431,10 @@ function skinShader(m, kind, g) {
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
         normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }
+      if (hryLip > 0.0) { float hh = -pow(hryLip, 1.6) * ed * 0.07;
+        vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
+        vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2)); }
       if (hryBH > 0.0) { float hh = hryBH * ed * 0.05;
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dhx = dFdx(hh), dhy = dFdy(hh);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
@@ -6282,15 +6286,28 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       }
     }
     if (jn) jd.multiplyScalar(1 / jn);
-    const fm = new THREE7.MeshPhysicalMaterial({ color: 13615770, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1 });
+    const fm = new THREE7.MeshPhysicalMaterial({ color: 14735032, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.1, vertexColors: true });
     mats.push(fm);
     const row = (up) => {
       const grp = new THREE7.Group();
       const n = 13;
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1) * 2 - 1, len = ed * (0.13 + Math.random() * 0.09) * (1 - Math.abs(t) * 0.35);
-        const cg = new THREE7.ConeGeometry(ed * 0.022, len, 5);
-        cg.translate(0, -len / 2, 0);
+        const broken = Math.random() < 0.2, L2 = broken ? len * (0.45 + Math.random() * 0.2) : len;
+        const cg = new THREE7.ConeGeometry(ed * (0.018 + Math.random() * 0.01), L2, 6, 3, false);
+        cg.translate(0, -L2 / 2, 0);
+        {
+          const P2 = cg.attributes.position, C = new Float32Array(P2.count * 3), tint = 0.75 + Math.random() * 0.35;
+          for (let k = 0; k < P2.count; k++) {
+            const f = Math.min(1, -P2.getY(k) / L2);
+            if (broken && f > 0.9) P2.setX(k, P2.getX(k) * 2.2);
+            const r = (0.32 + 0.6 * f) * tint, gC = (0.2 + 0.62 * f) * tint, b = (0.12 + 0.5 * f) * tint;
+            C[k * 3] = r;
+            C[k * 3 + 1] = gC;
+            C[k * 3 + 2] = b;
+          }
+          cg.setAttribute("color", new THREE7.BufferAttribute(C, 3));
+        }
         if (!up) cg.rotateX(Math.PI);
         const m = new THREE7.Mesh(cg, fm);
         m.position.set(t * ed * 0.42, up ? ed * 0.03 : -ed * 0.03, -(t * t) * ed * 0.3 - ed * 0.02);
@@ -6305,6 +6322,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
         }
         const gg = new THREE7.TubeGeometry(new THREE7.CatmullRomCurve3(pts), 40, ed * 0.04, 8);
         lumpy(gg, ed * 8e-3);
+        depthShade(gg);
         const gm = new THREE7.Mesh(gg, gumM);
         gm.scale.set(1, 0.7, 1);
         grp.add(gm);
@@ -6318,6 +6336,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
         }
         lumpy(tg, ed * 0.012);
         tg.computeVertexNormals();
+        depthShade(tg);
         const tm = new THREE7.Mesh(tg, tongueM);
         tm.scale.set(0.85, 0.3, 1);
         tm.position.set(0, -ed * 0.17, -ed * 0.42);
@@ -6335,9 +6354,20 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       }
       geo.computeVertexNormals();
     };
-    const gumM = new THREE7.MeshPhysicalMaterial({ color: 3016715, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+    const depthShade = (geo) => {
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox, P2 = geo.attributes.position, C = new Float32Array(P2.count * 3);
+      for (let k = 0; k < P2.count; k++) {
+        const f = (P2.getZ(k) - bb.min.z) / Math.max(1e-6, bb.max.z - bb.min.z), v = 0.18 + 0.82 * f * f;
+        C[k * 3] = v;
+        C[k * 3 + 1] = v * 0.9;
+        C[k * 3 + 2] = v * 0.9;
+      }
+      geo.setAttribute("color", new THREE7.BufferAttribute(C, 3));
+    };
+    const gumM = new THREE7.MeshPhysicalMaterial({ color: 3804176, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.2, vertexColors: true });
     mats.push(gumM);
-    const tongueM = new THREE7.MeshPhysicalMaterial({ color: 3806232, roughness: 0.6, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+    const tongueM = new THREE7.MeshPhysicalMaterial({ color: 4856350, roughness: 0.6, clearcoat: 0.5, clearcoatRoughness: 0.3, vertexColors: true });
     mats.push(tongueM);
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
     {
