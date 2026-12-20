@@ -6299,19 +6299,22 @@ function makePerson(charName, kind, { h, outfit } = {}) {
         const t = i / (n - 1) * 2 - 1, at = Math.abs(t);
         if (Math.random() < 0.05) continue;
         const kindT = at < 0.16 ? 0 : at < 0.32 ? 1 : at < 0.48 ? 2 : 3;
-        const w = ed * [0.046, 0.04, 0.042, 0.045][kindT] * 1.15 * (0.92 + Math.random() * 0.16), L2 = ed * [0.17, 0.15, 0.2, 0.12][kindT] * (up ? 1 : 0.8) * (0.85 + Math.random() * 0.3);
-        const tipR = kindT === 2 ? 0.3 : kindT === 3 ? 0.85 : 1, flat = kindT < 2 ? 0.42 : kindT === 2 ? 0.7 : 0.85;
-        const cg = new THREE7.CylinderGeometry(w * 0.72, w * tipR, L2, 10, 5, false);
+        const w = ed * [0.046, 0.04, 0.042, 0.045][kindT] * 1.15 * (0.92 + Math.random() * 0.16), L2 = ed * [0.19, 0.17, 0.26, 0.15][kindT] * (up ? 1 : 0.82) * (0.85 + Math.random() * 0.3);
+        const tipR = [0.14, 0.12, 0.06, 0.2][kindT], flat = kindT < 2 ? 0.55 : kindT === 2 ? 0.8 : 0.85;
+        const cg = new THREE7.CylinderGeometry(w * 0.8, w * tipR, L2, 10, 8, false);
         cg.translate(0, -L2 / 2, 0);
+        const lean = (Math.random() - 0.5) * w * 0.6;
         {
-          const P2 = cg.attributes.position, C = new Float32Array(P2.count * 3), tint = 0.8 + Math.random() * 0.3, chip = Math.random() < 0.3;
+          const P2 = cg.attributes.position, C = new Float32Array(P2.count * 3), tint = 0.8 + Math.random() * 0.3, chip = Math.random() < 0.15;
           for (let k = 0; k < P2.count; k++) {
             let x = P2.getX(k), y = P2.getY(k), z = P2.getZ(k);
             const f = Math.min(1, -y / L2);
-            const bulge = 1 + 0.18 * Math.sin(Math.PI * Math.min(1, f * 1.3));
+            const bulge = (1 + 0.22 * Math.sin(Math.PI * Math.min(1, f * 1.6))) * (1 - 0.35 * f * f);
             x *= bulge;
             z *= bulge * flat;
-            if (f > 0.97) y -= (Math.sin(x / w * 5 + i) * 0.04 + (chip && x > 0 ? 0.25 : 0)) * L2 * -1;
+            z += (up ? -1 : 1) * f * f * L2 * 0.22;
+            x += lean * f * f;
+            if (chip && f > 0.88) y += L2 * 0.12;
             P2.setXYZ(k, x, y, z);
             const stain = Math.max(0, 1 - f * 2.5), r = (0.78 - 0.45 * stain) * tint, gC = (0.7 - 0.48 * stain) * tint, b = (0.52 - 0.4 * stain) * tint;
             const edge = Math.max(0, (f - 0.85) / 0.15) * 0.12, side = Math.min(1, Math.abs(x) / (w * 1.18)), ao = (1 - 0.6 * side ** 3) * (0.55 + 0.45 * Math.min(1, f * 1.6));
