@@ -6385,14 +6385,13 @@ function makePerson(charName, kind, { h, outfit } = {}) {
     mats.push(tongueM);
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
     {
-      const dm = new THREE7.MeshPhysicalMaterial({ color: 3802885, roughness: 0.08, clearcoat: 0.05, clearcoatRoughness: 0.4 });
-      mats.push(dm);
+      const dm = new THREE7.MeshPhysicalMaterial({ color: 7223860, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04 });
       const grp = new THREE7.Group();
       grp.visible = false;
       head.add(grp);
       const cyl = new THREE7.CylinderGeometry(1, 1, 1, 5, 1, true);
       cyl.translate(0, 0.5, 0);
-      const list = [[-0.3, 0.012], [-0.17, 8e-3], [0.12, 7e-3], [0.27, 0.011], [0.02, 6e-3]].map(([x, r]) => {
+      const list = [[-0.33, 0.014], [-0.2, 9e-3], [-0.06, 6e-3], [0.1, 8e-3], [0.24, 0.013], [0.36, 7e-3]].map(([x, r]) => {
         const segs = [];
         for (let k = 0; k < 4; k++) {
           const m = new THREE7.Mesh(cyl, dm);
@@ -6405,7 +6404,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       const up = new THREE7.Vector3(0, 1, 0), a = new THREE7.Vector3(), b = new THREE7.Vector3(), p0 = new THREE7.Vector3(), p1 = new THREE7.Vector3(), d = new THREE7.Vector3();
       drool = { group: grp, update(jaw) {
         for (const s of list) {
-          a.set(mo.x + s.x, mo.y + ed * 0.035, mo.z - ed * 0.04 - (s.x / ed) ** 2 * ed * 0.3);
+          a.set(mo.x + s.x, mo.y + ed * 0.035, mo.z - ed * 0.05 - (s.x / ed) ** 2 * ed * 0.42);
           b.copy(a).addScaledVector(jd, jaw);
           b.y -= ed * 0.07;
           for (let k = 0; k < 4; k++) {
@@ -7529,7 +7528,7 @@ var Hunter = class {
     if (f.P) {
       f.P.eyeM.envMapIntensity = 0.05;
       f.P.eyeM.roughness = 0.7;
-      f.P.eyeM.color.multiplyScalar(0.5);
+      f.P.eyeM.color.multiplyScalar(0.85);
       f.P.eyeM.specularIntensity = 0;
       f.P.eyeM.clearcoat = 0.3;
     }
@@ -7581,13 +7580,21 @@ var Hunter = class {
     g.bounce.color.setHex(15920870);
     g.bounce.distance = 2;
     let t = 0;
+    this._lurched = false;
     const upd = (dt) => {
       t += dt;
       const k = Math.min(1, t / 0.16), e = 1 - (1 - k) ** 3;
-      f.root.position.set(start2.x + (end.x - start2.x) * e, y0, start2.z + (end.z - start2.z) * e);
-      g.fovKick = 16 * e;
-      g.G.flash.value = Math.max(0, 0.45 - t * 5);
-      g.G.distort.value = Math.max(0.25, 1 - t * 4);
+      const lk = t < 0.62 ? 0 : Math.min(1, (t - 0.62) / 0.06), lurch = lk * (1 - Math.max(0, t - 0.75) * 0.6);
+      if (lk > 0 && !this._lurched) {
+        this._lurched = true;
+        this.s.impact();
+        g.G.flash.value = 0.3;
+        g.G.distort.value = 0.8;
+      }
+      f.root.position.set(start2.x + (end.x - start2.x) * e - dir.x * 0.1 * lurch, y0, start2.z + (end.z - start2.z) * e - dir.z * 0.1 * lurch);
+      g.fovKick = 16 * e + 5 * lurch;
+      g.G.flash.value = Math.max(0, 0.45 - t * 5, this._lurched ? 0.3 - (t - 0.62) * 4 : 0);
+      g.G.distort.value = Math.max(0.25, 1 - t * 4, this._lurched ? 0.8 - (t - 0.62) * 4 : 0);
       if (Math.random() < dt * 22) J.head.rotation.set(-0.4 + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.28 + (Math.random() - 0.5) * 0.4);
       const jw = 1.5 + Math.abs(Math.sin(t * 31)) * 0.25 + (Math.random() - 0.5) * 0.1;
       f.setJaw(jw);
@@ -7603,7 +7610,7 @@ var Hunter = class {
       const cl = Math.sin(t * 23) * 0.12;
       J.elL.rotation.x = -0.3 + cl;
       J.elR.rotation.x = -0.3 - cl;
-      g.shake = Math.max(0.3, 0.9 - t * 1);
+      g.shake = Math.max(0.3, 0.9 - t * 1, lk > 0 ? 0.85 - (t - 0.62) * 1.5 : 0);
     };
     g.updaters.push(upd);
     await g.wait(1.15);

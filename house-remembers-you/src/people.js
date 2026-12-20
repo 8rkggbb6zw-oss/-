@@ -1164,14 +1164,14 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     const tongueM = new THREE.MeshPhysicalMaterial({ color: 0x4a1a1e, roughness: 0.65, clearcoat: 0.3, clearcoatRoughness: 0.35, vertexColors: true }); mats.push(tongueM); // same kind of material as the teeth, so it shares their shader
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
     // bloody saliva strung between its jaws; each strand sags and is re-stretched every frame as the jaw moves
-    { const dm = new THREE.MeshPhysicalMaterial({ color: 0x3a0705, roughness: 0.08, clearcoat: 0.05, clearcoatRoughness: 0.4 }); mats.push(dm);
+    { const dm = new THREE.MeshPhysicalMaterial({ color: 0x6e3a34, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04 }); // thick, glistening saliva, pink with blood mats.push(dm);
       const grp = new THREE.Group(); grp.visible = false; head.add(grp);
       const cyl = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true); cyl.translate(0, 0.5, 0);
-      const list = [[-0.3, 0.012], [-0.17, 0.008], [0.12, 0.007], [0.27, 0.011], [0.02, 0.006]].map(([x, r]) => { const segs = []; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(cyl, dm); m.frustumCulled = false; grp.add(m); segs.push(m); } return { x: x * ed, r: r * ed, sag: (0.15 + Math.random() * 0.25) * ed, segs }; });
+      const list = [[-0.33, 0.014], [-0.2, 0.009], [-0.06, 0.006], [0.1, 0.008], [0.24, 0.013], [0.36, 0.007]].map(([x, r]) => { const segs = []; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(cyl, dm); m.frustumCulled = false; grp.add(m); segs.push(m); } return { x: x * ed, r: r * ed, sag: (0.15 + Math.random() * 0.25) * ed, segs }; });
       const up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), d = new THREE.Vector3();
       drool = { group: grp, update(jaw) {
         for (const s of list) {
-          a.set(mo.x + s.x, mo.y + ed * 0.035, mo.z - ed * 0.04 - (s.x / ed) ** 2 * ed * 0.3);
+          a.set(mo.x + s.x, mo.y + ed * 0.035, mo.z - ed * 0.05 - (s.x / ed) ** 2 * ed * 0.42);
           b.copy(a).addScaledVector(jd, jaw); b.y -= ed * 0.07;
           for (let k = 0; k < 4; k++) {
             const t0 = k / 4, t1 = (k + 1) / 4, sg0 = Math.sin(t0 * Math.PI) * s.sag, sg1 = Math.sin(t1 * Math.PI) * s.sag;

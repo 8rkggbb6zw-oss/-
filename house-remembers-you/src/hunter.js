@@ -341,7 +341,7 @@ export class Hunter {
     const eyeMap = f.P && f.P.eyeM.map; if (f.P && f.P.deadEye) { f.P.eyeM.map = f.P.deadEye; f.P.eyeM.emissiveIntensity = 0; } if (f.P && f.P.strands) f.P.strands.visible = true; // clouded dead eyes; wet hair across its face
     // real skin is matte with an oily sheen, not lacquered; dead eyes are dull and clouded, catching the light only as a pinpoint
     const sk = f.P && f.P.skin, skWas = sk && [sk.roughness, sk.clearcoat, sk.clearcoatRoughness, sk.sheen], envWas = f.P && f.P.eyeM.envMapIntensity;
-    if (sk) { sk.roughness = 0.6; sk.clearcoat = 0.08; sk.clearcoatRoughness = 0.45; sk.sheen = 0.3; } const eyeR = f.P && f.P.eyeM.roughness, eyeC = f.P && f.P.eyeM.color.clone(); if (f.P) { f.P.eyeM.envMapIntensity = 0.05; f.P.eyeM.roughness = 0.7; f.P.eyeM.color.multiplyScalar(0.5); f.P.eyeM.specularIntensity = 0; f.P.eyeM.clearcoat = 0.3; }
+    if (sk) { sk.roughness = 0.6; sk.clearcoat = 0.08; sk.clearcoatRoughness = 0.45; sk.sheen = 0.3; } const eyeR = f.P && f.P.eyeM.roughness, eyeC = f.P && f.P.eyeM.color.clone(); if (f.P) { f.P.eyeM.envMapIntensity = 0.05; f.P.eyeM.roughness = 0.7; f.P.eyeM.color.multiplyScalar(0.85); f.P.eyeM.specularIntensity = 0; f.P.eyeM.clearcoat = 0.3; }
     if (face) face.flow.value = 0; if (f.P && f.P.drool) { f.P.drool.group.visible = true; f.P.drool.update(1.7); } // blood starts running; drool strung across its mouth
     const eyeQ = f.P ? f.P.eyes.map(e => e.quaternion.clone()) : []; const camW = new V();
     const shrs = f.P ? f.P.mats.filter(m => m.userData && m.userData.gore) : [], shrC = shrs.map(m => m.color.clone()); for (const m of shrs) { m.userData.gore.value = 1; m.color.multiplyScalar(0.42); } // blood soaked down its front, and filthy rather than bright
@@ -359,14 +359,17 @@ export class Hunter {
     this.s.impact(); this.s.sting(1.2); this.s.shriek(cp, 1.0); this.s.voice('found you', { key: 'H:found you', f0: 330, pos: cp, vol: 0.22 });
     // a cold light from below its chin, so you see every bit of its face
     const fl = { pos: new V(cp.x + dir.x * 0.12 - dir.z * 0.13, cp.y - 0.06, cp.z + dir.z * 0.12 + dir.x * 0.13), i: 0.5 }; g.faceLight = fl; g.bounce.color.setHex(0xf2eee6); g.bounce.distance = 2; // your flashlight, in your right hand
-    let t = 0;
+    let t = 0; this._lurched = false;
     const upd = (dt) => {
       t += dt;
       const k = Math.min(1, t / 0.16), e = 1 - (1 - k) ** 3;
-      f.root.position.set(start.x + (end.x - start.x) * e, y0, start.z + (end.z - start.z) * e);
-      g.fovKick = 16 * e; // the view snaps in onto its face
-      g.G.flash.value = Math.max(0, 0.45 - t * 5);
-      g.G.distort.value = Math.max(0.25, 1 - t * 4); // the first hit smears; then the face comes clear
+      // then, just as you take it in, it lurches at you again: a second, closer jerk
+      const lk = t < 0.62 ? 0 : Math.min(1, (t - 0.62) / 0.06), lurch = lk * (1 - Math.max(0, t - 0.75) * 0.6);
+      if (lk > 0 && !this._lurched) { this._lurched = true; this.s.impact(); g.G.flash.value = 0.3; g.G.distort.value = 0.8; }
+      f.root.position.set(start.x + (end.x - start.x) * e - dir.x * 0.1 * lurch, y0, start.z + (end.z - start.z) * e - dir.z * 0.1 * lurch);
+      g.fovKick = 16 * e + 5 * lurch; // the view snaps in onto its face
+      g.G.flash.value = Math.max(0, 0.45 - t * 5, this._lurched ? 0.3 - (t - 0.62) * 4 : 0);
+      g.G.distort.value = Math.max(0.25, 1 - t * 4, this._lurched ? 0.8 - (t - 0.62) * 4 : 0); // the first hit smears; then the face comes clear
       // its head jerks and its jaw chatters; the flashlight stutters in your shaking hand
       if (Math.random() < dt * 22) J.head.rotation.set(-0.4 + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.28 + (Math.random() - 0.5) * 0.4); // cocked over, as if its neck were broken
       const jw = 1.5 + Math.abs(Math.sin(t * 31)) * 0.25 + (Math.random() - 0.5) * 0.1; f.setJaw(jw); if (f.P && f.P.drool) f.P.drool.update(jw);
@@ -375,7 +378,7 @@ export class Hunter {
       const dark = Math.random() < 0.14; g.flashPower = dark ? 0.04 : 0.2 + Math.random() * 0.1; fl.i = dark ? 0.04 : 0.42 + Math.random() * 0.18;
       // its claws flex
       const cl = Math.sin(t * 23) * 0.12; J.elL.rotation.x = -0.3 + cl; J.elR.rotation.x = -0.3 - cl;
-      g.shake = Math.max(0.3, 0.9 - t * 1.0);
+      g.shake = Math.max(0.3, 0.9 - t * 1.0, lk > 0 ? 0.85 - (t - 0.62) * 1.5 : 0);
       // no glow: dead eyes only catch your light as a wet glint
     };
     g.updaters.push(upd);
