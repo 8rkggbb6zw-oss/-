@@ -1130,7 +1130,28 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     const ed = g.eyes[0].distanceTo(g.eyes[1]), mo = g.mouth.clone().sub(headJ), jd = new THREE.Vector3(); let jn = 0;
     for (let i = 0; i < g.pos.length / 3; i++) { const jx = g.jaw[i * 3], jy = g.jaw[i * 3 + 1], jz = g.jaw[i * 3 + 2]; if (jx * jx + jy * jy + jz * jz < 1e-10) continue; const dx = g.pos[i * 3] - g.mouth.x, dy = g.pos[i * 3 + 1] - g.mouth.y, dz = g.pos[i * 3 + 2] - g.mouth.z; if (dy < 0 && dx * dx + dy * dy + dz * dz < (ed * 0.45) ** 2) { jd.x += jx; jd.y += jy; jd.z += jz; jn++; } }
     if (jn) jd.multiplyScalar(1 / jn);
-    const fm = new THREE.MeshPhysicalMaterial({ color: 0xb3a586, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.25, vertexColors: true }); mats.push(fm);
+    const fm = new THREE.MeshPhysicalMaterial({ color: 0xb3a586, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.2, vertexColors: true }); mats.push(fm);
+    // real enamel: fine vertical ridges, hairline crazing cracks, a see-through grey-blue edge at the tip, a dark stain line at the gum,
+    // and old blood worked into the cracks; the surface is wet in places and dull in others
+    fm.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTuv; varying vec3 vTp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTuv = uv; vTp = position * 60.0;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec2 vTuv; varying vec3 vTp;
+        float tnh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(tnh(i), tnh(i + vec2(1, 0)), f.x), mix(tnh(i + vec2(0, 1)), tnh(i + vec2(1, 1)), f.x), f.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float tf = 1.0 - vTuv.y, ang = vTuv.x * 6.2832, sd = vColor.r * 37.0;
+          diffuseColor.rgb *= 0.88 + 0.12 * (0.5 + 0.5 * sin(ang * 10.0 + tn(vec2(vTuv.x * 9.0, tf * 3.0)) * 3.0)); // growth ridges
+          float ck = abs(tn(vec2(vTuv.x * 7.0 + sd, tf * 2.5)) - 0.5); float crack = (1.0 - smoothstep(0.0, 0.025, ck)) * smoothstep(0.12, 0.3, tf);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.08, 0.05), crack * 0.7); // crazing cracks, stained dark
+          float lum = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(0.78, 0.86, 0.95), smoothstep(0.72, 1.0, tf) * 0.55); // translucent tip
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.07, 0.04), (1.0 - smoothstep(0.04, 0.14, tf)) * 0.75); // the stain line at the gum
+          float bl = smoothstep(0.55, 0.75, tn(vTp.xy * 0.9 + sd) * 0.6 + tn(vTp.zy * 2.0) * 0.4) * (1.0 - smoothstep(0.4, 0.9, tf));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.02, 0.02), bl * 0.7); // old blood
+          float tWet = smoothstep(0.4, 0.7, tn(vTp.xy * 0.5 + 3.0));`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.6, 0.18, tWet);');
+    };
+    fm.customProgramCacheKey = () => 'hry-tooth';
     // its teeth: real teeth, gone bad. Chisel-edged incisors, pointed canines, stubby back teeth; crowded, tilted, chipped,
     // stained brown at the gumline and yellow-grey at the edge, a few missing, so it reads as a mouth and not a prop
     const row = (up) => { const grp = new THREE.Group(); const n = 15;
@@ -1151,7 +1172,10 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
           cg.setAttribute('color', new THREE.BufferAttribute(C, 3)); cg.computeVertexNormals(); }
         if (!up) cg.rotateX(Math.PI);
         const m = new THREE.Mesh(cg, fm); m.position.set(t * ed * 0.52 + (Math.random() - 0.5) * ed * 0.008, up ? ed * 0.035 : -ed * 0.075, -(t * t) * ed * 0.42 + ed * 0.02); // set in a tight row, right behind the lips
-        m.rotation.set((Math.random() - 0.5) * 0.12 + (up ? 0.12 : -0.12), Math.atan(1.6 * t) + (Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.1); grp.add(m); }
+        m.rotation.set((Math.random() - 0.5) * 0.12 + (up ? 0.12 : -0.12), Math.atan(1.6 * t) + (Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.1); grp.add(m);
+        // the gum rises into a little point between each pair of teeth
+        if (i < n - 1) { const tm = t + 1 / (n - 1), pg = new THREE.SphereGeometry(w * 0.5, 8, 6); depthShade(pg); const pm = new THREE.Mesh(pg, gumM);
+          pm.scale.set(0.9, 1.5, 0.8); pm.position.set(tm * ed * 0.52, up ? ed * 0.03 : -ed * 0.07, -(tm * tm) * ed * 0.42 + ed * 0.015); grp.add(pm); } }
       // the gums the teeth grow from: a swollen, wet, dark red ridge following the row
       { const pts = []; for (let i = 0; i <= 16; i++) { const t = (i / 16) * 2.3 - 1.15; pts.push(new THREE.Vector3(t * ed * 0.52, (up ? ed * 0.045 : -ed * 0.085), -(t * t) * ed * 0.42 - ed * 0.012)); }
         const gg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, ed * 0.045, 10); lumpy(gg, ed * 0.011); depthShade(gg); const gm = new THREE.Mesh(gg, gumM); gm.scale.set(1, 0.7, 1); grp.add(gm); }

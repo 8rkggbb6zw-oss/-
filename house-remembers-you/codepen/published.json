@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "script.js changed: her teeth are pointed now, while still looking like real teeth. Every tooth tapers to a sharp point, the canines are the longest, and the tips hook slightly back into her mouth like a predator's. They're still stained, yellowed, shaded and set in tight rows, and a few have snapped tips. index.html and style.css are unchanged.",
+ "note": "script.js changed: her pointed teeth look more real. The enamel now has fine ridges, hairline cracks stained dark, see-through grey-blue tips, a dark stain line where each tooth meets the gum, and old blood worked into them. Some spots are wet and shiny, others dull. Her gums rise into small points between the teeth. index.html and style.css are unchanged.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "2e962b7a4a7c632aee81ae8203bcbb09400080ce"
+  "script.js": "c4f5f0f03ae0221974c14a59a6fc29bfcf674b7d"
  },
  "date": "2026-12-20"
 }
