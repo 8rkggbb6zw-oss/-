@@ -345,7 +345,7 @@ export class Hunter {
     if (face) face.flow.value = 0; if (f.P && f.P.drool) { f.P.drool.group.visible = true; f.P.drool.update(1.7); } // blood starts running; drool strung across its mouth
     const eyeQ = f.P ? f.P.eyes.map(e => e.quaternion.clone()) : []; const camW = new V();
     const shrs = f.P ? f.P.mats.filter(m => m.userData && m.userData.gore) : [], shrC = shrs.map(m => m.color.clone()); for (const m of shrs) { m.userData.gore.value = 1; m.color.multiplyScalar(0.42); } // blood soaked down its front, and filthy rather than bright
-    const fangC = f.P && f.P.fangs && f.P.fangs.mat.color.getHex(); if (fangC) f.P.fangs.mat.color.setHex(0x8a4a3a); // blood on its teeth
+    const fangC = f.P && f.P.fangs && f.P.fangs.mat.color.getHex(); if (fangC) f.P.fangs.mat.color.setHex(0x96705f); // blood on its teeth
     f.root.position.copy(start); f.root.rotation.y = Math.atan2(-dir.x, -dir.z); f.root.updateMatrixWorld(true);
     { const v = new V(); J.head.getWorldPosition(v); f.root.position.y = (g.camOverride ? g.camOverride.pos.y : g.floorY + 1.62) - v.y - 0.06 + f.root.position.y; } // eyes level with yours
     const y0 = f.root.position.y;

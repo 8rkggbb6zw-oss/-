@@ -1130,13 +1130,13 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     const ed = g.eyes[0].distanceTo(g.eyes[1]), mo = g.mouth.clone().sub(headJ), jd = new THREE.Vector3(); let jn = 0;
     for (let i = 0; i < g.pos.length / 3; i++) { const jx = g.jaw[i * 3], jy = g.jaw[i * 3 + 1], jz = g.jaw[i * 3 + 2]; if (jx * jx + jy * jy + jz * jz < 1e-10) continue; const dx = g.pos[i * 3] - g.mouth.x, dy = g.pos[i * 3 + 1] - g.mouth.y, dz = g.pos[i * 3 + 2] - g.mouth.z; if (dy < 0 && dx * dx + dy * dy + dz * dz < (ed * 0.45) ** 2) { jd.x += jx; jd.y += jy; jd.z += jz; jn++; } }
     if (jn) jd.multiplyScalar(1 / jn);
-    const fm = new THREE.MeshPhysicalMaterial({ color: 0xe0d6b8, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.1, vertexColors: true }); mats.push(fm);
+    const fm = new THREE.MeshPhysicalMaterial({ color: 0xb3a586, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.25, vertexColors: true }); mats.push(fm);
     // its teeth: real teeth, gone bad. Chisel-edged incisors, pointed canines, stubby back teeth; crowded, tilted, chipped,
     // stained brown at the gumline and yellow-grey at the edge, a few missing, so it reads as a mouth and not a prop
     const row = (up) => { const grp = new THREE.Group(); const n = 15;
-      for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, at = Math.abs(t); if (Math.random() < 0.12) continue; // a gap
+      for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, at = Math.abs(t); if (Math.random() < 0.05) continue; // the odd gap
         const kindT = at < 0.16 ? 0 : at < 0.32 ? 1 : at < 0.48 ? 2 : 3; // incisor, lateral, canine, premolar
-        const w = ed * [0.046, 0.038, 0.04, 0.043][kindT] * (0.9 + Math.random() * 0.2), L = ed * [0.17, 0.15, 0.2, 0.12][kindT] * (up ? 1 : 0.8) * (0.85 + Math.random() * 0.3);
+        const w = ed * [0.046, 0.04, 0.042, 0.045][kindT] * 1.15 * (0.92 + Math.random() * 0.16), L = ed * [0.17, 0.15, 0.2, 0.12][kindT] * (up ? 1 : 0.8) * (0.85 + Math.random() * 0.3);
         const tipR = kindT === 2 ? 0.3 : kindT === 3 ? 0.85 : 1.0, flat = kindT < 2 ? 0.42 : kindT === 2 ? 0.7 : 0.85;
         const cg = new THREE.CylinderGeometry(w * 0.72, w * tipR, L, 10, 5, false); cg.translate(0, -L / 2, 0);
         { const P = cg.attributes.position, C = new Float32Array(P.count * 3), tint = 0.8 + Math.random() * 0.3, chip = Math.random() < 0.3;
@@ -1145,14 +1145,15 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
             if (f > 0.97) y -= (Math.sin(x / w * 5 + i) * 0.04 + (chip && x > 0 ? 0.25 : 0)) * L * -1; // a worn, uneven biting edge; some chipped
             P.setXYZ(k, x, y, z);
             const stain = Math.max(0, 1 - f * 2.5), r = (0.78 - 0.45 * stain) * tint, gC = (0.7 - 0.48 * stain) * tint, b = (0.52 - 0.4 * stain) * tint;
-            const edge = Math.max(0, (f - 0.85) / 0.15) * 0.12; C[k * 3] = r - edge; C[k * 3 + 1] = gC - edge * 0.8; C[k * 3 + 2] = b + edge * 0.3; }
+            const edge = Math.max(0, (f - 0.85) / 0.15) * 0.12, side = Math.min(1, Math.abs(x) / (w * 1.18)), ao = (1 - 0.6 * side ** 3) * (0.55 + 0.45 * Math.min(1, f * 1.6));
+            C[k * 3] = (r - edge) * ao; C[k * 3 + 1] = (gC - edge * 0.8) * ao; C[k * 3 + 2] = (b + edge * 0.3) * ao; }
           cg.setAttribute('color', new THREE.BufferAttribute(C, 3)); cg.computeVertexNormals(); }
         if (!up) cg.rotateX(Math.PI);
-        const m = new THREE.Mesh(cg, fm); m.position.set(t * ed * 0.52 + (Math.random() - 0.5) * ed * 0.012, up ? ed * 0.055 : -ed * 0.055, -(t * t) * ed * 0.42 - ed * 0.03);
-        m.rotation.set((Math.random() - 0.5) * 0.18 + (up ? 0.1 : -0.1), -t * 0.9 + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.2); grp.add(m); }
+        const m = new THREE.Mesh(cg, fm); m.position.set(t * ed * 0.52 + (Math.random() - 0.5) * ed * 0.008, up ? ed * 0.035 : -ed * 0.075, -(t * t) * ed * 0.42 + ed * 0.02); // set in a tight row, right behind the lips
+        m.rotation.set((Math.random() - 0.5) * 0.12 + (up ? 0.12 : -0.12), Math.atan(1.6 * t) + (Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.1); grp.add(m); }
       // the gums the teeth grow from: a swollen, wet, dark red ridge following the row
-      { const pts = []; for (let i = 0; i <= 16; i++) { const t = (i / 16) * 2.3 - 1.15; pts.push(new THREE.Vector3(t * ed * 0.52, (up ? 1 : -1) * ed * 0.05, -(t * t) * ed * 0.42 - ed * 0.06)); }
-        const gg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, ed * 0.04, 8); lumpy(gg, ed * 0.008); depthShade(gg); const gm = new THREE.Mesh(gg, gumM); gm.scale.set(1, 0.7, 1); grp.add(gm); }
+      { const pts = []; for (let i = 0; i <= 16; i++) { const t = (i / 16) * 2.3 - 1.15; pts.push(new THREE.Vector3(t * ed * 0.52, (up ? ed * 0.045 : -ed * 0.085), -(t * t) * ed * 0.42 - ed * 0.012)); }
+        const gg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, ed * 0.045, 10); lumpy(gg, ed * 0.011); depthShade(gg); const gm = new THREE.Mesh(gg, gumM); gm.scale.set(1, 0.7, 1); grp.add(gm); }
       if (!up) { const tg = new THREE.SphereGeometry(ed * 0.3, 24, 14); const P = tg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); if (y > 0) P.setY(i, y - ed * 0.07 * Math.exp(-((x / (ed * 0.06)) ** 2))); } lumpy(tg, ed * 0.012); tg.computeVertexNormals(); depthShade(tg);
         const tm = new THREE.Mesh(tg, tongueM); tm.scale.set(0.85, 0.3, 1.0); tm.position.set(0, -ed * 0.17, -ed * 0.42); grp.add(tm); } // its tongue, lying in the floor of the mouth
       grp.position.copy(mo); head.add(grp); return grp; };
@@ -1160,14 +1161,14 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     const depthShade = (geo) => { geo.computeBoundingBox(); const bb = geo.boundingBox, P = geo.attributes.position, C = new Float32Array(P.count * 3);
       for (let k = 0; k < P.count; k++) { const f = (P.getZ(k) - bb.min.z) / Math.max(1e-6, bb.max.z - bb.min.z), v = 0.18 + 0.82 * f * f; C[k * 3] = v; C[k * 3 + 1] = v * 0.9; C[k * 3 + 2] = v * 0.9; }
       geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); };
-    const gumM = new THREE.MeshPhysicalMaterial({ color: 0x3a0c10, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, vertexColors: true }); mats.push(gumM);
+    const gumM = new THREE.MeshPhysicalMaterial({ color: 0x521419, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.3, vertexColors: true }); mats.push(gumM);
     const tongueM = new THREE.MeshPhysicalMaterial({ color: 0x4a1a1e, roughness: 0.65, clearcoat: 0.3, clearcoatRoughness: 0.35, vertexColors: true }); mats.push(tongueM); // same kind of material as the teeth, so it shares their shader
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
     // bloody saliva strung between its jaws; each strand sags and is re-stretched every frame as the jaw moves
     { const dm = new THREE.MeshPhysicalMaterial({ color: 0x6e3a34, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04 }); // thick, glistening saliva, pink with blood mats.push(dm);
       const grp = new THREE.Group(); grp.visible = false; head.add(grp);
       const cyl = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true); cyl.translate(0, 0.5, 0);
-      const list = [[-0.33, 0.014], [-0.2, 0.009], [-0.06, 0.006], [0.1, 0.008], [0.24, 0.013], [0.36, 0.007]].map(([x, r]) => { const segs = []; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(cyl, dm); m.frustumCulled = false; grp.add(m); segs.push(m); } return { x: x * ed, r: r * ed, sag: (0.15 + Math.random() * 0.25) * ed, segs }; });
+      const list = [[-0.3, 0.012], [0.05, 0.007], [0.27, 0.01]].map(([x, r]) => { const segs = []; for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(cyl, dm); m.frustumCulled = false; grp.add(m); segs.push(m); } return { x: x * ed, r: r * ed, sag: (0.35 + Math.random() * 0.3) * ed, segs }; });
       const up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), d = new THREE.Vector3();
       drool = { group: grp, update(jaw) {
         for (const s of list) {

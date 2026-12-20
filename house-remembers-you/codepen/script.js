@@ -6290,16 +6290,16 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       }
     }
     if (jn) jd.multiplyScalar(1 / jn);
-    const fm = new THREE7.MeshPhysicalMaterial({ color: 14735032, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.1, vertexColors: true });
+    const fm = new THREE7.MeshPhysicalMaterial({ color: 11773318, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.25, vertexColors: true });
     mats.push(fm);
     const row = (up) => {
       const grp = new THREE7.Group();
       const n = 15;
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1) * 2 - 1, at = Math.abs(t);
-        if (Math.random() < 0.12) continue;
+        if (Math.random() < 0.05) continue;
         const kindT = at < 0.16 ? 0 : at < 0.32 ? 1 : at < 0.48 ? 2 : 3;
-        const w = ed * [0.046, 0.038, 0.04, 0.043][kindT] * (0.9 + Math.random() * 0.2), L2 = ed * [0.17, 0.15, 0.2, 0.12][kindT] * (up ? 1 : 0.8) * (0.85 + Math.random() * 0.3);
+        const w = ed * [0.046, 0.04, 0.042, 0.045][kindT] * 1.15 * (0.92 + Math.random() * 0.16), L2 = ed * [0.17, 0.15, 0.2, 0.12][kindT] * (up ? 1 : 0.8) * (0.85 + Math.random() * 0.3);
         const tipR = kindT === 2 ? 0.3 : kindT === 3 ? 0.85 : 1, flat = kindT < 2 ? 0.42 : kindT === 2 ? 0.7 : 0.85;
         const cg = new THREE7.CylinderGeometry(w * 0.72, w * tipR, L2, 10, 5, false);
         cg.translate(0, -L2 / 2, 0);
@@ -6314,28 +6314,28 @@ function makePerson(charName, kind, { h, outfit } = {}) {
             if (f > 0.97) y -= (Math.sin(x / w * 5 + i) * 0.04 + (chip && x > 0 ? 0.25 : 0)) * L2 * -1;
             P2.setXYZ(k, x, y, z);
             const stain = Math.max(0, 1 - f * 2.5), r = (0.78 - 0.45 * stain) * tint, gC = (0.7 - 0.48 * stain) * tint, b = (0.52 - 0.4 * stain) * tint;
-            const edge = Math.max(0, (f - 0.85) / 0.15) * 0.12;
-            C[k * 3] = r - edge;
-            C[k * 3 + 1] = gC - edge * 0.8;
-            C[k * 3 + 2] = b + edge * 0.3;
+            const edge = Math.max(0, (f - 0.85) / 0.15) * 0.12, side = Math.min(1, Math.abs(x) / (w * 1.18)), ao = (1 - 0.6 * side ** 3) * (0.55 + 0.45 * Math.min(1, f * 1.6));
+            C[k * 3] = (r - edge) * ao;
+            C[k * 3 + 1] = (gC - edge * 0.8) * ao;
+            C[k * 3 + 2] = (b + edge * 0.3) * ao;
           }
           cg.setAttribute("color", new THREE7.BufferAttribute(C, 3));
           cg.computeVertexNormals();
         }
         if (!up) cg.rotateX(Math.PI);
         const m = new THREE7.Mesh(cg, fm);
-        m.position.set(t * ed * 0.52 + (Math.random() - 0.5) * ed * 0.012, up ? ed * 0.055 : -ed * 0.055, -(t * t) * ed * 0.42 - ed * 0.03);
-        m.rotation.set((Math.random() - 0.5) * 0.18 + (up ? 0.1 : -0.1), -t * 0.9 + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.2);
+        m.position.set(t * ed * 0.52 + (Math.random() - 0.5) * ed * 8e-3, up ? ed * 0.035 : -ed * 0.075, -(t * t) * ed * 0.42 + ed * 0.02);
+        m.rotation.set((Math.random() - 0.5) * 0.12 + (up ? 0.12 : -0.12), Math.atan(1.6 * t) + (Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.1);
         grp.add(m);
       }
       {
         const pts = [];
         for (let i = 0; i <= 16; i++) {
           const t = i / 16 * 2.3 - 1.15;
-          pts.push(new THREE7.Vector3(t * ed * 0.52, (up ? 1 : -1) * ed * 0.05, -(t * t) * ed * 0.42 - ed * 0.06));
+          pts.push(new THREE7.Vector3(t * ed * 0.52, up ? ed * 0.045 : -ed * 0.085, -(t * t) * ed * 0.42 - ed * 0.012));
         }
-        const gg = new THREE7.TubeGeometry(new THREE7.CatmullRomCurve3(pts), 40, ed * 0.04, 8);
-        lumpy(gg, ed * 8e-3);
+        const gg = new THREE7.TubeGeometry(new THREE7.CatmullRomCurve3(pts), 48, ed * 0.045, 10);
+        lumpy(gg, ed * 0.011);
         depthShade(gg);
         const gm = new THREE7.Mesh(gg, gumM);
         gm.scale.set(1, 0.7, 1);
@@ -6379,7 +6379,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       }
       geo.setAttribute("color", new THREE7.BufferAttribute(C, 3));
     };
-    const gumM = new THREE7.MeshPhysicalMaterial({ color: 3804176, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, vertexColors: true });
+    const gumM = new THREE7.MeshPhysicalMaterial({ color: 5379097, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.3, vertexColors: true });
     mats.push(gumM);
     const tongueM = new THREE7.MeshPhysicalMaterial({ color: 4856350, roughness: 0.65, clearcoat: 0.3, clearcoatRoughness: 0.35, vertexColors: true });
     mats.push(tongueM);
@@ -6391,7 +6391,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       head.add(grp);
       const cyl = new THREE7.CylinderGeometry(1, 1, 1, 5, 1, true);
       cyl.translate(0, 0.5, 0);
-      const list = [[-0.33, 0.014], [-0.2, 9e-3], [-0.06, 6e-3], [0.1, 8e-3], [0.24, 0.013], [0.36, 7e-3]].map(([x, r]) => {
+      const list = [[-0.3, 0.012], [0.05, 7e-3], [0.27, 0.01]].map(([x, r]) => {
         const segs = [];
         for (let k = 0; k < 4; k++) {
           const m = new THREE7.Mesh(cyl, dm);
@@ -6399,7 +6399,7 @@ function makePerson(charName, kind, { h, outfit } = {}) {
           grp.add(m);
           segs.push(m);
         }
-        return { x: x * ed, r: r * ed, sag: (0.15 + Math.random() * 0.25) * ed, segs };
+        return { x: x * ed, r: r * ed, sag: (0.35 + Math.random() * 0.3) * ed, segs };
       });
       const up = new THREE7.Vector3(0, 1, 0), a = new THREE7.Vector3(), b = new THREE7.Vector3(), p0 = new THREE7.Vector3(), p1 = new THREE7.Vector3(), d = new THREE7.Vector3();
       drool = { group: grp, update(jaw) {
@@ -7545,7 +7545,7 @@ var Hunter = class {
       m.color.multiplyScalar(0.42);
     }
     const fangC = f.P && f.P.fangs && f.P.fangs.mat.color.getHex();
-    if (fangC) f.P.fangs.mat.color.setHex(9062970);
+    if (fangC) f.P.fangs.mat.color.setHex(9859167);
     f.root.position.copy(start2);
     f.root.rotation.y = Math.atan2(-dir.x, -dir.z);
     f.root.updateMatrixWorld(true);
