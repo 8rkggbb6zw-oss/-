@@ -341,7 +341,7 @@ export class Hunter {
     const eyeMap = f.P && f.P.eyeM.map; if (f.P && f.P.deadEye) { f.P.eyeM.map = f.P.deadEye; f.P.eyeM.emissiveIntensity = 0; } if (f.P && f.P.strands) f.P.strands.visible = true; // clouded dead eyes; wet hair across its face
     // real skin is matte with an oily sheen, not lacquered; dead eyes are dull and clouded, catching the light only as a pinpoint
     const sk = f.P && f.P.skin, skWas = sk && [sk.roughness, sk.clearcoat, sk.clearcoatRoughness, sk.sheen], envWas = f.P && f.P.eyeM.envMapIntensity;
-    if (sk) { sk.roughness = 0.6; sk.clearcoat = 0.08; sk.clearcoatRoughness = 0.45; sk.sheen = 0.3; } const eyeR = f.P && f.P.eyeM.roughness, eyeC = f.P && f.P.eyeM.color.clone(); if (f.P) { f.P.eyeM.envMapIntensity = 0.05; f.P.eyeM.roughness = 0.7; f.P.eyeM.color.multiplyScalar(0.85); f.P.eyeM.specularIntensity = 0; f.P.eyeM.clearcoat = 0.3; }
+    if (sk) { sk.roughness = 0.68; sk.clearcoat = 0.04; sk.clearcoatRoughness = 0.5; sk.sheen = 0.12; } const eyeR = f.P && f.P.eyeM.roughness, eyeC = f.P && f.P.eyeM.color.clone(); if (f.P) { f.P.eyeM.envMapIntensity = 0.05; f.P.eyeM.roughness = 0.7; f.P.eyeM.color.multiplyScalar(0.85); f.P.eyeM.specularIntensity = 0; f.P.eyeM.clearcoat = 0.3; }
     if (face) face.flow.value = 0; if (f.P && f.P.drool) { f.P.drool.group.visible = true; f.P.drool.update(1.7); } // blood starts running; drool strung across its mouth
     const eyeQ = f.P ? f.P.eyes.map(e => e.quaternion.clone()) : []; const camW = new V();
     const shrs = f.P ? f.P.mats.filter(m => m.userData && m.userData.gore) : [], shrC = shrs.map(m => m.color.clone()); for (const m of shrs) { m.userData.gore.value = 1; m.color.multiplyScalar(0.42); } // blood soaked down its front, and filthy rather than bright

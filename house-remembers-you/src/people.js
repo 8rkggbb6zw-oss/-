@@ -481,7 +481,7 @@ function lidVS(sh, ud) {
 // subsurface look: light wraps past the terminator and bleeds red; memories glow at the rim
 function skinShader(m, kind, g) {
   const dead = kind === 'other' && g;
-  if (dead) { const ed = g.eyes[0].distanceTo(g.eyes[1]); m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 }, flow: { value: 1 }, gdir: { value: new THREE.Vector2(0, -1) }, rs: { value: 1 }, jm: { value: (() => { let m = 1e-6; for (let i = 0; i < g.jaw.length; i += 3) m = Math.max(m, Math.hypot(g.jaw[i], g.jaw[i + 1], g.jaw[i + 2])); return m; })() } }; }
+  if (dead) { const ed = g.eyes[0].distanceTo(g.eyes[1]); m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 }, flow: { value: 1 }, gdir: { value: new THREE.Vector2(0, -1) }, rs: { value: 1 }, wL: { value: g.J[DATA.bi.LeftHand].clone() }, wR: { value: g.J[DATA.bi.RightHand].clone() }, jm: { value: (() => { let m = 1e-6; for (let i = 0; i < g.jaw.length; i += 3) m = Math.max(m, Math.hypot(g.jaw[i], g.jaw[i + 1], g.jaw[i + 2])); return m; })() } }; }
   m.userData.rim = { value: new THREE.Color(kind === 'warm' ? 0xffb070 : kind === 'cold' ? 0x30405a : 0x000000) };
   m.userData.rimAmt = { value: kind === 'warm' ? 0.55 : kind === 'cold' ? 0.35 : 0 };
   m.userData.blink = { value: 0 }; m.userData.jaw = { value: 0 };
@@ -491,7 +491,7 @@ function skinShader(m, kind, g) {
       Object.assign(sh.uniforms, m.userData.face);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand; varying float vJw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vHand = hand; vJw = length(jawD);');
       // sunken, bruised sockets; blue-grey lips; the colour drained out of everything
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vHand; varying float vJw; uniform float jm; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow; uniform vec2 gdir; uniform float rs; uniform float jaw;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying float vHand; varying float vJw; uniform float jm; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow; uniform vec2 gdir; uniform float rs; uniform float jaw; uniform vec3 wL; uniform vec3 wR;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (rage > 0.0) roughnessFactor *= 0.8 + 0.4 * hvn(vRest.xy * 90.0 + vRest.zy * 40.0);\nroughnessFactor = mix(roughnessFactor, 0.14, hryWet);')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float hryWet = 0.0, hryBH = 0.0;
@@ -605,6 +605,7 @@ function skinShader(m, kind, g) {
             // its hands: grimed with dirt and old dried blood, fresher blood smeared on the fingers, the fingertips gone dark and rotten
             if (rage > 0.0 && vHand > 0.5) {
               vec2 hp = vRest.xy * 55.0 + vRest.zy * 40.0;
+              diffuseColor.rgb *= mix(0.1, 1.0, smoothstep(0.0, ed * 1.5, min(distance(vRest, wL), distance(vRest, wR)))); // its wrists sink into the shadow of its hair, so the hands reach out of the dark
               diffuseColor.rgb *= mix(vec3(0.82, 0.8, 0.84), vec3(0.6, 0.5, 0.62), smoothstep(0.4, 0.8, hvn(hp * 0.35) * 0.6 + hvn(hp * 0.9) * 0.4) * rage); // dead, mottled skin, purpling at the blotches
               float dirt = smoothstep(0.35, 0.8, hvn(hp) * 0.6 + hvn(hp * 2.7) * 0.4);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.09, 0.065), dirt * 0.55 * rage);
@@ -788,7 +789,7 @@ function shroud() {
           wetK = max(wetK, bloodK);
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK);')
-      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(1.0, 0.1, gore * smoothstep(top * 0.55, top * 0.75, vRest.y)); outgoingLight = outgoingLight / (1.0 + dot(outgoingLight, vec3(0.333)) * 2.0 * gore);\n' + KNEE + '\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(1.0, 0.1, gore * smoothstep(top * 0.55, top * 0.75, vRest.y) * (1.0 - smoothstep(top * 0.09, top * 0.14, abs(vRest.x)))); outgoingLight = outgoingLight / (1.0 + dot(outgoingLight, vec3(0.333)) * 2.0 * gore);\n' + KNEE + '\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'hry-shroud';
   return (SHROUD = m);
@@ -1209,7 +1210,7 @@ export function makePerson(charName, kind, { h, outfit } = {}) {
     // for when it has you: clouded dead eyes, and soaked strands of hair plastered down across its face
     deadEye = deadEyeTex();
     strands = new THREE.Group(); strands.visible = false; head.add(strands);
-    const sm = new THREE.MeshPhysicalMaterial({ color: 0x090706, roughness: 0.4, clearcoat: 0.12, clearcoatRoughness: 0.35 }); mats.push(sm); // shares the teeth's shader, so nothing compiles mid-scare
+    const sm = new THREE.MeshPhysicalMaterial({ color: 0x090706, roughness: 0.55, clearcoat: 0.05, clearcoatRoughness: 0.5 }); // dull: a bright line down every strand reads as wire mats.push(sm); // shares the teeth's shader, so nothing compiles mid-scare
     const em = g.eyes[0].clone().add(g.eyes[1]).multiplyScalar(0.5).sub(headJ), er = g.eyeR;
     // the front of the face as a height field, from the head's own skin, so the strands lie on it rather than float
     const cs = ed * 0.09, front = new Map(), ck = (x, y) => Math.round(x / cs) * 4096 + Math.round(y / cs);
