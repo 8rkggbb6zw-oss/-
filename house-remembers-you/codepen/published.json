@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "script.js changed: more realism in the jump scare. The pink band of lip around her open mouth is now dark, bloodless, wet flesh. The plastic white glint on her lower gum and chin is gone (duller gums, thicker saliva). The glowing white edges of her sleeves are gone: her hands now emerge from shadow at the wrist. Her wet hair no longer shines like a sheet of paper. index.html and style.css are unchanged.",
+ "note": "script.js changed: more realism in the jump scare. The veins on her face are no longer a web of thin drawn lines; they are soft, broken shadows showing through the skin. The fine cracks over her skin are fainter, and the top of her forehead now darkens into the shadow of her wet hair instead of meeting it at a hard edge. index.html and style.css are unchanged.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "2eae3bc8503d486259a4f14d226f9d99f99954ab"
+  "script.js": "5e5d4295b88bce70c5da1e854653b7abd12c39a4"
  },
  "date": "2026-12-23"
 }

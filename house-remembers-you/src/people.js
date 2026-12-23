@@ -529,10 +529,11 @@ function skinShader(m, kind, g) {
               for (int i = 0; i < 3; i++) { vec3 c = i == 0 ? eL : i == 1 ? eR : mo; float r = length((q.xy - c.xy) / ed);
                 float fall = 1.0 - smoothstep(0.2, i == 2 ? 1.5 : 1.7, r);
                 vec2 p = q.xy / ed * 3.0 + float(i) * 5.3;
-                float n1 = 1.0 - smoothstep(0.0, 0.05, abs(hvn(p) - 0.5)), n2 = 1.0 - smoothstep(0.0, 0.035, abs(hvn(p * 2.6 + 1.7) - 0.5));
-                vein = max(vein, max(n1, n2 * 0.7) * fall); }
-              diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.38, 0.22, 0.42), vein * 0.75 * rage);
-              { vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0)); diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.09, abs(hvn(cp2) - 0.5))) * 0.2 * rage; }
+                float n1 = 1.0 - smoothstep(0.0, 0.11, abs(hvn(p) - 0.5)), n2 = 1.0 - smoothstep(0.0, 0.07, abs(hvn(p * 2.6 + 1.7) - 0.5));
+                vein = max(vein, max(n1 * n1, n2 * n2 * 0.5) * fall * smoothstep(0.35, 0.7, hvn(p * 0.6 + 9.0))); } // soft, broken, seen through the skin: not a drawn web
+              diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(0.55, 0.52, 0.66), vein * 0.5 * rage);
+              { vec2 cp2 = q.xy / ed * 3.5 + 11.0; cp2 += 0.8 * vec2(hvn(cp2 * 1.3), hvn(cp2 * 1.3 + 7.0)); diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(0.0, 0.14, abs(hvn(cp2) - 0.5))) * 0.08 * rage; }
+              { float ey = (eL.y + eR.y) * 0.5; diffuseColor.rgb *= 1.0 - smoothstep(ey + ed * 0.45, ey + ed * 0.95, q.y) * 0.8 * rage; } // the forehead sinks into the shadow of its wet hair, not a hard edge
               // sockets: sunken, raw and red at the rims
               float rim = 0.0;
               for (int i = 0; i < 2; i++) { vec3 e = i == 0 ? eL : eR; float r = length((q.xy - e.xy) / (ed * vec2(0.36, 0.26))); rim = max(rim, smoothstep(0.85, 1.0, r) * (1.0 - smoothstep(1.0, 1.3, r))); }
