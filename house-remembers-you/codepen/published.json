@@ -1,10 +1,10 @@
 {
  "files": {},
- "note": "script.js changed: more realism in the jump scare. Her hands no longer float in black with a hard cut-off at the wrist; they fade into the shadow of her hair, and her sleeves show where the light reaches them. Her skin has less plastic shine, and the wet hair over her face is duller, so it no longer looks like wire. index.html and style.css are unchanged.",
+ "note": "script.js changed: more realism in the jump scare. The pink band of lip around her open mouth is now dark, bloodless, wet flesh. The plastic white glint on her lower gum and chin is gone (duller gums, thicker saliva). The glowing white edges of her sleeves are gone: her hands now emerge from shadow at the wrist. Her wet hair no longer shines like a sheet of paper. index.html and style.css are unchanged.",
  "base": {
   "index.html": "0dd10df200814c198e10ee5f64005820a802bbea",
   "style.css": "252715ba0a03ea78b1270718b974691f7c0f67a9",
-  "script.js": "ef07d5954e56c0e9f87cb6784652dcb3909bae04"
+  "script.js": "2eae3bc8503d486259a4f14d226f9d99f99954ab"
  },
- "date": "2026-12-21"
+ "date": "2026-12-23"
 }

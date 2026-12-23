@@ -5273,7 +5273,7 @@ function skinShader(m, kind, g) {
   const dead = kind === "other" && g;
   if (dead) {
     const ed = g.eyes[0].distanceTo(g.eyes[1]);
-    m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 }, flow: { value: 1 }, gdir: { value: new THREE7.Vector2(0, -1) }, rs: { value: 1 }, wL: { value: g.J[DATA.bi.LeftHand].clone() }, wR: { value: g.J[DATA.bi.RightHand].clone() }, jm: { value: (() => {
+    m.userData.face = { eL: { value: g.eyes[0].clone() }, eR: { value: g.eyes[1].clone() }, mo: { value: g.mouth.clone() }, ed: { value: ed }, rage: { value: 0 }, flow: { value: 1 }, gdir: { value: new THREE7.Vector2(0, -1) }, rs: { value: 1 }, wL: { value: wristOf(g, "Left").clone() }, wR: { value: wristOf(g, "Right").clone() }, jm: { value: (() => {
       let m2 = 1e-6;
       for (let i = 0; i < g.jaw.length; i += 3) m2 = Math.max(m2, Math.hypot(g.jaw[i], g.jaw[i + 1], g.jaw[i + 2]));
       return m2;
@@ -5290,7 +5290,7 @@ function skinShader(m, kind, g) {
     if (dead) {
       Object.assign(sh.uniforms, m.userData.face);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand; varying float vJw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position; vHand = hand; vJw = length(jawD);");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; varying float vHand; varying float vJw; uniform float jm; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow; uniform vec2 gdir; uniform float rs; uniform float jaw; uniform vec3 wL; uniform vec3 wR;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif (rage > 0.0) roughnessFactor *= 0.8 + 0.4 * hvn(vRest.xy * 90.0 + vRest.zy * 40.0);\nroughnessFactor = mix(roughnessFactor, 0.14, hryWet);").replace("#include <color_fragment>", `#include <color_fragment>
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; varying float vHand; varying float vJw; uniform float jm; uniform vec3 eL; uniform vec3 eR; uniform vec3 mo; uniform float ed; uniform float rage; uniform float flow; uniform vec2 gdir; uniform float rs; uniform float jaw; uniform vec3 wL; uniform vec3 wR;\nfloat hvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5); float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5); float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5); float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif (rage > 0.0) roughnessFactor *= 0.8 + 0.4 * hvn(vRest.xy * 90.0 + vRest.zy * 40.0);\nroughnessFactor = mix(roughnessFactor, 0.32, hryWet);").replace("#include <color_fragment>", `#include <color_fragment>
           float hryWet = 0.0, hryBH = 0.0;
           // its mouth is a real opening, not a dark patch: the skin that joins its lips tears open as the jaw drops (found by how far
           // each bit of skin is stretched from its resting size), so you see into the wet mouth behind; the inner lips roll in, dark and wet
@@ -5375,7 +5375,8 @@ function skinShader(m, kind, g) {
               hryWet = max(hryWet, max(smoothstep(0.1, 0.45, bh), film * 0.3) * rage); hryBH = max(hryBH, bh * rage);
             }
             // the inner lip, rolling into the mouth: wet, dark, blood-red mucosa rather than skin
-            diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.13, 0.03, 0.035), vec3(0.04, 0.006, 0.008), hryLip), smoothstep(0.0, 0.4, hryLip)); hryWet = max(hryWet, smoothstep(0.1, 0.6, hryLip) * 0.9);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.055, 0.014, 0.018), vec3(0.022, 0.004, 0.006), hryLip), smoothstep(0.0, 0.4, hryLip)); hryWet = max(hryWet, smoothstep(0.1, 0.6, hryLip) * 0.5);
+            if (rage > 0.0) diffuseColor.rgb *= mix(1.0, mix(0.1, 1.0, smoothstep(0.01, 0.09, min(distance(vRest, wL), distance(vRest, wR)))), rage); // its wrists sink into the shadow of its sleeves and hair, so the hands reach out of the dark
             // its throat and chest: the same dead skin as the face. Grey-green pallor pooling purple, the veins gone dark and marbled
             // under it, grime in the creases, and the blood from its chin carrying on down its throat
             if (rage > 0.0 && vHand < 0.5 && q.y < mo.y - ed * 0.85) {
@@ -5402,7 +5403,6 @@ function skinShader(m, kind, g) {
             // its hands: grimed with dirt and old dried blood, fresher blood smeared on the fingers, the fingertips gone dark and rotten
             if (rage > 0.0 && vHand > 0.5) {
               vec2 hp = vRest.xy * 55.0 + vRest.zy * 40.0;
-              diffuseColor.rgb *= mix(0.1, 1.0, smoothstep(0.0, ed * 1.5, min(distance(vRest, wL), distance(vRest, wR)))); // its wrists sink into the shadow of its hair, so the hands reach out of the dark
               diffuseColor.rgb *= mix(vec3(0.82, 0.8, 0.84), vec3(0.6, 0.5, 0.62), smoothstep(0.4, 0.8, hvn(hp * 0.35) * 0.6 + hvn(hp * 0.9) * 0.4) * rage); // dead, mottled skin, purpling at the blotches
               float dirt = smoothstep(0.35, 0.8, hvn(hp) * 0.6 + hvn(hp * 2.7) * 0.4);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.09, 0.065), dirt * 0.55 * rage);
@@ -5678,6 +5678,31 @@ function cloth(name, rgb, seed, scan) {
   m.customProgramCacheKey = () => "hry-cloth";
   return CLOTH[name] = m;
 }
+function wristOf(g, side) {
+  const key = "_wrist" + side;
+  if (g[key]) return g[key];
+  const hb = DATA.bi[side + "Hand"], fb = DATA.bi[side + "ForeArm"], hc = new THREE7.Vector3(), fc = new THREE7.Vector3();
+  let hn = 0, fn = 0;
+  const v = new THREE7.Vector3();
+  for (let i = 0; i < g.pos.length / 3; i++) {
+    if (g.dom[i] === hb) {
+      hc.add(v.fromArray(g.pos, i * 3));
+      hn++;
+    } else if (g.dom[i] === fb) {
+      fc.add(v.fromArray(g.pos, i * 3));
+      fn++;
+    }
+  }
+  if (!hn || !fn) return g[key] = g.J[hb].clone();
+  hc.multiplyScalar(1 / hn);
+  fc.multiplyScalar(1 / fn);
+  const ax = hc.clone().sub(fc).normalize(), pr = [];
+  for (let i = 0; i < g.pos.length / 3; i++) if (g.dom[i] === fb) pr.push([v.fromArray(g.pos, i * 3).sub(fc).dot(ax), i]);
+  pr.sort((a, b) => b[0] - a[0]);
+  const w = new THREE7.Vector3(), k = Math.max(1, pr.length * 0.1 | 0);
+  for (let j = 0; j < k; j++) w.add(v.fromArray(g.pos, pr[j][1] * 3));
+  return g[key] = w.multiplyScalar(1 / k);
+}
 var SHROUD = null;
 function shroud() {
   if (SHROUD) return SHROUD;
@@ -5689,13 +5714,17 @@ function shroud() {
   m.userData.hem = { value: 0 };
   m.userData.top = { value: 1.2 };
   m.userData.gore = { value: 0 };
+  m.userData.wL = { value: new THREE7.Vector3(9, 9, 9) };
+  m.userData.wR = { value: new THREE7.Vector3(9, 9, 9) };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.hem = m.userData.hem;
     sh.uniforms.top = m.userData.top;
     sh.uniforms.gore = m.userData.gore;
+    sh.uniforms.wL = m.userData.wL;
+    sh.uniforms.wR = m.userData.wR;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest; attribute float hand; varying float vHand;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position; vHand = hand;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec3 vRest; uniform float hem; uniform float top; uniform float gore;
+      varying vec3 vRest; uniform float hem; uniform float top; uniform float gore; uniform vec3 wL; uniform vec3 wR;
       float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { return vn(p) * 0.55 + vn(p * 2.3) * 0.3 + vn(p * 5.1) * 0.15; }`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
@@ -5725,7 +5754,7 @@ function shroud() {
           bloodK = max(bloodK, clamp(max(cb, drip) * (0.7 + 0.3 * fb(vRest.xy * 34.0)), 0.0, 1.0) * gore);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.06, 0.003, 0.002), vec3(0.018, 0.0, 0.0), fb(vRest.xy * 20.0)), bloodK);
           wetK = max(wetK, bloodK);
-        }`).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK);").replace("#include <opaque_fragment>", "outgoingLight *= mix(1.0, 0.1, gore * smoothstep(top * 0.55, top * 0.75, vRest.y) * (1.0 - smoothstep(top * 0.09, top * 0.14, abs(vRest.x)))); outgoingLight = outgoingLight / (1.0 + dot(outgoingLight, vec3(0.333)) * 2.0 * gore);\n" + KNEE + "\n#include <opaque_fragment>");
+        }`).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK);").replace("#include <opaque_fragment>", "outgoingLight *= mix(1.0, mix(0.08, 1.0, smoothstep(0.02, 0.2, min(distance(vRest, wL), distance(vRest, wR)))), gore); outgoingLight *= mix(1.0, 0.1, gore * smoothstep(top * 0.55, top * 0.75, vRest.y) * (1.0 - smoothstep(top * 0.09, top * 0.14, abs(vRest.x)))); outgoingLight = outgoingLight / (1.0 + dot(outgoingLight, vec3(0.333)) * 2.0 * gore);\n" + KNEE + "\n#include <opaque_fragment>");
   };
   m.customProgramCacheKey = () => "hry-shroud";
   return SHROUD = m;
@@ -5928,9 +5957,9 @@ function hairMat(rgb, card, wet = false) {
     side: THREE7.DoubleSide
   });
   if (wet) {
-    m.roughness = card ? 0.32 : 0.75;
-    m.specularIntensity = card ? 0.55 : 0.25;
-    m.sheen = 0.25;
+    m.roughness = card ? 0.5 : 0.75;
+    m.specularIntensity = card ? 0.3 : 0.25;
+    m.sheen = 0.1;
     m.sheenRoughness = 0.3;
     m.color.multiplyScalar(0.7);
   }
@@ -6200,6 +6229,8 @@ function makePerson(charName, kind, { h, outfit } = {}) {
         sk.geometry.computeBoundingBox();
         m.userData.hem.value = sk.geometry.boundingBox.min.y;
         m.userData.top.value = g.height;
+        m.userData.wL.value.copy(wristOf(g, "Left"));
+        m.userData.wR.value.copy(wristOf(g, "Right"));
       }
     } else if (c === "shirt") add(partGeo(g, "tights", { drop: /Hand|UpLeg|Leg$|Foot|Toe|Neck|Head/, push: 6e-3, key: "shirt" }), m);
     else if (c === "trousers") add(partGeo(g, "tights", { drop: /Spine1|Spine2|Arm|Shoulder|Neck|Head|Hand|Foot|Toe/, push: 9e-3, key: "trousers" }), m);
@@ -6408,13 +6439,13 @@ function makePerson(charName, kind, { h, outfit } = {}) {
       }
       geo.setAttribute("color", new THREE7.BufferAttribute(C, 3));
     };
-    const gumM = new THREE7.MeshPhysicalMaterial({ color: 5379097, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.3, vertexColors: true });
+    const gumM = new THREE7.MeshPhysicalMaterial({ color: 3410188, roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.4, specularIntensity: 0.5, vertexColors: true });
     mats.push(gumM);
     const tongueM = new THREE7.MeshPhysicalMaterial({ color: 4856350, roughness: 0.65, clearcoat: 0.3, clearcoatRoughness: 0.35, vertexColors: true });
     mats.push(tongueM);
     fangs = { up: row(true), lo: row(false), base: mo.clone(), jd, mat: fm };
     {
-      const dm = new THREE7.MeshPhysicalMaterial({ color: 7223860, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04 });
+      const dm = new THREE7.MeshPhysicalMaterial({ color: 5909030, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.18, specularIntensity: 0.5 });
       const grp = new THREE7.Group();
       grp.visible = false;
       head.add(grp);
